@@ -1,0 +1,802 @@
+import React, { useState, useEffect } from 'react';
+import { Navbar } from './components/Navbar';
+import { SidebarNav } from './components/SidebarNav';
+import { LiveTvView } from './components/LiveTvView';
+import { MovieView } from './components/MovieView';
+import { SeriesView } from './components/SeriesView';
+import { EpgGuideView } from './components/EpgGuideView';
+import { FavoritesView } from './components/FavoritesView';
+import { HistoryView } from './components/HistoryView';
+import { PlaylistsView } from './components/PlaylistsView';
+import { SettingsView } from './components/SettingsView';
+import { PlaylistModal } from './components/PlaylistModal';
+import { SearchModal } from './components/SearchModal';
+import { HlsVideoPlayer } from './components/HlsVideoPlayer';
+import { LoginScreen } from './components/LoginScreen';
+import { MobileRemoteView } from './components/MobileRemoteView';
+import { RemoteSync } from './utils/remoteSync';
+
+import {
+  Playlist,
+  Channel,
+  Movie,
+  Series,
+  Category,
+  Episode,
+  ContentTab,
+  AppSettings,
+  RecentlyWatched,
+  UserProfile,
+} from './types';
+
+import {
+  DEMO_PLAYLIST,
+  DEMO_PLAYLIST_ID,
+  DINO_XTREAM_PLAYLIST,
+  DINO_XTREAM_PLAYLIST_ID,
+  DEMO_CHANNELS,
+  DEMO_MOVIES,
+  DEMO_SERIES,
+  DEMO_LIVE_CATEGORIES,
+  DEMO_MOVIE_CATEGORIES,
+  DEMO_SERIES_CATEGORIES,
+} from './data/demoPlaylist';
+
+import { XtreamClient } from './utils/xtreamClient';
+import { registerTizenKeys, isBackKey } from './utils/tizen';
+
+export default function App() {
+  // Check if opened as Mobile Remote Controller via ?remote=SESSION_ID
+  const urlParams = new URLSearchParams(window.location.search);
+  const remoteParam = urlParams.get('remote');
+
+  // Stable Smart TV Session ID
+  const [tvSessionId] = useState<string>(() => {
+    let saved = localStorage.getItem('dino_tv_session_id');
+    if (!saved) {
+      saved = `dino-tv-${Math.floor(1000 + Math.random() * 9000)}`;
+      localStorage.setItem('dino_tv_session_id', saved);
+    }
+    return saved;
+  });
+
+  // LocalStorage keys
+  const STORAGE_PLAYLISTS = 'ibo_pro_playlists_v1';
+  const STORAGE_ACTIVE_PL = 'ibo_pro_active_pl_v1';
+  const STORAGE_FAVORITES = 'ibo_pro_favorites_v1';
+  const STORAGE_HISTORY = 'ibo_pro_history_v1';
+  const STORAGE_SETTINGS = 'ibo_pro_settings_v1';
+  const STORAGE_USER = 'ibo_pro_user_v1';
+
+  // User Profile Auth State
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
+    const saved = localStorage.getItem(STORAGE_USER);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return null;
+  });
+
+  // App Settings State
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    const saved = localStorage.getItem(STORAGE_SETTINGS);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return {
+      activePlaylistId: DEMO_PLAYLIST_ID,
+      defaultAspectRatio: 'auto',
+      useServerProxy: false,
+      autoPlayNextEpisode: true,
+      layoutMode: 'grid',
+      parentalEnabled: false,
+      parentalPin: '0000',
+      tvNavigationMode: false,
+      userLanguage: 'en',
+      streamUserAgent: 'IPTVSmarters/1.0.0',
+    };
+  });
+
+  // Playlists State
+  const [playlists, setPlaylists] = useState<Playlist[]>(() => {
+    const saved = localStorage.getItem(STORAGE_PLAYLISTS);
+    if (saved) {
+      try {
+        const parsed: Playlist[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const hasDino = parsed.some(
+            (p) => p.id === DINO_XTREAM_PLAYLIST_ID || p.credentials?.serverUrl?.includes('line.dino.ws')
+          );
+          if (!hasDino) {
+            return [DINO_XTREAM_PLAYLIST, ...parsed];
+          } else {
+            return parsed.map((p) => {
+              if (p.id === DINO_XTREAM_PLAYLIST_ID || p.credentials?.serverUrl?.includes('line.dino.ws')) {
+                return {
+                  ...p,
+                  credentials: DINO_XTREAM_PLAYLIST.credentials,
+                };
+              }
+              return p;
+            });
+          }
+        }
+      } catch (e) {}
+    }
+    return [DINO_XTREAM_PLAYLIST, DEMO_PLAYLIST];
+  });
+
+  const [activePlaylistId, setActivePlaylistId] = useState<string>(() => {
+    return localStorage.getItem(STORAGE_ACTIVE_PL) || DINO_XTREAM_PLAYLIST_ID;
+  });
+
+  // Active View Tab
+  const [activeTab, setActiveTab] = useState<ContentTab>('live');
+  const [selectedSeriesForView, setSelectedSeriesForView] = useState<Series | null>(null);
+
+  // Loaded Content Data
+  const [channels, setChannels] = useState<Channel[]>(DEMO_CHANNELS);
+  const [movies, setMovies] = useState<Movie[]>(DEMO_MOVIES);
+  const [seriesList, setSeriesList] = useState<Series[]>(DEMO_SERIES);
+
+  const [categories, setCategories] = useState<{
+    live: Category[];
+    movie: Category[];
+    series: Category[];
+  }>({
+    live: DEMO_LIVE_CATEGORIES,
+    movie: DEMO_MOVIE_CATEGORIES,
+    series: DEMO_SERIES_CATEGORIES,
+  });
+
+  // Favorites & History
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    const saved = localStorage.getItem(STORAGE_FAVORITES);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return ['ch-nasa', 'mov-1'];
+  });
+
+  const [history, setHistory] = useState<RecentlyWatched[]>(() => {
+    const saved = localStorage.getItem(STORAGE_HISTORY);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  // Video Player Modal State
+  const [activePlayingItem, setActivePlayingItem] = useState<{
+    item: Channel | Movie | Episode;
+    title: string;
+    subtitle?: string;
+    logoOrPoster?: string;
+    isLive: boolean;
+  } | null>(null);
+
+  // Modals Visibility
+  const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
+  const [showSearchModal, setShowSearchModal] = useState(false);
+
+  // Save changes to localStorage safely
+  useEffect(() => {
+    try {
+      const sanitizedPlaylists = playlists.map((p) => {
+        // Strip heavy raw m3uContent string to keep localStorage small and fast
+        const { m3uContent, ...rest } = p;
+        return rest;
+      });
+      localStorage.setItem(STORAGE_PLAYLISTS, JSON.stringify(sanitizedPlaylists));
+    } catch (e) {
+      console.warn('Could not save playlists to localStorage:', e);
+    }
+  }, [playlists]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_ACTIVE_PL, activePlaylistId);
+  }, [activePlaylistId]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_FAVORITES, JSON.stringify(favorites));
+  }, [favorites]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history));
+  }, [history]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+  }, [settings]);
+
+  // Load Content for Active Playlist
+  const loadPlaylistContent = async (playlist: Playlist) => {
+    if (playlist.type === 'demo') {
+      setChannels(DEMO_CHANNELS);
+      setMovies(DEMO_MOVIES);
+      setSeriesList(DEMO_SERIES);
+      setCategories({
+        live: DEMO_LIVE_CATEGORIES,
+        movie: DEMO_MOVIE_CATEGORIES,
+        series: DEMO_SERIES_CATEGORIES,
+      });
+      return;
+    }
+
+    if (playlist.type === 'xtream' && playlist.credentials) {
+      const client = new XtreamClient(playlist.credentials);
+
+      try {
+        const liveCats = await client.getLiveCategories();
+        const liveStreams = await client.getLiveStreams();
+
+        const vodCats = await client.getVodCategories();
+        const vodStreams = await client.getVodStreams();
+
+        const seriesCats = await client.getSeriesCategories();
+        const sList = await client.getSeriesList();
+
+        setChannels(liveStreams);
+        setMovies(vodStreams);
+        setSeriesList(sList);
+        setCategories({
+          live: liveCats,
+          movie: vodCats,
+          series: seriesCats,
+        });
+
+        // Update counts in playlist card
+        setPlaylists((prev) =>
+          prev.map((p) =>
+            p.id === playlist.id
+              ? {
+                  ...p,
+                  liveCount: liveStreams.length,
+                  movieCount: vodStreams.length,
+                  seriesCount: sList.length,
+                  lastUpdated: Date.now(),
+                }
+              : p
+          )
+        );
+      } catch (e) {
+        console.error('Error syncing Xtream content:', e);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const activePl = playlists.find((p) => p.id === activePlaylistId) || playlists[0];
+    if (activePl) {
+      loadPlaylistContent(activePl);
+    }
+  }, [activePlaylistId]);
+
+  // Global Smart TV remote keys registration & Back key navigation stack
+  useEffect(() => {
+    registerTizenKeys();
+
+    // Trap history so pressing Back on smart TV browser doesn't exit the app
+    try {
+      window.history.pushState({ app: 'iptv' }, '', window.location.href);
+    } catch (e) {}
+
+    const handlePopState = () => {
+      try {
+        window.history.pushState({ app: 'iptv' }, '', window.location.href);
+      } catch (e) {}
+
+      if (activePlayingItem) {
+        setActivePlayingItem(null);
+      } else if (showSearchModal) {
+        setShowSearchModal(false);
+      } else if (showAddPlaylistModal) {
+        setShowAddPlaylistModal(false);
+      } else if (selectedSeriesForView) {
+        setSelectedSeriesForView(null);
+      } else if (activeTab !== 'live') {
+        setActiveTab('live');
+      }
+    };
+
+    const handleGlobalTvBack = (e: KeyboardEvent) => {
+      if (isBackKey(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Priority 1: Video Player modal
+        if (activePlayingItem) {
+          setActivePlayingItem(null);
+          return;
+        }
+        // Priority 2: Modals
+        if (showSearchModal) {
+          setShowSearchModal(false);
+          return;
+        }
+        if (showAddPlaylistModal) {
+          setShowAddPlaylistModal(false);
+          return;
+        }
+        // Priority 3: Series selected detail view
+        if (selectedSeriesForView) {
+          setSelectedSeriesForView(null);
+          return;
+        }
+        // Priority 4: Return to Live TV tab if on another view tab
+        if (activeTab !== 'live') {
+          setActiveTab('live');
+          return;
+        }
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('keydown', handleGlobalTvBack);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('keydown', handleGlobalTvBack);
+    };
+  }, [
+    activePlayingItem,
+    showSearchModal,
+    showAddPlaylistModal,
+    selectedSeriesForView,
+    activeTab,
+  ]);
+
+  // Handler: Select Playlist Profile
+  const handleSelectPlaylist = (playlistId: string) => {
+    setActivePlaylistId(playlistId);
+    setSettings((prev) => ({ ...prev, activePlaylistId: playlistId }));
+  };
+
+  // Handler: Add New Playlist Profile
+  const handleAddPlaylist = (
+    newPlaylist: Playlist,
+    newChannels: Channel[],
+    newMovies: Movie[],
+    newSeries: Series[],
+    newCats: { live: Category[]; movie: Category[]; series: Category[] }
+  ) => {
+    setPlaylists((prev) => [...prev, newPlaylist]);
+    setActivePlaylistId(newPlaylist.id);
+
+    if (newPlaylist.type !== 'demo') {
+      setChannels(newChannels);
+      setMovies(newMovies);
+      setSeriesList(newSeries);
+      setCategories(newCats);
+    }
+  };
+
+  // Handler: Delete Playlist Profile
+  const handleDeletePlaylist = (id: string) => {
+    const updated = playlists.filter((p) => p.id !== id);
+    setPlaylists(updated);
+    if (activePlaylistId === id) {
+      const fallback = updated[0] || DEMO_PLAYLIST;
+      setActivePlaylistId(fallback.id);
+    }
+  };
+
+  // Handler: Toggle Favorite
+  const handleToggleFavorite = (itemId: string) => {
+    setFavorites((prev) =>
+      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]
+    );
+  };
+
+  // Handler: Add to Recently Watched History
+  const addToHistory = (
+    type: 'live' | 'movie' | 'series',
+    title: string,
+    subtitle: string | undefined,
+    logoOrPoster: string,
+    streamUrl: string,
+    itemData: Channel | Movie | Episode
+  ) => {
+    const newEntry: RecentlyWatched = {
+      id: `history-${Date.now()}`,
+      type,
+      title,
+      subtitle,
+      posterOrLogo: logoOrPoster,
+      streamUrl,
+      timestamp: Date.now(),
+      itemData,
+    };
+
+    setHistory((prev) => [newEntry, ...prev.filter((h) => h.title !== title)].slice(0, 30));
+  };
+
+  // Play Actions
+  const handlePlayChannel = (ch: Channel) => {
+    setActivePlayingItem({
+      item: ch,
+      title: ch.name,
+      subtitle: ch.currentProgram?.title || ch.categoryName,
+      logoOrPoster: ch.logo,
+      isLive: true,
+    });
+    addToHistory('live', ch.name, ch.categoryName, ch.logo, ch.streamUrl, ch);
+  };
+
+  const handlePlayMovie = (movie: Movie) => {
+    setActivePlayingItem({
+      item: movie,
+      title: movie.name,
+      subtitle: `${movie.year || ''} • ${movie.genre || 'Cinema VOD'}`,
+      logoOrPoster: movie.poster,
+      isLive: false,
+    });
+    addToHistory('movie', movie.name, movie.genre, movie.poster, movie.streamUrl, movie);
+  };
+
+  const handlePlayEpisode = (series: Series, ep: Episode) => {
+    setActivePlayingItem({
+      item: ep,
+      title: `${series.name}: ${ep.title}`,
+      subtitle: `Season ${ep.seasonNum} Episode ${ep.episodeNum}`,
+      logoOrPoster: ep.thumbnail || series.cover,
+      isLive: false,
+    });
+    addToHistory('series', `${series.name} - ${ep.title}`, `S${ep.seasonNum}:E${ep.episodeNum}`, ep.thumbnail || series.cover, ep.streamUrl, ep);
+  };
+
+  // Channel Next/Prev in Player
+  const handleNextChannel = () => {
+    if (!activePlayingItem || !activePlayingItem.isLive || channels.length === 0) return;
+    const curId = activePlayingItem.item.id;
+    const idx = channels.findIndex((c) => c.id === curId);
+    if (idx !== -1) {
+      const nextIdx = (idx + 1) % channels.length;
+      handlePlayChannel(channels[nextIdx]);
+    } else {
+      handlePlayChannel(channels[0]);
+    }
+  };
+
+  const handlePrevChannel = () => {
+    if (!activePlayingItem || !activePlayingItem.isLive || channels.length === 0) return;
+    const curId = activePlayingItem.item.id;
+    const idx = channels.findIndex((c) => c.id === curId);
+    if (idx !== -1) {
+      const prevIdx = (idx - 1 + channels.length) % channels.length;
+      handlePlayChannel(channels[prevIdx]);
+    } else {
+      handlePlayChannel(channels[channels.length - 1]);
+    }
+  };
+
+  // Fetch Series Details for Xtream
+  const handleFetchSeriesDetails = async (seriesId: string) => {
+    const activePl = playlists.find((p) => p.id === activePlaylistId);
+    if (activePl?.type === 'xtream' && activePl.credentials) {
+      const client = new XtreamClient(activePl.credentials);
+      return await client.getSeriesDetails(seriesId);
+    }
+    return [];
+  };
+
+  const handleLogin = (user: UserProfile) => {
+    setUserProfile(user);
+    localStorage.setItem(STORAGE_USER, JSON.stringify(user));
+
+    // If user logged in directly with Xtream credentials, auto-add or select that playlist
+    if (user.xtreamCreds) {
+      const existing = playlists.find(
+        (p) =>
+          p.credentials?.username === user.xtreamCreds?.username &&
+          p.credentials?.serverUrl === user.xtreamCreds?.serverUrl
+      );
+      if (existing) {
+        handleSelectPlaylist(existing.id);
+      } else {
+        const newPl: Playlist = {
+          id: `pl_xtream_${Date.now()}`,
+          name: `${user.name} Xtream`,
+          type: 'xtream',
+          credentials: user.xtreamCreds,
+          createdAt: Date.now(),
+          liveCount: 0,
+          movieCount: 0,
+          seriesCount: 0,
+        };
+        const updated = [newPl, ...playlists];
+        setPlaylists(updated);
+        localStorage.setItem(STORAGE_PLAYLISTS, JSON.stringify(updated));
+        handleSelectPlaylist(newPl.id);
+      }
+    }
+  };
+
+  const handleLogout = () => {
+    setUserProfile(null);
+    localStorage.removeItem(STORAGE_USER);
+  };
+
+  // RemoteSync Controller Listener for Smart TV mode
+  useEffect(() => {
+    if (remoteParam) return; // Don't run TV listener on mobile remote instance
+
+    const sync = new RemoteSync(tvSessionId);
+
+    // Periodically broadcast TV state to connected mobile remote
+    const broadcastState = () => {
+      sync.sendCommand('TV_STATE_UPDATE', {
+        userProfile,
+        activeTab,
+        playingItemTitle: activePlayingItem?.item.name,
+        isPlaying: !!activePlayingItem,
+      });
+    };
+
+    broadcastState();
+    const interval = setInterval(broadcastState, 2000);
+
+    sync.onCommand((cmd) => {
+      if (cmd.type === 'PAIR_REQUEST') {
+        broadcastState();
+      } else if (cmd.type === 'LOGIN_SUCCESS' && cmd.payload) {
+        handleLogin(cmd.payload);
+      } else if (cmd.type === 'NAVIGATE_TAB' && cmd.payload?.tab) {
+        setActiveTab(cmd.payload.tab);
+      } else if (cmd.type === 'DPAD_KEY' && cmd.payload?.key) {
+        const key = cmd.payload.key;
+        if (key === 'Back') {
+          if (activePlayingItem) {
+            setActivePlayingItem(null);
+          } else if (showSearchModal) {
+            setShowSearchModal(false);
+          } else if (showAddPlaylistModal) {
+            setShowAddPlaylistModal(false);
+          } else if (selectedSeriesForView) {
+            setSelectedSeriesForView(null);
+          } else if (activeTab !== 'live') {
+            setActiveTab('live');
+          }
+        } else if (key === 'Enter') {
+          if (document.activeElement && 'click' in document.activeElement) {
+            (document.activeElement as HTMLElement).click();
+          }
+        } else if (key === 'Search') {
+          setShowSearchModal(true);
+        } else {
+          const eventMap: Record<string, string> = {
+            Up: 'ArrowUp',
+            Down: 'ArrowDown',
+            Left: 'ArrowLeft',
+            Right: 'ArrowRight',
+          };
+          const mappedKey = eventMap[key];
+          if (mappedKey) {
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: mappedKey, bubbles: true }));
+          }
+        }
+      } else if (cmd.type === 'CHANNEL_CHANGE') {
+        if (cmd.payload?.action === 'NEXT') {
+          handleNextChannel();
+        } else if (cmd.payload?.action === 'PREV') {
+          handlePrevChannel();
+        }
+      } else if (cmd.type === 'PLAYER_CONTROL') {
+        if (cmd.payload?.action === 'CLOSE') {
+          setActivePlayingItem(null);
+        } else if (cmd.payload?.action === 'TOGGLE_PLAY') {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+        } else if (cmd.payload?.action === 'TOGGLE_FULLSCREEN') {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+        }
+      } else if (cmd.type === 'LOGOUT') {
+        handleLogout();
+      }
+    });
+
+    return () => {
+      clearInterval(interval);
+      sync.destroy();
+    };
+  }, [
+    remoteParam,
+    tvSessionId,
+    userProfile,
+    activeTab,
+    activePlayingItem,
+    showSearchModal,
+    showAddPlaylistModal,
+    selectedSeriesForView,
+  ]);
+
+  if (remoteParam) {
+    return <MobileRemoteView sessionId={remoteParam} />;
+  }
+
+  if (!userProfile) {
+    return <LoginScreen onLogin={handleLogin} sessionId={tvSessionId} />;
+  }
+
+  const currentPlaylist = playlists.find((p) => p.id === activePlaylistId) || null;
+
+  return (
+    <div className="flex flex-col h-screen w-screen bg-[#05060b] text-[#e0e0e0] overflow-hidden font-sans select-none relative">
+      {/* Background Radial Glow */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(59,130,246,0.08),transparent_50%)] pointer-events-none z-0" />
+
+      {/* Top Navbar */}
+      <Navbar
+        playlists={playlists}
+        activePlaylist={currentPlaylist}
+        onSelectPlaylist={handleSelectPlaylist}
+        onOpenAddPlaylist={() => setShowAddPlaylistModal(true)}
+        onOpenSettings={() => setActiveTab('settings')}
+        onOpenSearch={() => setShowSearchModal(true)}
+        settings={settings}
+        onUpdateSettings={(newVal) => setSettings((prev) => ({ ...prev, ...newVal }))}
+        userProfile={userProfile}
+        onLogout={handleLogout}
+      />
+
+      {/* Main App Body */}
+      <div className="flex-1 flex overflow-hidden z-10 relative">
+        {/* Left Sidebar */}
+        <SidebarNav
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          favoritesCount={favorites.length}
+          historyCount={history.length}
+          liveCount={channels.length}
+          movieCount={movies.length}
+          seriesCount={seriesList.length}
+          userProfile={userProfile}
+          onLogout={handleLogout}
+        />
+
+        {/* Center Content View Canvas */}
+        <main className="flex-1 bg-slate-950/60 overflow-hidden relative">
+          {activeTab === 'live' && (
+            <LiveTvView
+              channels={channels}
+              categories={categories.live}
+              onPlayChannel={handlePlayChannel}
+              favorites={favorites}
+              onToggleFavorite={handleToggleFavorite}
+              settings={settings}
+            />
+          )}
+
+          {activeTab === 'movies' && (
+            <MovieView
+              movies={movies}
+              categories={categories.movie}
+              onPlayMovie={handlePlayMovie}
+              favorites={favorites}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          )}
+
+          {activeTab === 'series' && (
+            <SeriesView
+              seriesList={seriesList}
+              categories={categories.series}
+              onPlayEpisode={handlePlayEpisode}
+              favorites={favorites}
+              onToggleFavorite={handleToggleFavorite}
+              onFetchSeriesDetails={handleFetchSeriesDetails}
+              initialSeries={selectedSeriesForView}
+              onClearInitialSeries={() => setSelectedSeriesForView(null)}
+            />
+          )}
+
+          {activeTab === 'epg' && (
+            <EpgGuideView channels={channels} onPlayChannel={handlePlayChannel} />
+          )}
+
+          {activeTab === 'favorites' && (
+            <FavoritesView
+              favoriteChannels={channels.filter((c) => favorites.includes(c.id))}
+              favoriteMovies={movies.filter((m) => favorites.includes(m.id))}
+              favoriteSeries={seriesList.filter((s) => favorites.includes(s.id))}
+              onPlayChannel={handlePlayChannel}
+              onPlayMovie={handlePlayMovie}
+              onSelectSeries={(s) => {
+                setSelectedSeriesForView(s);
+                setActiveTab('series');
+              }}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          )}
+
+          {activeTab === 'history' && (
+            <HistoryView
+              history={history}
+              onPlayItem={(histItem) => {
+                if (histItem.type === 'live') handlePlayChannel(histItem.itemData as Channel);
+                else if (histItem.type === 'movie') handlePlayMovie(histItem.itemData as Movie);
+                else if (histItem.type === 'series') {
+                  const ep = histItem.itemData as Episode;
+                  const s = seriesList.find((ser) => ser.id === ep.seriesId) || DEMO_SERIES[0];
+                  handlePlayEpisode(s, ep);
+                }
+              }}
+              onClearHistory={() => setHistory([])}
+            />
+          )}
+
+          {activeTab === 'playlists' && (
+            <PlaylistsView
+              playlists={playlists}
+              activePlaylistId={activePlaylistId}
+              onSelectPlaylist={handleSelectPlaylist}
+              onDeletePlaylist={handleDeletePlaylist}
+              onOpenAddModal={() => setShowAddPlaylistModal(true)}
+            />
+          )}
+
+          {activeTab === 'settings' && (
+            <SettingsView
+              settings={settings}
+              onUpdateSettings={(newVal) => setSettings((prev) => ({ ...prev, ...newVal }))}
+              onClearCache={() => {
+                localStorage.clear();
+                window.location.reload();
+              }}
+              onLogout={handleLogout}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Add Playlist Profile Modal */}
+      {showAddPlaylistModal && (
+        <PlaylistModal
+          onClose={() => setShowAddPlaylistModal(false)}
+          onAddPlaylist={handleAddPlaylist}
+        />
+      )}
+
+      {/* Global Search Modal */}
+      {showSearchModal && (
+        <SearchModal
+          channels={channels}
+          movies={movies}
+          seriesList={seriesList}
+          onClose={() => setShowSearchModal(false)}
+          onPlayChannel={handlePlayChannel}
+          onPlayMovie={handlePlayMovie}
+          onSelectSeries={(s) => {
+            setSelectedSeriesForView(s);
+            setActiveTab('series');
+          }}
+        />
+      )}
+
+      {/* Advanced HLS Stream Video Player Modal */}
+      {activePlayingItem && (
+        <HlsVideoPlayer
+          item={activePlayingItem.item}
+          title={activePlayingItem.title}
+          subtitle={activePlayingItem.subtitle}
+          logoOrPoster={activePlayingItem.logoOrPoster}
+          isLive={activePlayingItem.isLive}
+          onClose={() => setActivePlayingItem(null)}
+          onNextChannel={handleNextChannel}
+          onPrevChannel={handlePrevChannel}
+          isFavorite={favorites.includes(activePlayingItem.item.id)}
+          onToggleFavorite={() => handleToggleFavorite(activePlayingItem.item.id)}
+          useProxy={settings.useServerProxy}
+          channelList={channels}
+          onSelectChannelFromList={handlePlayChannel}
+        />
+      )}
+    </div>
+  );
+}
