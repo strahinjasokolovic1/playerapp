@@ -27,7 +27,7 @@ import {
   AlertCircle,
   Power,
 } from 'lucide-react';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { UserProfile, XtreamCredentials, ContentTab } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
 import { RemoteSync } from '../utils/remoteSync';
@@ -113,14 +113,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     setLoading(true);
     try {
       const normalizedEmail = email.trim();
-      let credential;
-
-      try {
-        credential = await signInWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
-      } catch {
-        credential = await createUserWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
-        await updateProfile(credential.user, { displayName: normalizedEmail.split('@')[0] });
-      }
+      const credential = await signInWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
 
       await upsertFirebaseUserProfile(credential.user);
 
