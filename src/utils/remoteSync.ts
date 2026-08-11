@@ -35,6 +35,22 @@ export interface TvStatePayload {
 
 const BROADCAST_CHANNEL_NAME = 'dino_iptv_remote_sync';
 
+const sanitizeForFirestore = (value: any): any => {
+  if (Array.isArray(value)) {
+    return value.map(sanitizeForFirestore).filter((item) => item !== undefined);
+  }
+
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value)
+      .map(([key, innerValue]) => [key, sanitizeForFirestore(innerValue)] as const)
+      .filter(([, innerValue]) => innerValue !== undefined);
+
+    return Object.fromEntries(entries);
+  }
+
+  return value === undefined ? null : value;
+};
+
 export class RemoteSync {
   private channel: BroadcastChannel | null = null;
   private sessionId: string;
@@ -114,7 +130,7 @@ export class RemoteSync {
       id: `${this.instanceId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       type,
       sessionId: this.sessionId,
-      payload,
+      payload: sanitizeForFirestore(payload),
       timestamp: Date.now(),
     };
 
