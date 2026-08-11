@@ -46,6 +46,7 @@ import {
 import { XtreamClient } from './utils/xtreamClient';
 import { registerTizenKeys, isBackKey } from './utils/tizen';
 import { firebaseAuth, isFirebaseConfigured, upsertFirebaseUserProfile } from './lib/firebase';
+import { moveFocusInDirection } from './utils/focusNavigation';
 
 export default function App() {
   // Check if opened as Mobile Remote Controller via ?remote=SESSION_ID
@@ -601,19 +602,21 @@ export default function App() {
         } else if (key === 'Enter') {
           if (document.activeElement && 'click' in document.activeElement) {
             (document.activeElement as HTMLElement).click();
+          } else {
+            moveFocusInDirection('Down');
           }
         } else if (key === 'Search') {
           setShowSearchModal(true);
         } else {
-          const eventMap: Record<string, string> = {
-            Up: 'ArrowUp',
-            Down: 'ArrowDown',
-            Left: 'ArrowLeft',
-            Right: 'ArrowRight',
+          const directionMap: Record<string, 'Up' | 'Down' | 'Left' | 'Right'> = {
+            Up: 'Up',
+            Down: 'Down',
+            Left: 'Left',
+            Right: 'Right',
           };
-          const mappedKey = eventMap[key];
-          if (mappedKey) {
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: mappedKey, bubbles: true }));
+          const direction = directionMap[key];
+          if (direction) {
+            moveFocusInDirection(direction);
           }
         }
       } else if (cmd.type === 'CHANNEL_CHANGE') {

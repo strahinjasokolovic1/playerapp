@@ -93,14 +93,24 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   const [forceProxy, setForceProxy] = useState<boolean>(false);
   const [useDirectUrl, setUseDirectUrl] = useState<boolean>(false);
 
-  // Get effective stream url (proxied if requested or non-https/m3u8/ts/mp4)
+  // Prefer direct URLs for progressive VOD files. Proxy remains useful for live/HLS playlists.
   const getStreamUrl = (url: string) => {
     if (!url) return '';
     if (useDirectUrl) return url;
-    const isHttp = url.startsWith('http://');
-    if (forceProxy || useProxy || isHttp || url.includes('.m3u8') || url.includes('.ts') || url.includes('.mp4') || url.includes('.mkv')) {
+
+    const lowerUrl = url.toLowerCase();
+    const isHttp = lowerUrl.startsWith('http://');
+    const isSegmentedStream = lowerUrl.includes('.m3u8') || lowerUrl.includes('.ts');
+    const isProgressiveVod =
+      lowerUrl.includes('.mp4') ||
+      lowerUrl.includes('.mkv') ||
+      lowerUrl.includes('.avi') ||
+      lowerUrl.includes('.mov');
+
+    if (forceProxy || useProxy || isSegmentedStream || (isLive && isHttp && !isProgressiveVod)) {
       return `/api/proxy/stream?url=${encodeURIComponent(url)}`;
     }
+
     return url;
   };
 
