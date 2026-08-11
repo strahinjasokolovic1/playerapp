@@ -94,12 +94,18 @@ export class RemoteSync {
 
     if (isFirebaseConfigured && firestoreDb) {
       const sessionDocRef = doc(collection(firestoreDb, 'remoteSessions'), this.sessionId);
-      this.firestoreUnsubscribe = onSnapshot(sessionDocRef, (snapshot) => {
-        const data = snapshot.data();
-        const cmd = data?.lastCommand as RemoteCommand | undefined;
-        if (!cmd || cmd.sessionId !== this.sessionId) return;
-        this.dispatchCommand(cmd);
-      });
+      this.firestoreUnsubscribe = onSnapshot(
+        sessionDocRef,
+        (snapshot) => {
+          const data = snapshot.data();
+          const cmd = data?.lastCommand as RemoteCommand | undefined;
+          if (!cmd || cmd.sessionId !== this.sessionId) return;
+          this.dispatchCommand(cmd);
+        },
+        (error) => {
+          console.warn('RemoteSync Firestore listener unavailable:', error);
+        }
+      );
     }
   }
 
