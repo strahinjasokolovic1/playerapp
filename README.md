@@ -1,20 +1,49 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# PlayerApp IPTV
 
-# Run and deploy your AI Studio app
+## Local run
 
-This contains everything you need to run your app locally.
+Prerequisite: Node.js 22
 
-View your app in AI Studio: https://ai.studio/apps/d84f6c3b-bb29-46c0-8657-41dc44501937
+1. Install dependencies: `npm install`
+2. Configure Firebase values in `.env.local`
+3. Run the app: `npm run dev`
 
-## Run Locally
+## Frontend + backend split
 
-**Prerequisites:**  Node.js
+The project now supports a split deployment:
 
+- frontend on Vercel
+- IPTV backend on a separate Node host
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Set this on the frontend deployment:
+
+```env
+VITE_BACKEND_URL=https://your-backend-host.example.com
+```
+
+If `VITE_BACKEND_URL` is empty, the app uses same-origin `/api/...` routes.
+
+## Render free backend deploy
+
+This repo includes [render.yaml](./render.yaml) for the backend.
+
+Render service settings:
+
+- Service type: `Web Service`
+- Plan: `Free`
+- Runtime: `Node`
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Health check path: `/api/health`
+
+After Render deploys, copy the backend URL and set it in Vercel as:
+
+```env
+VITE_BACKEND_URL=https://your-render-service.onrender.com
+```
+
+Then redeploy Vercel.
+
+## Important limitation
+
+Render free services spin down after idle time. That means the first stream request after inactivity may take time to wake the backend up.
