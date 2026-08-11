@@ -7,6 +7,7 @@ import https from "https";
 async function startServer() {
   const app = express();
   const PORT = 3000;
+  const IPTV_USER_AGENT = "IPTVSmarters/1.0.0 (VLC/3.0.0)";
 
   app.use(express.json());
 
@@ -28,7 +29,7 @@ async function startServer() {
         url,
         {
           headers: {
-            "User-Agent": "IPTVSmarters/1.0.0 (VLC/3.0.0)",
+            "User-Agent": IPTV_USER_AGENT,
             Accept: "*/*",
           },
         },
@@ -95,7 +96,7 @@ async function startServer() {
         targetUrl,
         {
           headers: {
-            "User-Agent": "IPTVSmarters/1.0.0",
+            "User-Agent": IPTV_USER_AGENT,
             Accept: "application/json, text/plain, */*",
           },
           timeout: 10000,
@@ -132,11 +133,15 @@ async function startServer() {
     }
 
     try {
-      const userAgent = (req.headers["user-agent"] as string) || "IPTVSmarters/1.0.0 (VLC/3.0.0)";
       const requestHeaders: Record<string, string> = {
-        "User-Agent": userAgent,
+        "User-Agent": IPTV_USER_AGENT,
         Accept: "*/*",
       };
+
+      const referer = req.headers.referer as string | undefined;
+      const origin = req.headers.origin as string | undefined;
+      if (referer) requestHeaders["Referer"] = referer;
+      if (origin) requestHeaders["Origin"] = origin;
 
       if (req.headers.range) {
         requestHeaders["Range"] = req.headers.range as string;

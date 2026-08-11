@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { Navbar } from './components/Navbar';
 import { SidebarNav } from './components/SidebarNav';
 import { LiveTvView } from './components/LiveTvView';
@@ -44,6 +45,7 @@ import {
 
 import { XtreamClient } from './utils/xtreamClient';
 import { registerTizenKeys, isBackKey } from './utils/tizen';
+import { firebaseAuth, isFirebaseConfigured, upsertFirebaseUserProfile } from './lib/firebase';
 
 export default function App() {
   // Check if opened as Mobile Remote Controller via ?remote=SESSION_ID
@@ -188,6 +190,35 @@ export default function App() {
   const [showSearchModal, setShowSearchModal] = useState(false);
 
   // Save changes to localStorage safely
+  useEffect(() => {
+    if (!isFirebaseConfigured || !firebaseAuth) return;
+
+    const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+      if (user) {
+        await upsertFirebaseUserProfile(user);
+        const profile: UserProfile = {
+          uid: user.uid,
+          email: user.email || '',
+          name: user.displayName || user.email?.split('@')[0] || 'User',
+          token: `token_firebase_${Date.now()}`,
+          authProvider: 'firebase',
+        };
+        setUserProfile(profile);
+        localStorage.setItem(STORAGE_USER, JSON.stringify(profile));
+      } else {
+        setUserProfile((current) => {
+          if (current?.authProvider === 'firebase') {
+            localStorage.removeItem(STORAGE_USER);
+            return null;
+          }
+          return current;
+        });
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   useEffect(() => {
     try {
       const sanitizedPlaylists = playlists.map((p) => {
@@ -520,6 +551,9 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    if (firebaseAuth) {
+      void signOut(firebaseAuth);
+    }
     setUserProfile(null);
     localStorage.removeItem(STORAGE_USER);
   };

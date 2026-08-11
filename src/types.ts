@@ -120,9 +120,11 @@ export interface Category {
 }
 
 export interface UserProfile {
+  uid?: string;
   email: string;
   name: string;
   token: string;
+  authProvider?: 'firebase' | 'xtream' | 'demo' | 'local';
   xtreamCreds?: XtreamCredentials;
 }
 

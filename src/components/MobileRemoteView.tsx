@@ -4,7 +4,6 @@ import {
   Mail,
   Lock,
   Server,
-  LogIn,
   ShieldCheck,
   ChevronUp,
   ChevronDown,
@@ -16,25 +15,23 @@ import {
   Play,
   Pause,
   Maximize2,
-  List,
   Film,
   Clapperboard,
   Calendar,
   Star,
   RotateCcw,
   Search,
-  LogOut,
   Smartphone,
   Wifi,
   Sparkles,
-  CheckCircle,
   AlertCircle,
-  ArrowRight,
   Power,
 } from 'lucide-react';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
 import { UserProfile, XtreamCredentials, ContentTab } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
 import { RemoteSync } from '../utils/remoteSync';
+import { firebaseAuth, isFirebaseConfigured, upsertFirebaseUserProfile } from '../lib/firebase';
 
 interface MobileRemoteViewProps {
   sessionId: string;
@@ -53,7 +50,6 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     return null;
   });
 
-  // Login Form States
   const [loginMode, setLoginMode] = useState<'email' | 'xtream'>('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,7 +59,6 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // TV Feedback state
   const [tvTab, setTvTab] = useState<ContentTab>('live');
   const [playingTitle, setPlayingTitle] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -78,7 +73,6 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
       }
     });
 
-    // Send pair request to TV to get TV status
     remoteSync.sendCommand('PAIR_REQUEST');
   }, [remoteSync]);
 
@@ -96,38 +90,63 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     setTimeout(() => setActiveFeedback(null), 800);
   };
 
-  // Perform Mobile Login & Sync with TV
   const handlePerformLogin = (userProfile: UserProfile) => {
     setUser(userProfile);
     localStorage.setItem('ibo_pro_user_v1', JSON.stringify(userProfile));
-    // Send login success command to TV screen!
     remoteSync.sendCommand('LOGIN_SUCCESS', userProfile);
   };
 
-  const handleEmailSubmit = (e: React.FormEvent) => {
+  const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+
     if (!email || !password) {
-      setError('Unesite e-mail i šifru.');
+      setError('Enter an email and password.');
       return;
     }
+
+    if (!isFirebaseConfigured || !firebaseAuth) {
+      setError('Firebase is not configured for email login.');
+      return;
+    }
+
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      const profile: UserProfile = {
-        email: email.trim(),
-        name: email.split('@')[0],
+    try {
+      const normalizedEmail = email.trim();
+      let credential;
+
+      try {
+        credential = await signInWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
+      } catch {
+        credential = await createUserWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
+        await updateProfile(credential.user, { displayName: normalizedEmail.split('@')[0] });
+      }
+
+      await upsertFirebaseUserProfile(credential.user);
+
+      handlePerformLogin({
+        uid: credential.user.uid,
+        email: credential.user.email || normalizedEmail,
+        name: credential.user.displayName || normalizedEmail.split('@')[0],
         token: `token_mobile_${Date.now()}`,
-      };
-      handlePerformLogin(profile);
-    }, 400);
+        authProvider: 'firebase',
+      });
+    } catch (err: any) {
+      setError(err.message || 'Firebase login failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleXtreamSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+
     if (!serverUrl || !username || !xtreamPassword) {
-      setError('Popunite Xtream podatke.');
+      setError('Fill in the Xtream credentials.');
       return;
     }
+
     setLoading(true);
     try {
       const creds: XtreamCredentials = {
@@ -143,25 +162,28 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           email: `${username}@xtream.server`,
           name: res.userInfo?.username || username,
           token: `token_mobile_xtream_${Date.now()}`,
+          authProvider: 'xtream',
           xtreamCreds: creds,
         };
         handlePerformLogin(profile);
       } else {
-        setError(res.error || 'Neuspešna Xtream prijava.');
+        setError(res.error || 'Xtream login failed.');
       }
     } catch (err: any) {
       setLoading(false);
-      setError(err.message || 'Greška u povezivanju.');
+      setError(err.message || 'Connection error.');
     }
   };
 
   const handleLogout = () => {
+    if (firebaseAuth) {
+      void signOut(firebaseAuth);
+    }
     setUser(null);
     localStorage.removeItem('ibo_pro_user_v1');
     remoteSync.sendCommand('LOGOUT');
   };
 
-  // Remote Commands Dispatcher
   const sendDpad = (key: string) => {
     showHapticFeedback(key.toUpperCase());
     remoteSync.sendCommand('DPAD_KEY', { key });
@@ -188,11 +210,9 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     remoteSync.sendCommand('PLAYER_CONTROL', { action });
   };
 
-  // If user is not logged in on phone, show Mobile Login View first
   if (!user) {
     return (
       <div className="min-h-screen bg-[#07080e] text-gray-100 flex flex-col justify-center p-4">
-        {/* Glow */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[300px] h-[300px] bg-blue-600/20 blur-[90px] rounded-full pointer-events-none" />
 
         <div className="relative w-full max-w-sm mx-auto bg-[#121422] border border-white/10 rounded-3xl p-6 shadow-2xl backdrop-blur-xl">
@@ -205,15 +225,12 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
             <h1 className="text-xl font-black text-white flex items-center gap-2">
               <span>Dino Remote</span>
               <span className="text-[10px] font-mono uppercase bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <Wifi className="w-2.5 h-2.5" /> TV Povezan
+                <Wifi className="w-2.5 h-2.5" /> TV Connected
               </span>
             </h1>
-            <p className="text-xs text-gray-400 mt-1">
-              Prijavite se na telefonu da otključate TV ekran i pametni daljinski
-            </p>
+            <p className="text-xs text-gray-400 mt-1">Log in on your phone to unlock the TV app and remote controls.</p>
           </div>
 
-          {/* Login Modes */}
           <div className="grid grid-cols-2 gap-1.5 p-1 bg-black/40 rounded-xl border border-white/10 mb-4">
             <button
               onClick={() => {
@@ -224,7 +241,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 loginMode === 'email' ? 'bg-blue-600 text-white' : 'text-gray-400'
               }`}
             >
-              Email & Šifra
+              Email
             </button>
             <button
               onClick={() => {
@@ -235,7 +252,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 loginMode === 'xtream' ? 'bg-blue-600 text-white' : 'text-gray-400'
               }`}
             >
-              Xtream Server
+              Xtream
             </button>
           </div>
 
@@ -249,13 +266,13 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           {loginMode === 'email' ? (
             <form onSubmit={handleEmailSubmit} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-gray-300 mb-1">E-mail adresa</label>
+                <label className="block text-[11px] font-semibold text-gray-300 mb-1">Email</label>
                 <div className="relative flex items-center">
                   <Mail className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
                   <input
                     type="email"
                     required
-                    placeholder="korisnik@example.com"
+                    placeholder="user@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full bg-[#1a1c2e] border border-white/10 focus:border-blue-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-gray-500 outline-none"
@@ -263,13 +280,13 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-gray-300 mb-1">Šifra / Password</label>
+                <label className="block text-[11px] font-semibold text-gray-300 mb-1">Password</label>
                 <div className="relative flex items-center">
                   <Lock className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
                   <input
                     type="password"
                     required
-                    placeholder="••••••••"
+                    placeholder="********"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full bg-[#1a1c2e] border border-white/10 focus:border-blue-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-gray-500 outline-none"
@@ -281,7 +298,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 disabled={loading}
                 className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 transition"
               >
-                {loading ? 'Prijavljivanje...' : 'Prijavi se i Otključaj TV'}
+                {loading ? 'Logging in...' : 'Log In and Unlock TV'}
               </button>
             </form>
           ) : (
@@ -297,7 +314,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-semibold text-gray-300 mb-0.5">Korisničko ime</label>
+                <label className="block text-[10px] font-semibold text-gray-300 mb-0.5">Username</label>
                 <input
                   type="text"
                   required
@@ -307,7 +324,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-semibold text-gray-300 mb-0.5">Šifra</label>
+                <label className="block text-[10px] font-semibold text-gray-300 mb-0.5">Password</label>
                 <input
                   type="password"
                   required
@@ -321,7 +338,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 disabled={loading}
                 className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition"
               >
-                {loading ? 'Provera...' : 'Poveži Xtream na TV'}
+                {loading ? 'Checking...' : 'Connect Xtream to TV'}
               </button>
             </form>
           )}
@@ -333,11 +350,12 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                   email: 'dino.user@dinoiptv.ws',
                   name: 'Dino VIP User',
                   token: `token_demo_${Date.now()}`,
+                  authProvider: 'demo',
                 })
               }
               className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-amber-400 flex items-center justify-center gap-2"
             >
-              <Sparkles className="w-3.5 h-3.5" /> Ulaz kao VIP Profil (Demo)
+              <Sparkles className="w-3.5 h-3.5" /> Demo VIP Login
             </button>
           </div>
         </div>
@@ -345,10 +363,8 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     );
   }
 
-  // Mobile Touch Remote Controller Screen
   return (
     <div className="min-h-screen bg-[#07080e] text-white flex flex-col justify-between p-4 max-w-md mx-auto select-none touch-manipulation">
-      {/* Top Header & Status */}
       <div className="bg-[#121422] border border-white/10 rounded-2xl p-3 shadow-xl mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-blue-600/30 border border-blue-500/40 flex items-center justify-center shrink-0">
@@ -360,7 +376,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
               <h2 className="text-xs font-black truncate">{user.name}</h2>
             </div>
             <p className="text-[10px] text-gray-400 truncate">
-              {playingTitle ? `Aktivno: ${playingTitle}` : `Tab: ${tvTab.toUpperCase()}`}
+              {playingTitle ? `Now playing: ${playingTitle}` : `Tab: ${tvTab.toUpperCase()}`}
             </p>
           </div>
         </div>
@@ -368,82 +384,69 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         <button
           onClick={handleLogout}
           className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 transition"
-          title="Odjavi TV i Telefon"
+          title="Log out"
         >
           <Power className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Touch Action Feedback Banner */}
       <div className="h-6 flex items-center justify-center">
         {activeFeedback ? (
           <span className="px-3 py-1 rounded-full bg-blue-600/80 border border-blue-400/50 text-[10px] font-mono font-bold text-white tracking-widest animate-bounce">
             {activeFeedback}
           </span>
         ) : (
-          <span className="text-[10px] text-gray-500 font-mono">Povezano sa Smart TV • Daljinski spreman</span>
+          <span className="text-[10px] text-gray-500 font-mono">Connected to Smart TV</span>
         )}
       </div>
 
-      {/* Main Touch Controls Layout */}
       <div className="flex-1 flex flex-col justify-center my-2 space-y-4">
-        {/* Quick Top Shortcuts: BACK, SEARCH, REFRESH */}
         <div className="grid grid-cols-3 gap-3">
           <button
             onClick={() => sendDpad('Back')}
             className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
           >
-            <RotateCcw className="w-4 h-4 text-amber-400" /> NAZAD
+            <RotateCcw className="w-4 h-4 text-amber-400" /> BACK
           </button>
           <button
             onClick={() => sendDpad('Enter')}
             className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
           >
-            <Circle className="w-3.5 h-3.5 text-blue-400 fill-blue-400" /> OK / POTVRDI
+            <Circle className="w-3.5 h-3.5 text-blue-400 fill-blue-400" /> OK
           </button>
           <button
             onClick={() => sendDpad('Search')}
             className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
           >
-            <Search className="w-4 h-4 text-blue-400" /> PRETRAGA
+            <Search className="w-4 h-4 text-blue-400" /> SEARCH
           </button>
         </div>
 
-        {/* Circular Touch DPAD Controller */}
         <div className="relative w-60 h-60 mx-auto rounded-full bg-[#121422] border-2 border-white/10 shadow-2xl p-2 flex items-center justify-center my-2">
-          {/* UP */}
           <button
             onClick={() => sendDpad('Up')}
             className="absolute top-2 left-1/2 -translate-x-1/2 w-16 h-16 rounded-t-full bg-white/5 active:bg-blue-600 active:scale-95 flex items-center justify-center text-blue-400 transition"
           >
             <ChevronUp className="w-8 h-8" />
           </button>
-
-          {/* DOWN */}
           <button
             onClick={() => sendDpad('Down')}
             className="absolute bottom-2 left-1/2 -translate-x-1/2 w-16 h-16 rounded-b-full bg-white/5 active:bg-blue-600 active:scale-95 flex items-center justify-center text-blue-400 transition"
           >
             <ChevronDown className="w-8 h-8" />
           </button>
-
-          {/* LEFT */}
           <button
             onClick={() => sendDpad('Left')}
             className="absolute left-2 top-1/2 -translate-y-1/2 w-16 h-16 rounded-l-full bg-white/5 active:bg-blue-600 active:scale-95 flex items-center justify-center text-blue-400 transition"
           >
             <ChevronLeft className="w-8 h-8" />
           </button>
-
-          {/* RIGHT */}
           <button
             onClick={() => sendDpad('Right')}
             className="absolute right-2 top-1/2 -translate-y-1/2 w-16 h-16 rounded-r-full bg-white/5 active:bg-blue-600 active:scale-95 flex items-center justify-center text-blue-400 transition"
           >
             <ChevronRight className="w-8 h-8" />
           </button>
-
-          {/* CENTER OK BUTTON */}
           <button
             onClick={() => sendDpad('Enter')}
             className="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white font-black text-sm flex items-center justify-center shadow-lg shadow-blue-600/30 active:scale-90 transition border border-white/20"
@@ -452,11 +455,9 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           </button>
         </div>
 
-        {/* Channel ▲ / ▼ & Volume ▲ / ▼ Dual Columns */}
         <div className="grid grid-cols-2 gap-4">
-          {/* Channel Control Column */}
           <div className="bg-[#121422] border border-white/10 rounded-2xl p-2.5 flex flex-col items-center justify-between space-y-2 shadow-lg">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">KANALI</span>
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">CHANNELS</span>
             <button
               onClick={() => sendChannel('NEXT')}
               className="w-full py-3 rounded-xl bg-blue-600/20 border border-blue-500/30 active:bg-blue-600 text-blue-300 active:text-white font-bold text-xs flex items-center justify-center gap-1 transition"
@@ -471,25 +472,23 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
             </button>
           </div>
 
-          {/* Volume Control Column */}
           <div className="bg-[#121422] border border-white/10 rounded-2xl p-2.5 flex flex-col items-center justify-between space-y-2 shadow-lg">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">JAČINA TONA</span>
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">VOLUME</span>
             <button
               onClick={() => sendVolume('UP')}
               className="w-full py-3 rounded-xl bg-indigo-600/20 border border-indigo-500/30 active:bg-indigo-600 text-indigo-300 active:text-white font-bold text-xs flex items-center justify-center gap-1 transition"
             >
-              <Volume2 className="w-4 h-4" /> TON +
+              <Volume2 className="w-4 h-4" /> VOL +
             </button>
             <button
               onClick={() => sendVolume('DOWN')}
               className="w-full py-3 rounded-xl bg-indigo-600/20 border border-indigo-500/30 active:bg-indigo-600 text-indigo-300 active:text-white font-bold text-xs flex items-center justify-center gap-1 transition"
             >
-              <VolumeX className="w-4 h-4" /> TON -
+              <VolumeX className="w-4 h-4" /> VOL -
             </button>
           </div>
         </div>
 
-        {/* Media Playback Dock */}
         <div className="bg-[#121422] border border-white/10 rounded-2xl p-3 flex items-center justify-around shadow-lg">
           <button
             onClick={() => sendPlayerControl('TOGGLE_PLAY')}
@@ -501,21 +500,20 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           <button
             onClick={() => sendPlayerControl('TOGGLE_FULLSCREEN')}
             className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-blue-400 transition flex items-center justify-center"
-            title="Ceo Ekran"
+            title="Fullscreen"
           >
             <Maximize2 className="w-5 h-5" />
           </button>
           <button
             onClick={() => sendPlayerControl('CLOSE')}
             className="p-3 rounded-xl bg-white/5 active:bg-rose-600 text-rose-400 transition flex items-center justify-center font-bold text-xs"
-            title="Zatvori Plejer"
+            title="Close Player"
           >
-            Zatvori Plejer
+            Close
           </button>
         </div>
       </div>
 
-      {/* Bottom Content Category Nav Dock */}
       <div className="bg-[#121422] border border-white/10 rounded-2xl p-2 grid grid-cols-5 gap-1 text-center shadow-xl">
         <button
           onClick={() => sendNav('live')}
@@ -524,7 +522,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           }`}
         >
           <Tv className="w-4 h-4" />
-          <span className="text-[9px]">UŽIVO</span>
+          <span className="text-[9px]">LIVE</span>
         </button>
 
         <button
@@ -534,7 +532,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           }`}
         >
           <Film className="w-4 h-4" />
-          <span className="text-[9px]">FILMOVI</span>
+          <span className="text-[9px]">MOVIES</span>
         </button>
 
         <button
@@ -544,7 +542,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           }`}
         >
           <Clapperboard className="w-4 h-4" />
-          <span className="text-[9px]">SERIJE</span>
+          <span className="text-[9px]">SERIES</span>
         </button>
 
         <button
@@ -564,7 +562,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           }`}
         >
           <Star className="w-4 h-4" />
-          <span className="text-[9px]">OMILJENI</span>
+          <span className="text-[9px]">FAV</span>
         </button>
       </div>
     </div>

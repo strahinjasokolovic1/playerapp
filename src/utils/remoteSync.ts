@@ -1,6 +1,16 @@
 import { UserProfile, ContentTab } from '../types';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { firestoreDb, isFirebaseConfigured } from '../lib/firebase';
 
 export interface RemoteCommand {
+  id: string;
   type:
     | 'PAIR_REQUEST'
     | 'LOGIN_SUCCESS'
@@ -29,9 +39,13 @@ export class RemoteSync {
   private channel: BroadcastChannel | null = null;
   private sessionId: string;
   private listener: ((cmd: RemoteCommand) => void) | null = null;
+  private instanceId: string;
+  private processedCommandIds = new Set<string>();
+  private firestoreUnsubscribe: Unsubscribe | null = null;
 
   constructor(sessionId: string) {
     this.sessionId = sessionId;
+    this.instanceId = `remote-${Math.random().toString(36).slice(2, 10)}`;
     if (typeof BroadcastChannel !== 'undefined') {
       try {
         this.channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
@@ -48,12 +62,25 @@ export class RemoteSync {
     if (e.key === `dino_remote_cmd_${this.sessionId}` && e.newValue) {
       try {
         const cmd: RemoteCommand = JSON.parse(e.newValue);
-        if (cmd && cmd.sessionId === this.sessionId && this.listener) {
-          this.listener(cmd);
-        }
+        this.dispatchCommand(cmd);
       } catch (err) {}
     }
   };
+
+  private dispatchCommand(cmd: RemoteCommand) {
+    if (!cmd || cmd.sessionId !== this.sessionId || !this.listener) return;
+    if (this.processedCommandIds.has(cmd.id)) return;
+
+    this.processedCommandIds.add(cmd.id);
+    if (this.processedCommandIds.size > 100) {
+      const oldest = this.processedCommandIds.values().next().value;
+      if (oldest) {
+        this.processedCommandIds.delete(oldest);
+      }
+    }
+
+    this.listener(cmd);
+  }
 
   public onCommand(callback: (cmd: RemoteCommand) => void) {
     this.listener = callback;
@@ -61,15 +88,24 @@ export class RemoteSync {
     if (this.channel) {
       this.channel.onmessage = (event) => {
         const cmd: RemoteCommand = event.data;
-        if (cmd && cmd.sessionId === this.sessionId && this.listener) {
-          this.listener(cmd);
-        }
+        this.dispatchCommand(cmd);
       };
+    }
+
+    if (isFirebaseConfigured && firestoreDb) {
+      const sessionDocRef = doc(collection(firestoreDb, 'remoteSessions'), this.sessionId);
+      this.firestoreUnsubscribe = onSnapshot(sessionDocRef, (snapshot) => {
+        const data = snapshot.data();
+        const cmd = data?.lastCommand as RemoteCommand | undefined;
+        if (!cmd || cmd.sessionId !== this.sessionId) return;
+        this.dispatchCommand(cmd);
+      });
     }
   }
 
   public sendCommand(type: RemoteCommand['type'], payload?: any) {
     const cmd: RemoteCommand = {
+      id: `${this.instanceId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       type,
       sessionId: this.sessionId,
       payload,
@@ -87,10 +123,27 @@ export class RemoteSync {
     try {
       localStorage.setItem(`dino_remote_cmd_${this.sessionId}`, JSON.stringify(cmd));
     } catch (e) {}
+
+    if (isFirebaseConfigured && firestoreDb) {
+      const sessionDocRef = doc(collection(firestoreDb, 'remoteSessions'), this.sessionId);
+      void setDoc(
+        sessionDocRef,
+        {
+          sessionId: this.sessionId,
+          updatedAt: serverTimestamp(),
+          lastCommand: cmd,
+        },
+        { merge: true }
+      );
+    }
   }
 
   public destroy() {
     window.removeEventListener('storage', this.handleStorageEvent);
+    if (this.firestoreUnsubscribe) {
+      this.firestoreUnsubscribe();
+      this.firestoreUnsubscribe = null;
+    }
     if (this.channel) {
       this.channel.close();
     }

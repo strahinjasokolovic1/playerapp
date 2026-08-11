@@ -22,7 +22,15 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { Channel, Movie, Episode, AspectRatioOption } from '../types';
-import { isBackKey, isChannelUpKey, isChannelDownKey, registerTizenKeys } from '../utils/tizen';
+import {
+  isBackKey,
+  isChannelUpKey,
+  isChannelDownKey,
+  isMediaFastForwardKey,
+  isMediaPlayPauseKey,
+  isMediaRewindKey,
+  registerTizenKeys,
+} from '../utils/tizen';
 
 interface HlsVideoPlayerProps {
   item: Channel | Movie | Episode;
@@ -400,14 +408,14 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       }
 
       if (isLive) {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.code === 'ChannelUp' || e.keyCode === 427 || e.keyCode === 33) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || isChannelUpKey(e)) {
           if (!showChannelDrawer && !showSettingsMenu && onNextChannel) {
             e.preventDefault();
             e.stopPropagation();
             onNextChannel();
             return;
           }
-        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.code === 'ChannelDown' || e.keyCode === 428 || e.keyCode === 34) {
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown' || isChannelDownKey(e)) {
           if (!showChannelDrawer && !showSettingsMenu && onPrevChannel) {
             e.preventDefault();
             e.stopPropagation();
@@ -416,17 +424,16 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
           }
         }
       } else {
-        if (e.key === 'ArrowRight') {
+        if (e.key === 'ArrowRight' || isMediaFastForwardKey(e)) {
           e.preventDefault();
           handleSkip(10);
-        } else if (e.key === 'ArrowLeft') {
+        } else if (e.key === 'ArrowLeft' || isMediaRewindKey(e)) {
           e.preventDefault();
           handleSkip(-10);
         }
       }
 
-      if (e.key === ' ' || e.key === 'k' || e.keyCode === 179 || e.keyCode === 19 || e.keyCode === 10252) {
-        // Space, K, or TV Media Play/Pause
+      if (e.key === ' ' || e.key === 'k' || isMediaPlayPauseKey(e)) {
         e.preventDefault();
         handleTogglePlay();
       } else if (e.key === 'f') {

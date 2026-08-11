@@ -25,6 +25,26 @@ export class XtreamClient {
     return `/api/xtream?${params.toString()}`;
   }
 
+  private getCleanServerUrl(): string {
+    return this.credentials.serverUrl.replace(/\/+$/, '');
+  }
+
+  private getDirectOrFallbackStreamUrl(
+    directSource: string | undefined,
+    fallbackPath: 'live' | 'movie' | 'series',
+    streamId: string | number,
+    extension: string
+  ): string {
+    if (directSource && typeof directSource === 'string' && directSource.trim().length > 0) {
+      return directSource.trim();
+    }
+
+    const cleanServer = this.getCleanServerUrl();
+    return `${cleanServer}/${fallbackPath}/${encodeURIComponent(this.credentials.username)}/${encodeURIComponent(
+      this.credentials.password
+    )}/${streamId}.${extension}`;
+  }
+
   public async authenticate(): Promise<{
     success: boolean;
     userInfo?: any;
@@ -84,14 +104,9 @@ export class XtreamClient {
       const res = await fetch(this.getBaseApiUrl('get_live_streams', extra));
       const data = await res.json();
       if (Array.isArray(data)) {
-        const cleanServer = this.credentials.serverUrl.replace(/\/+$/, '');
         return data.map((stream: any, index: number) => {
           const streamId = stream.stream_id;
-          // Most Xtream servers output HLS when requested with .m3u8
-          const ext = 'm3u8';
-          const streamUrl = `${cleanServer}/live/${encodeURIComponent(this.credentials.username)}/${encodeURIComponent(
-            this.credentials.password
-          )}/${streamId}.${ext}`;
+          const streamUrl = this.getDirectOrFallbackStreamUrl(stream.direct_source, 'live', streamId, 'm3u8');
 
           return {
             id: `xtream-live-${streamId}`,
@@ -138,13 +153,10 @@ export class XtreamClient {
       const res = await fetch(this.getBaseApiUrl('get_vod_streams', extra));
       const data = await res.json();
       if (Array.isArray(data)) {
-        const cleanServer = this.credentials.serverUrl.replace(/\/+$/, '');
         return data.map((vod: any) => {
           const streamId = vod.stream_id;
           const ext = vod.container_extension || 'mp4';
-          const streamUrl = `${cleanServer}/movie/${encodeURIComponent(this.credentials.username)}/${encodeURIComponent(
-            this.credentials.password
-          )}/${streamId}.${ext}`;
+          const streamUrl = this.getDirectOrFallbackStreamUrl(vod.direct_source, 'movie', streamId, ext);
 
           return {
             id: `xtream-vod-${streamId}`,
@@ -152,10 +164,15 @@ export class XtreamClient {
             categoryId: String(vod.category_id),
             categoryName: 'Movie',
             poster: vod.stream_icon || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600&q=80',
+            backdrop: vod.backdrop_path?.[0] || vod.stream_icon || undefined,
             streamUrl,
-            rating: vod.rating_5rate || vod.rating || '8.0',
-            year: vod.added ? new Date(vod.added * 1000).getFullYear().toString() : '2024',
+            rating: vod.rating_5based || vod.rating_5rate || vod.rating || '8.0',
+            year: vod.releasedate?.split?.('-')?.[0] || (vod.added ? new Date(vod.added * 1000).getFullYear().toString() : '2024'),
             addedAt: vod.added ? new Date(vod.added * 1000).toISOString() : undefined,
+            plot: vod.plot || vod.description || '',
+            director: vod.director || '',
+            cast: vod.cast || '',
+            genre: vod.genre || '',
           };
         });
       }
@@ -222,7 +239,6 @@ export class XtreamClient {
 
       if (data && data.episodes) {
         const seasonsMap = new Map<number, Episode[]>();
-        const cleanServer = this.credentials.serverUrl.replace(/\/+$/, '');
 
         Object.keys(data.episodes).forEach((seasonKey) => {
           const sNum = parseInt(seasonKey, 10) || 1;
@@ -230,9 +246,7 @@ export class XtreamClient {
           if (Array.isArray(epListRaw)) {
             const episodes: Episode[] = epListRaw.map((ep: any) => {
               const ext = ep.container_extension || 'mp4';
-              const streamUrl = `${cleanServer}/series/${encodeURIComponent(
-                this.credentials.username
-              )}/${encodeURIComponent(this.credentials.password)}/${ep.id}.${ext}`;
+              const streamUrl = this.getDirectOrFallbackStreamUrl(ep.direct_source, 'series', ep.id, ext);
 
               return {
                 id: `ep-${ep.id}`,

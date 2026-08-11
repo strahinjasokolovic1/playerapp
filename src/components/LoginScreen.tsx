@@ -20,6 +20,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { UserProfile, XtreamCredentials } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
 import { RemoteSync } from '../utils/remoteSync';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { firebaseAuth, isFirebaseConfigured, upsertFirebaseUserProfile } from '../lib/firebase';
 
 interface LoginScreenProps {
   onLogin: (user: UserProfile) => void;
@@ -43,6 +45,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const buildFirebaseUserProfile = (uid: string, resolvedEmail: string, resolvedName: string): UserProfile => ({
+    uid,
+    email: resolvedEmail,
+    name: resolvedName,
+    token: `token_firebase_${Date.now()}`,
+    authProvider: 'firebase',
+  });
+
   // QR Mobile Remote Link
   const remoteUrl = `${window.location.origin}${window.location.pathname}?remote=${sessionId}`;
 
@@ -58,7 +68,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
   }, [sessionId, onLogin]);
 
   // 1. Email Login Handler
-  const handleEmailSubmit = (e: React.FormEvent) => {
+  const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -72,17 +82,38 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
       return;
     }
 
+    if (!isFirebaseConfigured || !firebaseAuth) {
+      setError('Firebase nije konfigurisan. Popunite VITE_FIREBASE_* promenljive pre email prijave.');
+      return;
+    }
+
     setLoading(true);
 
-    setTimeout(() => {
+    try {
+      const normalizedEmail = email.trim();
+      const resolvedName = name.trim() || normalizedEmail.split('@')[0];
+      const credential = isSignUp
+        ? await createUserWithEmailAndPassword(firebaseAuth, normalizedEmail, password)
+        : await signInWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
+
+      if (isSignUp && resolvedName) {
+        await updateProfile(credential.user, { displayName: resolvedName });
+      }
+
+      await upsertFirebaseUserProfile(credential.user);
+
+      onLogin(
+        buildFirebaseUserProfile(
+          credential.user.uid,
+          credential.user.email || normalizedEmail,
+          credential.user.displayName || resolvedName
+        )
+      );
+    } catch (err: any) {
+      setError(err.message || 'Neuspešna Firebase prijava.');
+    } finally {
       setLoading(false);
-      const userProfile: UserProfile = {
-        email: email.trim(),
-        name: name.trim() || email.split('@')[0],
-        token: `token_${Date.now()}`,
-      };
-      onLogin(userProfile);
-    }, 500);
+    }
   };
 
   // 2. Xtream Server Direct Authenticate Login
@@ -113,6 +144,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
           email: `${username}@xtream.server`,
           name: authRes.userInfo?.username || username,
           token: `token_xtream_${Date.now()}`,
+          authProvider: 'xtream',
           xtreamCreds: creds,
         };
         onLogin(userProfile);
@@ -135,6 +167,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
         email: demoEmail,
         name: demoName,
         token: `token_demo_${Date.now()}`,
+        authProvider: 'demo',
       });
     }, 400);
   };
