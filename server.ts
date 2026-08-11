@@ -6,10 +6,23 @@ import https from "https";
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT || 3000);
+  const HOST = process.env.HOST || "0.0.0.0";
   const IPTV_USER_AGENT = "IPTVSmarters/1.0.0 (VLC/3.0.0)";
 
   app.use(express.json());
+  app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Range, Origin, Referer, Accept");
+
+    if (req.method === "OPTIONS") {
+      res.status(204).end();
+      return;
+    }
+
+    next();
+  });
 
   // API Routes
   app.get("/api/health", (_req, res) => {
@@ -327,8 +340,8 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`IBO Player Pro server running at http://0.0.0.0:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`IBO Player Pro server running at http://${HOST}:${PORT}`);
   });
 }
 

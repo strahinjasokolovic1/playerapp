@@ -1,4 +1,5 @@
 import { XtreamCredentials, Channel, Movie, Series, Category, Season, Episode } from '../types';
+import { buildApiUrl } from '../lib/api';
 
 export class XtreamClient {
   private credentials: XtreamCredentials;
@@ -22,7 +23,7 @@ export class XtreamClient {
       params.append(k, v);
     });
 
-    return `/api/xtream?${params.toString()}`;
+    return buildApiUrl(`/api/xtream?${params.toString()}`);
   }
 
   private getCleanServerUrl(): string {

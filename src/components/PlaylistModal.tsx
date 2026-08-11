@@ -5,6 +5,7 @@ import { XtreamClient } from '../utils/xtreamClient';
 import { parseM3uContent } from '../utils/m3uParser';
 import { DEMO_PLAYLIST } from '../data/demoPlaylist';
 import { isBackKey } from '../utils/tizen';
+import { buildApiUrl } from '../lib/api';
 
 interface PlaylistModalProps {
   onClose: () => void;
@@ -123,7 +124,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
     setErrorMessage('');
 
     try {
-      const proxyUrl = `/api/proxy/m3u?url=${encodeURIComponent(m3uUrl)}`;
+      const proxyUrl = buildApiUrl(`/api/proxy/m3u?url=${encodeURIComponent(m3uUrl)}`);
       const res = await fetch(proxyUrl);
       if (!res.ok) {
         throw new Error(`Server returned HTTP ${res.status}`);

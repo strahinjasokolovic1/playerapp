@@ -22,6 +22,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { Channel, Movie, Episode, AspectRatioOption } from '../types';
+import { buildApiUrl } from '../lib/api';
 import {
   isBackKey,
   isChannelUpKey,
@@ -108,7 +109,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       lowerUrl.includes('.mov');
 
     if (forceProxy || useProxy || isSegmentedStream || (isLive && isHttp && !isProgressiveVod)) {
-      return `/api/proxy/stream?url=${encodeURIComponent(url)}`;
+      return buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(url)}`);
     }
 
     return url;
