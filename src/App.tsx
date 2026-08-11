@@ -582,6 +582,7 @@ export default function App() {
       if (cmd.type === 'PAIR_REQUEST') {
         broadcastState();
       } else if (cmd.type === 'LOGIN_SUCCESS' && cmd.payload) {
+        sync.acknowledgePendingLogin(cmd.id);
         handleLogin(cmd.payload);
       } else if (cmd.type === 'NAVIGATE_TAB' && cmd.payload?.tab) {
         setActiveTab(cmd.payload.tab);

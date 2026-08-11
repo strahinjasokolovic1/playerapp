@@ -49,6 +49,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
     const sync = new RemoteSync(sessionId);
     sync.onCommand((cmd) => {
       if (cmd.type === 'LOGIN_SUCCESS' && cmd.payload) {
+        sync.acknowledgePendingLogin(cmd.id);
         onLogin(cmd.payload);
       }
     });

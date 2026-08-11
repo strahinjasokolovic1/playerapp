@@ -1,6 +1,7 @@
 import { UserProfile, ContentTab } from '../types';
 import {
   collection,
+  deleteField,
   doc,
   onSnapshot,
   serverTimestamp,
@@ -117,6 +118,29 @@ export class RemoteSync {
           const cmd = data?.lastCommand as RemoteCommand | undefined;
           if (!cmd || cmd.sessionId !== this.sessionId) return;
           this.dispatchCommand(cmd);
+
+          const pendingLogin = data?.pendingLogin as
+            | {
+                commandId?: string;
+                sessionId?: string;
+                payload?: UserProfile;
+                timestamp?: number;
+              }
+            | undefined;
+
+          if (
+            pendingLogin?.commandId &&
+            pendingLogin.sessionId === this.sessionId &&
+            pendingLogin.commandId !== data?.lastLoginAckId
+          ) {
+            this.dispatchCommand({
+              id: pendingLogin.commandId,
+              type: 'LOGIN_SUCCESS',
+              sessionId: this.sessionId,
+              payload: pendingLogin.payload,
+              timestamp: pendingLogin.timestamp || Date.now(),
+            });
+          }
         },
         (error) => {
           console.warn('RemoteSync Firestore listener unavailable:', error);
@@ -148,16 +172,47 @@ export class RemoteSync {
 
     if (isFirebaseConfigured && firestoreDb) {
       const sessionDocRef = doc(collection(firestoreDb, 'remoteSessions'), this.sessionId);
+      const firestorePayload: Record<string, any> = {
+        sessionId: this.sessionId,
+        updatedAt: serverTimestamp(),
+        lastCommand: cmd,
+      };
+
+      if (type === 'LOGIN_SUCCESS') {
+        firestorePayload.pendingLogin = {
+          commandId: cmd.id,
+          sessionId: this.sessionId,
+          payload: sanitizeForFirestore(payload),
+          timestamp: cmd.timestamp,
+        };
+      }
+
+      if (type === 'LOGOUT') {
+        firestorePayload.pendingLogin = deleteField();
+        firestorePayload.lastLoginAckId = deleteField();
+      }
+
       void setDoc(
         sessionDocRef,
-        {
-          sessionId: this.sessionId,
-          updatedAt: serverTimestamp(),
-          lastCommand: cmd,
-        },
+        firestorePayload,
         { merge: true }
       );
     }
+  }
+
+  public acknowledgePendingLogin(commandId: string) {
+    if (!commandId || !isFirebaseConfigured || !firestoreDb) return;
+
+    const sessionDocRef = doc(collection(firestoreDb, 'remoteSessions'), this.sessionId);
+    void setDoc(
+      sessionDocRef,
+      {
+        sessionId: this.sessionId,
+        updatedAt: serverTimestamp(),
+        lastLoginAckId: commandId,
+      },
+      { merge: true }
+    );
   }
 
   public destroy() {
