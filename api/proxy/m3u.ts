@@ -1,4 +1,4 @@
-import { IPTV_USER_AGENT, pickClient, normalizeQueryValue } from '../_lib/iptv';
+import { IPTV_USER_AGENT, pickClient, normalizeQueryValue } from '../_lib/iptv.js';
 
 export default function handler(req: any, res: any) {
   const url = normalizeQueryValue(req.query?.url);

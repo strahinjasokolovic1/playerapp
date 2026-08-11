@@ -1,4 +1,4 @@
-import { fetchWithRedirects, IPTV_USER_AGENT, normalizeQueryValue } from '../_lib/iptv';
+import { fetchWithRedirects, IPTV_USER_AGENT, normalizeQueryValue } from '../_lib/iptv.js';
 
 export default async function handler(req: any, res: any) {
   const streamUrl = normalizeQueryValue(req.query?.url);
