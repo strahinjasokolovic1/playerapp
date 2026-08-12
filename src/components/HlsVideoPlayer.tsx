@@ -92,6 +92,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   const [currentQuality, setCurrentQuality] = useState<number>(-1);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showExternalOptions, setShowExternalOptions] = useState(false);
 
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -121,6 +122,8 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
   const finalStreamUrl = getStreamUrl(item.streamUrl);
   const externalPlayerUrl = useDirectUrl ? item.streamUrl : finalStreamUrl;
+  const directStreamUrl = item.streamUrl;
+  const proxiedStreamUrl = buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(item.streamUrl)}`);
 
   const getVlcUrl = (url: string) => `vlc://${url}`;
 
@@ -134,21 +137,25 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
     return `intent://${normalized}#Intent;scheme=${scheme};package=org.videolan.vlc;end`;
   };
 
-  const handleOpenExternal = () => {
+  const handleOpenExternal = (url = externalPlayerUrl) => {
     const ua = navigator.userAgent.toLowerCase();
     const isAndroid = ua.includes('android');
-    const target = isAndroid ? getIntentUrl(externalPlayerUrl) : getVlcUrl(externalPlayerUrl);
+    const target = isAndroid ? getIntentUrl(url) : getVlcUrl(url);
     window.location.href = target;
   };
 
-  const handleCopyStreamUrl = async () => {
+  const handleCopyStreamUrl = async (url = externalPlayerUrl) => {
     try {
-      await navigator.clipboard.writeText(externalPlayerUrl);
+      await navigator.clipboard.writeText(url);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch (error) {
       console.warn('Could not copy stream URL:', error);
     }
+  };
+
+  const handleOpenBrowserUrl = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   // Helper for safe video play without unhandled promise rejections
@@ -610,13 +617,13 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 {forceProxy ? 'Automatski Režim' : 'Forsiraj Stream Proxy'}
               </button>
               <button
-                onClick={handleOpenExternal}
+                onClick={() => setShowExternalOptions(true)}
                 className="px-5 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-xl font-medium flex items-center gap-2 transition"
               >
                 <ExternalLink className="w-4 h-4" /> Open Externally
               </button>
               <button
-                onClick={handleCopyStreamUrl}
+                onClick={() => handleCopyStreamUrl()}
                 className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-medium flex items-center gap-2 transition"
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -738,7 +745,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
             )}
 
             <button
-              onClick={handleOpenExternal}
+              onClick={() => setShowExternalOptions(true)}
               className="px-3.5 py-2 rounded-lg bg-emerald-600/15 border border-emerald-500/35 text-emerald-300 hover:bg-emerald-600/25 transition text-xs font-medium flex items-center gap-2"
               title="Open in External Player"
             >
@@ -746,7 +753,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
             </button>
 
             <button
-              onClick={handleCopyStreamUrl}
+              onClick={() => handleCopyStreamUrl()}
               className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
               title={copied ? 'Stream URL copied' : 'Copy Stream URL'}
             >
@@ -770,6 +777,74 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
             </button>
           </div>
         </div>
+
+        {showExternalOptions && (
+          <div className="absolute inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#121422] shadow-2xl p-5">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-white">External Player Options</h3>
+                  <p className="text-xs text-slate-400 mt-1">Try different launch and link formats.</p>
+                </div>
+                <button
+                  onClick={() => setShowExternalOptions(false)}
+                  className="p-2 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <button
+                  onClick={() => handleOpenExternal(directStreamUrl)}
+                  className="w-full px-4 py-3 rounded-xl bg-emerald-600/15 border border-emerald-500/35 text-emerald-300 hover:bg-emerald-600/25 transition text-sm font-medium flex items-center justify-between"
+                >
+                  <span>Open Direct In VLC</span>
+                  <ExternalLink className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => handleOpenExternal(proxiedStreamUrl)}
+                  className="w-full px-4 py-3 rounded-xl bg-blue-600/15 border border-blue-500/35 text-blue-300 hover:bg-blue-600/25 transition text-sm font-medium flex items-center justify-between"
+                >
+                  <span>Open Proxied In VLC</span>
+                  <ExternalLink className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => handleOpenBrowserUrl(directStreamUrl)}
+                  className="w-full px-4 py-3 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 hover:bg-amber-500/25 transition text-sm font-medium flex items-center justify-between"
+                >
+                  <span>Open Direct URL</span>
+                  <ExternalLink className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => handleOpenBrowserUrl(proxiedStreamUrl)}
+                  className="w-full px-4 py-3 rounded-xl bg-slate-700/60 border border-slate-600 text-slate-200 hover:bg-slate-700 transition text-sm font-medium flex items-center justify-between"
+                >
+                  <span>Open Proxy URL</span>
+                  <ExternalLink className="w-4 h-4" />
+                </button>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => handleCopyStreamUrl(directStreamUrl)}
+                    className="px-4 py-3 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 hover:bg-slate-800 transition text-sm font-medium"
+                  >
+                    Copy Direct URL
+                  </button>
+                  <button
+                    onClick={() => handleCopyStreamUrl(proxiedStreamUrl)}
+                    className="px-4 py-3 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 hover:bg-slate-800 transition text-sm font-medium"
+                  >
+                    Copy Proxy URL
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Channel Drawer Sidebar (for live TV channel switching inside player) */}
         {showChannelDrawer && isLive && (
