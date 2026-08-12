@@ -124,10 +124,6 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   const externalPlayerUrl = useDirectUrl ? item.streamUrl : finalStreamUrl;
   const directStreamUrl = item.streamUrl;
   const proxiedStreamUrl = buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(item.streamUrl)}`);
-  const shouldAutoNavigateDirect =
-    window.location.protocol === 'https:' &&
-    directStreamUrl.startsWith('http://') &&
-    !useDirectUrl;
 
   const getVlcUrl = (url: string) => `vlc://${url}`;
 
@@ -176,17 +172,10 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (!shouldAutoNavigateDirect) return;
-
-    sessionStorage.setItem('dino_last_app_url', window.location.href);
-    window.location.assign(directStreamUrl);
-  }, [directStreamUrl, shouldAutoNavigateDirect]);
-
   // Initialize Video & HLS with dual-engine fallback
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !finalStreamUrl || shouldAutoNavigateDirect) return;
+    if (!video || !finalStreamUrl) return;
 
     setIsLoading(true);
     setHasError(false);
@@ -361,7 +350,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
         hlsRef.current = null;
       }
     };
-  }, [finalStreamUrl, item.streamUrl, forceProxy, useDirectUrl, shouldAutoNavigateDirect]);
+  }, [finalStreamUrl, item.streamUrl, forceProxy, useDirectUrl]);
 
   // Video event handlers
   const handleTimeUpdate = () => {
