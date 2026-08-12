@@ -20,6 +20,9 @@ import {
   X,
   ListVideo,
   ShieldAlert,
+  ExternalLink,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { Channel, Movie, Episode, AspectRatioOption } from '../types';
 import { buildApiUrl } from '../lib/api';
@@ -88,6 +91,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   const [qualityLevels, setQualityLevels] = useState<{ id: number; name: string }[]>([]);
   const [currentQuality, setCurrentQuality] = useState<number>(-1);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -116,6 +120,36 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   };
 
   const finalStreamUrl = getStreamUrl(item.streamUrl);
+  const externalPlayerUrl = useDirectUrl ? item.streamUrl : finalStreamUrl;
+
+  const getVlcUrl = (url: string) => `vlc://${url}`;
+
+  const getIntentUrl = (url: string) => {
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      return url;
+    }
+
+    const normalized = url.replace(/^https?:\/\//, '');
+    const scheme = url.startsWith('https://') ? 'https' : 'http';
+    return `intent://${normalized}#Intent;scheme=${scheme};package=org.videolan.vlc;end`;
+  };
+
+  const handleOpenExternal = () => {
+    const ua = navigator.userAgent.toLowerCase();
+    const isAndroid = ua.includes('android');
+    const target = isAndroid ? getIntentUrl(externalPlayerUrl) : getVlcUrl(externalPlayerUrl);
+    window.location.href = target;
+  };
+
+  const handleCopyStreamUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(externalPlayerUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.warn('Could not copy stream URL:', error);
+    }
+  };
 
   // Helper for safe video play without unhandled promise rejections
   const safePlay = (video: HTMLVideoElement) => {
@@ -576,6 +610,19 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 {forceProxy ? 'Automatski Režim' : 'Forsiraj Stream Proxy'}
               </button>
               <button
+                onClick={handleOpenExternal}
+                className="px-5 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-xl font-medium flex items-center gap-2 transition"
+              >
+                <ExternalLink className="w-4 h-4" /> Open Externally
+              </button>
+              <button
+                onClick={handleCopyStreamUrl}
+                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-medium flex items-center gap-2 transition"
+              >
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? 'Copied Stream URL' : 'Copy Stream URL'}
+              </button>
+              <button
                 onClick={onClose}
                 className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium transition"
               >
@@ -689,6 +736,22 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 <Star className={`w-5 h-5 ${isFavorite ? 'fill-amber-400' : ''}`} />
               </button>
             )}
+
+            <button
+              onClick={handleOpenExternal}
+              className="px-3.5 py-2 rounded-lg bg-emerald-600/15 border border-emerald-500/35 text-emerald-300 hover:bg-emerald-600/25 transition text-xs font-medium flex items-center gap-2"
+              title="Open in External Player"
+            >
+              <ExternalLink className="w-4 h-4" /> External Player
+            </button>
+
+            <button
+              onClick={handleCopyStreamUrl}
+              className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+              title={copied ? 'Stream URL copied' : 'Copy Stream URL'}
+            >
+              {copied ? <Check className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5" />}
+            </button>
 
             <button
               onClick={() => setShowStats(!showStats)}
