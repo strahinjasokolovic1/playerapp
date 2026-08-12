@@ -488,18 +488,20 @@ export default function App() {
   };
 
   // Play Actions
+  const openStreamInNewTab = (streamUrl: string) => {
+    window.open(streamUrl, '_blank', 'noopener,noreferrer');
+  };
+
   const handlePlayChannel = (ch: Channel) => {
-    setActivePlayingItem({
-      item: ch,
-      title: ch.name,
-      subtitle: ch.currentProgram?.title || ch.categoryName,
-      logoOrPoster: ch.logo,
-      isLive: true,
-    });
     addToHistory('live', ch.name, ch.categoryName, ch.logo, ch.streamUrl, ch);
+    openStreamInNewTab(ch.streamUrl);
   };
 
   const handlePlayMovie = (movie: Movie) => {
+    addToHistory('movie', movie.name, movie.genre, movie.poster, movie.streamUrl, movie);
+    openStreamInNewTab(movie.streamUrl);
+    return;
+
     setActivePlayingItem({
       item: movie,
       title: movie.name,
@@ -511,6 +513,10 @@ export default function App() {
   };
 
   const handlePlayEpisode = (series: Series, ep: Episode) => {
+    addToHistory('series', `${series.name} - ${ep.title}`, `S${ep.seasonNum}:E${ep.episodeNum}`, ep.thumbnail || series.cover, ep.streamUrl, ep);
+    openStreamInNewTab(ep.streamUrl);
+    return;
+
     setActivePlayingItem({
       item: ep,
       title: `${series.name}: ${ep.title}`,
