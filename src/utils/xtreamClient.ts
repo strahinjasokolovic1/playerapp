@@ -105,9 +105,15 @@ export class XtreamClient {
       const res = await fetch(this.getBaseApiUrl('get_live_streams', extra));
       const data = await res.json();
       if (Array.isArray(data)) {
+        const cleanServer = this.getCleanServerUrl();
         return data.map((stream: any, index: number) => {
           const streamId = stream.stream_id;
-          const streamUrl = this.getDirectOrFallbackStreamUrl(stream.direct_source, 'live', streamId, 'm3u8');
+          // Prefer the standard Xtream HLS manifest path for live TV.
+          // Some providers expose direct_source values that behave differently across
+          // residential vs datacenter IPs; the manifest path is the most consistent.
+          const streamUrl = `${cleanServer}/live/${encodeURIComponent(
+            this.credentials.username
+          )}/${encodeURIComponent(this.credentials.password)}/${streamId}.m3u8`;
 
           return {
             id: `xtream-live-${streamId}`,

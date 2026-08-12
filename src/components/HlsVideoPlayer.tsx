@@ -223,6 +223,12 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
         backBufferLength: 90,
         maxBufferLength: 30,
         maxMaxBufferLength: 600,
+        manifestLoadingTimeOut: 45000,
+        levelLoadingTimeOut: 45000,
+        fragLoadingTimeOut: 45000,
+        manifestLoadingMaxRetry: 4,
+        levelLoadingMaxRetry: 4,
+        fragLoadingMaxRetry: 4,
       });
 
       hlsRef.current = hls;

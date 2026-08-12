@@ -267,23 +267,16 @@ export default function App() {
       const client = new XtreamClient(playlist.credentials);
 
       try {
-        const liveCats = await client.getLiveCategories();
-        const liveStreams = await client.getLiveStreams();
-
-        const vodCats = await client.getVodCategories();
-        const vodStreams = await client.getVodStreams();
-
-        const seriesCats = await client.getSeriesCategories();
-        const sList = await client.getSeriesList();
+        const [liveCats, liveStreams] = await Promise.all([
+          client.getLiveCategories(),
+          client.getLiveStreams(),
+        ]);
 
         setChannels(liveStreams);
-        setMovies(vodStreams);
-        setSeriesList(sList);
-        setCategories({
+        setCategories((prev) => ({
+          ...prev,
           live: liveCats,
-          movie: vodCats,
-          series: seriesCats,
-        });
+        }));
 
         // Update counts in playlist card
         setPlaylists((prev) =>
@@ -292,7 +285,51 @@ export default function App() {
               ? {
                   ...p,
                   liveCount: liveStreams.length,
+                  lastUpdated: Date.now(),
+                }
+              : p
+          )
+        );
+
+        const [vodCats, vodStreams] = await Promise.all([
+          client.getVodCategories(),
+          client.getVodStreams(),
+        ]);
+
+        setMovies(vodStreams);
+        setCategories((prev) => ({
+          ...prev,
+          movie: vodCats,
+        }));
+
+        setPlaylists((prev) =>
+          prev.map((p) =>
+            p.id === playlist.id
+              ? {
+                  ...p,
                   movieCount: vodStreams.length,
+                  lastUpdated: Date.now(),
+                }
+              : p
+          )
+        );
+
+        const [seriesCats, sList] = await Promise.all([
+          client.getSeriesCategories(),
+          client.getSeriesList(),
+        ]);
+
+        setSeriesList(sList);
+        setCategories((prev) => ({
+          ...prev,
+          series: seriesCats,
+        }));
+
+        setPlaylists((prev) =>
+          prev.map((p) =>
+            p.id === playlist.id
+              ? {
+                  ...p,
                   seriesCount: sList.length,
                   lastUpdated: Date.now(),
                 }
