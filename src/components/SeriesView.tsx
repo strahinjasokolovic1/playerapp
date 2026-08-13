@@ -213,7 +213,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
           <p className="text-xs text-gray-500 mt-1 max-w-sm">Try selecting a different category or search term.</p>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10 content-start auto-rows-fr">
+        <div className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 items-start gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10 content-start">
           {paginatedSeries.map((series, idx) => {
             const isFav = favorites.includes(series.id);
 
@@ -229,7 +229,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                     void handleOpenSeries(series);
                   }
                 }}
-                className="group relative bg-[#141726] border border-white/10 hover:border-blue-500/50 rounded-2xl overflow-hidden transition-all duration-200 shadow-xl flex flex-col focus:outline-none focus:ring-4 focus:ring-blue-500 focus:scale-[1.02] cursor-pointer min-h-[320px]"
+                className="group relative h-full bg-[#141726] border border-white/10 hover:border-blue-500/50 rounded-2xl overflow-hidden transition-all duration-200 shadow-xl flex flex-col focus:outline-none focus:ring-4 focus:ring-blue-500 focus:scale-[1.02] cursor-pointer min-h-[320px]"
               >
                 <div className="relative aspect-[2/3] bg-black/40">
                   <PosterImage src={series.cover} title={series.name} type="series" className="w-full h-full" />

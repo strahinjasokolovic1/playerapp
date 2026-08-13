@@ -12,7 +12,7 @@ import { PlaylistsView } from './components/PlaylistsView';
 import { SettingsView } from './components/SettingsView';
 import { PlaylistModal } from './components/PlaylistModal';
 import { SearchModal } from './components/SearchModal';
-import { HlsVideoPlayer } from './components/HlsVideoPlayer';
+import { DirectFullscreenPlayer } from './components/DirectFullscreenPlayer';
 import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
@@ -185,6 +185,7 @@ export default function App() {
     logoOrPoster?: string;
     isLive: boolean;
   } | null>(null);
+  const [activeEpisodeSeries, setActiveEpisodeSeries] = useState<Series | null>(null);
 
   // Modals Visibility
   const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
@@ -492,39 +493,76 @@ export default function App() {
     window.location.assign(streamUrl);
   };
 
+  const shouldKeepPlaybackInsideApp = () => !!document.fullscreenElement;
+
+  const getActiveXtreamClient = () => {
+    const activePl = playlists.find((p) => p.id === activePlaylistId);
+    if (activePl?.type === 'xtream' && activePl.credentials) {
+      return new XtreamClient(activePl.credentials);
+    }
+    return null;
+  };
+
   const handlePlayChannel = (ch: Channel) => {
+    setActiveEpisodeSeries(null);
     addToHistory('live', ch.name, ch.categoryName, ch.logo, ch.streamUrl, ch);
+    if (shouldKeepPlaybackInsideApp()) {
+      setActivePlayingItem({
+        item: ch,
+        title: ch.name,
+        subtitle: ch.categoryName,
+        logoOrPoster: ch.logo,
+        isLive: true,
+      });
+      return;
+    }
     openStreamInCurrentTab(ch.streamUrl);
   };
 
-  const handlePlayMovie = (movie: Movie) => {
+  const handlePlayMovie = async (movie: Movie) => {
+    setActiveEpisodeSeries(null);
     addToHistory('movie', movie.name, movie.genre, movie.poster, movie.streamUrl, movie);
-    openStreamInCurrentTab(movie.streamUrl);
-    return;
+    if (shouldKeepPlaybackInsideApp()) {
+      let movieForPlayback = movie;
 
-    setActivePlayingItem({
-      item: movie,
-      title: movie.name,
-      subtitle: `${movie.year || ''} • ${movie.genre || 'Cinema VOD'}`,
-      logoOrPoster: movie.poster,
-      isLive: false,
-    });
-    addToHistory('movie', movie.name, movie.genre, movie.poster, movie.streamUrl, movie);
+      if (typeof movie.subtitles === 'undefined') {
+        const client = getActiveXtreamClient();
+        if (client) {
+          const vodInfo = await client.getVodInfo(movie.id);
+          movieForPlayback = {
+            ...movie,
+            subtitles: vodInfo.subtitles,
+          };
+          setMovies((prev) => prev.map((entry) => (entry.id === movie.id ? movieForPlayback : entry)));
+        }
+      }
+
+      setActivePlayingItem({
+        item: movieForPlayback,
+        title: movieForPlayback.name,
+        subtitle: `${movie.year || ''} • ${movie.genre || 'Cinema VOD'}`,
+        logoOrPoster: movieForPlayback.poster,
+        isLive: false,
+      });
+      return;
+    }
+    openStreamInCurrentTab(movie.streamUrl);
   };
 
   const handlePlayEpisode = (series: Series, ep: Episode) => {
+    setActiveEpisodeSeries(series);
     addToHistory('series', `${series.name} - ${ep.title}`, `S${ep.seasonNum}:E${ep.episodeNum}`, ep.thumbnail || series.cover, ep.streamUrl, ep);
+    if (shouldKeepPlaybackInsideApp()) {
+      setActivePlayingItem({
+        item: ep,
+        title: `${series.name}: ${ep.title}`,
+        subtitle: `Season ${ep.seasonNum} Episode ${ep.episodeNum}`,
+        logoOrPoster: ep.thumbnail || series.cover,
+        isLive: false,
+      });
+      return;
+    }
     openStreamInCurrentTab(ep.streamUrl);
-    return;
-
-    setActivePlayingItem({
-      item: ep,
-      title: `${series.name}: ${ep.title}`,
-      subtitle: `Season ${ep.seasonNum} Episode ${ep.episodeNum}`,
-      logoOrPoster: ep.thumbnail || series.cover,
-      isLive: false,
-    });
-    addToHistory('series', `${series.name} - ${ep.title}`, `S${ep.seasonNum}:E${ep.episodeNum}`, ep.thumbnail || series.cover, ep.streamUrl, ep);
   };
 
   // Channel Next/Prev in Player
@@ -550,6 +588,50 @@ export default function App() {
     } else {
       handlePlayChannel(channels[channels.length - 1]);
     }
+  };
+
+  const handleNextEpisode = () => {
+    if (!activePlayingItem || activePlayingItem.isLive || !activeEpisodeSeries) return;
+
+    const currentEpisode = activePlayingItem.item as Episode;
+    const episodes = activeEpisodeSeries.seasons
+      .slice()
+      .sort((a, b) => a.seasonNum - b.seasonNum)
+      .flatMap((season) =>
+        season.episodes.slice().sort((a, b) => a.episodeNum - b.episodeNum)
+      );
+
+    if (episodes.length === 0) return;
+
+    const currentIndex = episodes.findIndex((ep) => ep.id === currentEpisode.id);
+    const nextEpisode =
+      currentIndex >= 0 && currentIndex < episodes.length - 1
+        ? episodes[currentIndex + 1]
+        : episodes[0];
+
+    handlePlayEpisode(activeEpisodeSeries, nextEpisode);
+  };
+
+  const handlePrevEpisode = () => {
+    if (!activePlayingItem || activePlayingItem.isLive || !activeEpisodeSeries) return;
+
+    const currentEpisode = activePlayingItem.item as Episode;
+    const episodes = activeEpisodeSeries.seasons
+      .slice()
+      .sort((a, b) => a.seasonNum - b.seasonNum)
+      .flatMap((season) =>
+        season.episodes.slice().sort((a, b) => a.episodeNum - b.episodeNum)
+      );
+
+    if (episodes.length === 0) return;
+
+    const currentIndex = episodes.findIndex((ep) => ep.id === currentEpisode.id);
+    const prevEpisode =
+      currentIndex > 0
+        ? episodes[currentIndex - 1]
+        : episodes[episodes.length - 1];
+
+    handlePlayEpisode(activeEpisodeSeries, prevEpisode);
   };
 
   // Fetch Series Details for Xtream
@@ -860,22 +942,20 @@ export default function App() {
         />
       )}
 
-      {/* Advanced HLS Stream Video Player Modal */}
+      {/* Fullscreen-preserving direct stream player */}
       {activePlayingItem && (
-        <HlsVideoPlayer
+        <DirectFullscreenPlayer
           item={activePlayingItem.item}
           title={activePlayingItem.title}
           subtitle={activePlayingItem.subtitle}
           logoOrPoster={activePlayingItem.logoOrPoster}
           isLive={activePlayingItem.isLive}
-          onClose={() => setActivePlayingItem(null)}
-          onNextChannel={handleNextChannel}
-          onPrevChannel={handlePrevChannel}
-          isFavorite={favorites.includes(activePlayingItem.item.id)}
-          onToggleFavorite={() => handleToggleFavorite(activePlayingItem.item.id)}
-          useProxy={settings.useServerProxy}
-          channelList={channels}
-          onSelectChannelFromList={handlePlayChannel}
+          onClose={() => {
+            setActivePlayingItem(null);
+            setActiveEpisodeSeries(null);
+          }}
+          onNextChannel={activePlayingItem.isLive ? handleNextChannel : handleNextEpisode}
+          onPrevChannel={activePlayingItem.isLive ? handlePrevChannel : handlePrevEpisode}
         />
       )}
     </div>

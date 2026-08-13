@@ -69,6 +69,7 @@ export interface Movie {
   isFavorite?: boolean;
   addedAt?: string;
   progressSeconds?: number;
+  subtitles?: SubtitleTrack[];
 }
 
 export interface Episode {
@@ -84,6 +85,7 @@ export interface Episode {
   rating?: string | number;
   addedAt?: string;
   progressSeconds?: number;
+  subtitles?: SubtitleTrack[];
 }
 
 export interface Season {
@@ -117,6 +119,15 @@ export interface Category {
   type: 'live' | 'movie' | 'series';
   count: number;
   icon?: string;
+}
+
+export interface SubtitleTrack {
+  id: string;
+  label: string;
+  url: string;
+  language?: string;
+  format?: 'srt' | 'vtt';
+  isDefault?: boolean;
 }
 
 export interface UserProfile {

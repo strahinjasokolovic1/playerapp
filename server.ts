@@ -3,12 +3,137 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import http from "http";
 import https from "https";
+import { spawn } from "child_process";
+import ffmpegPath from "ffmpeg-static";
+import ffprobeStatic from "ffprobe-static";
 
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT || 3000);
   const HOST = process.env.HOST || "0.0.0.0";
   const IPTV_USER_AGENT = "IPTVSmarters/1.0.0 (VLC/3.0.0)";
+  const ffprobePath = ffprobeStatic.path;
+  const subtitleProbeCache = new Map<string, { expiresAt: number; tracks: any[] }>();
+  const localServerBaseUrl = `http://127.0.0.1:${PORT}`;
+
+  const inferSubtitleFormat = (url: string, contentType?: string): "srt" | "vtt" | null => {
+    const lowerUrl = url.toLowerCase();
+    const lowerType = (contentType || "").toLowerCase();
+
+    if (lowerUrl.includes(".vtt") || lowerType.includes("text/vtt")) return "vtt";
+    if (lowerUrl.includes(".srt") || lowerType.includes("subrip")) return "srt";
+    return null;
+  };
+
+  const convertSrtToVtt = (srtText: string) => {
+    const normalized = srtText.replace(/^\uFEFF/, "").replace(/\r+/g, "");
+    const body = normalized.replace(
+      /(\d{2}:\d{2}:\d{2}),(\d{3})/g,
+      "$1.$2"
+    );
+    return `WEBVTT\n\n${body}`;
+  };
+
+  const getSubtitleProbeCacheKey = (streamUrl: string) => streamUrl;
+
+  const runSubtitleProbe = async (inputUrl: string) => {
+    const args = [
+      "-v",
+      "error",
+      "-analyzeduration",
+      "100M",
+      "-probesize",
+      "100M",
+      "-print_format",
+      "json",
+      "-show_entries",
+      "stream=index,codec_name:stream_tags=language,title",
+      "-show_streams",
+      "-select_streams",
+      "s",
+      "-user_agent",
+      IPTV_USER_AGENT,
+      inputUrl,
+    ];
+
+    const result = await new Promise<string>((resolve, reject) => {
+      const ffprobe = spawn(ffprobePath, args, { windowsHide: true });
+      let stdout = "";
+      let stderr = "";
+
+      ffprobe.stdout.on("data", (chunk) => {
+        stdout += chunk.toString();
+      });
+      ffprobe.stderr.on("data", (chunk) => {
+        stderr += chunk.toString();
+      });
+      ffprobe.on("error", reject);
+      ffprobe.on("close", (code) => {
+        if (code === 0) {
+          resolve(stdout);
+          return;
+        }
+        reject(new Error(stderr || `ffprobe exited with code ${code}`));
+      });
+    });
+
+    const parsed = JSON.parse(result);
+    const tracks = Array.isArray(parsed?.streams)
+      ? parsed.streams.map((stream: any) => ({
+          streamIndex: stream.index,
+          codecName: stream.codec_name,
+          language: stream.tags?.language || stream.tags?.LANGUAGE,
+          label:
+            stream.tags?.title ||
+            stream.tags?.TITLE ||
+            stream.tags?.language ||
+            stream.tags?.LANGUAGE ||
+            `Embedded ${stream.index}`,
+        }))
+      : [];
+
+    return tracks;
+  };
+
+  const probeSubtitleStreams = async (streamUrl: string) => {
+    const cacheKey = getSubtitleProbeCacheKey(streamUrl);
+    const cached = subtitleProbeCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.tracks;
+    }
+
+    const proxiedStreamUrl = `${localServerBaseUrl}/api/proxy/stream?url=${encodeURIComponent(streamUrl)}`;
+    let tracks = await runSubtitleProbe(streamUrl).catch((err) => {
+      console.warn("Direct subtitle probe failed:", err);
+      return [];
+    });
+    let extractionMode: "direct" | "proxy" = "direct";
+
+    if (tracks.length === 0) {
+      const proxiedTracks = await runSubtitleProbe(proxiedStreamUrl).catch((err) => {
+        console.warn("Proxied subtitle probe failed:", err);
+        return [];
+      });
+
+      if (proxiedTracks.length > 0) {
+        tracks = proxiedTracks;
+        extractionMode = "proxy";
+      }
+    }
+
+    subtitleProbeCache.set(cacheKey, {
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      tracks: tracks.map((track) => ({
+        ...track,
+        extractionMode,
+      })),
+    });
+
+    return tracks.map((track) => ({
+      ...track,
+      extractionMode,
+    }));
+  };
 
   app.use(express.json());
   app.use((req, res, next) => {
@@ -135,6 +260,180 @@ async function startServer() {
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get("/api/proxy/subtitle", async (req, res) => {
+    const rawUrl = req.query.url as string;
+    if (!rawUrl) {
+      return res.status(400).json({ error: "Missing subtitle URL" });
+    }
+
+    try {
+      const fetchSubtitleText = (
+        targetUrl: string,
+        redirectsLeft = 5
+      ): Promise<{ body: string; finalUrl: string; contentType: string }> =>
+        new Promise((resolve, reject) => {
+          if (redirectsLeft <= 0) {
+            reject(new Error("Too many redirects while fetching subtitles"));
+            return;
+          }
+
+          const client = targetUrl.startsWith("https") ? https : http;
+          const proxyReq = client.get(
+            targetUrl,
+            {
+              headers: {
+                "User-Agent": IPTV_USER_AGENT,
+                Accept: "text/plain, text/vtt, application/x-subrip, */*",
+              },
+              timeout: 15000,
+            },
+            (proxyRes) => {
+              if (
+                proxyRes.statusCode &&
+                proxyRes.statusCode >= 300 &&
+                proxyRes.statusCode < 400 &&
+                proxyRes.headers.location
+              ) {
+                const nextUrl = new URL(proxyRes.headers.location, targetUrl).href;
+                proxyRes.resume();
+                fetchSubtitleText(nextUrl, redirectsLeft - 1).then(resolve).catch(reject);
+                return;
+              }
+
+              if (proxyRes.statusCode && proxyRes.statusCode >= 400) {
+                reject(new Error(`Subtitle server returned HTTP ${proxyRes.statusCode}`));
+                return;
+              }
+
+              let body = "";
+              proxyRes.setEncoding("utf8");
+              proxyRes.on("data", (chunk) => {
+                body += chunk;
+              });
+              proxyRes.on("end", () => {
+                resolve({
+                  body,
+                  finalUrl: targetUrl,
+                  contentType: String(proxyRes.headers["content-type"] || ""),
+                });
+              });
+            }
+          );
+
+          proxyReq.on("error", reject);
+          proxyReq.on("timeout", () => {
+            proxyReq.destroy();
+            reject(new Error("Subtitle request timed out"));
+          });
+        });
+
+      const { body, finalUrl, contentType } = await fetchSubtitleText(rawUrl);
+      const format = inferSubtitleFormat(finalUrl, contentType);
+      if (!format) {
+        return res.status(415).json({ error: "Unsupported subtitle format" });
+      }
+
+      const output = format === "srt" ? convertSrtToVtt(body) : body.replace(/^\uFEFF/, "");
+      res.setHeader("Content-Type", "text/vtt; charset=utf-8");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cache-Control", "no-cache");
+      return res.status(200).send(output);
+    } catch (err: any) {
+      console.error("Subtitle Proxy Error:", err);
+      return res.status(500).json({ error: `Failed to fetch subtitle: ${err.message}` });
+    }
+  });
+
+  app.get("/api/subtitles/inspect", async (req, res) => {
+    const streamUrl = req.query.url as string;
+    if (!streamUrl) {
+      return res.status(400).json({ error: "Missing stream URL" });
+    }
+
+    try {
+      const tracks = await probeSubtitleStreams(streamUrl);
+      return res.json({
+        tracks: tracks.map((track) => ({
+          id: `embedded-${track.streamIndex}`,
+          label: track.label,
+          language: track.language,
+          format: "vtt",
+          url: `/api/subtitles/extract?url=${encodeURIComponent(streamUrl)}&streamIndex=${encodeURIComponent(
+            String(track.streamIndex)
+          )}&mode=${encodeURIComponent(track.extractionMode || "direct")}`,
+        })),
+      });
+    } catch (err: any) {
+      console.error("Subtitle inspect error:", err);
+      return res.status(500).json({ error: err.message || "Failed to inspect subtitle streams" });
+    }
+  });
+
+  app.get("/api/subtitles/extract", async (req, res) => {
+    const streamUrl = req.query.url as string;
+    const streamIndex = req.query.streamIndex as string;
+    const mode = req.query.mode === "proxy" ? "proxy" : "direct";
+    if (!streamUrl || !streamIndex) {
+      return res.status(400).json({ error: "Missing stream URL or stream index" });
+    }
+
+    try {
+      res.setHeader("Content-Type", "text/vtt; charset=utf-8");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cache-Control", "no-cache");
+
+      const ffmpegInputUrl =
+        mode === "proxy"
+          ? `${localServerBaseUrl}/api/proxy/stream?url=${encodeURIComponent(streamUrl)}`
+          : streamUrl;
+
+      const ffmpegArgs = [
+        "-v",
+        "error",
+        "-analyzeduration",
+        "100M",
+        "-probesize",
+        "100M",
+        "-user_agent",
+        IPTV_USER_AGENT,
+        "-i",
+        ffmpegInputUrl,
+        "-map",
+        `0:${streamIndex}`,
+        "-f",
+        "webvtt",
+        "-",
+      ];
+
+      const ffmpeg = spawn(ffmpegPath as string, ffmpegArgs, { windowsHide: true });
+      let stderr = "";
+
+      ffmpeg.stderr.on("data", (chunk) => {
+        stderr += chunk.toString();
+      });
+      ffmpeg.on("error", (err) => {
+        if (!res.headersSent) {
+          res.status(500).send(`Subtitle extraction failed: ${err.message}`);
+        }
+      });
+      ffmpeg.on("close", (code) => {
+        if (code !== 0 && !res.writableEnded) {
+          res.status(500).end(`Subtitle extraction failed: ${stderr || `ffmpeg exited with code ${code}`}`);
+        }
+      });
+
+      ffmpeg.stdout.pipe(res);
+      req.on("close", () => {
+        ffmpeg.kill();
+      });
+    } catch (err: any) {
+      console.error("Subtitle extract error:", err);
+      if (!res.headersSent) {
+        return res.status(500).json({ error: err.message || "Failed to extract subtitle stream" });
+      }
     }
   });
 

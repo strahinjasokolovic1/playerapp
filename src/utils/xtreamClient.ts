@@ -1,4 +1,4 @@
-import { XtreamCredentials, Channel, Movie, Series, Category, Season, Episode } from '../types';
+import { XtreamCredentials, Channel, Movie, Series, Category, Season, Episode, SubtitleTrack } from '../types';
 import { buildApiUrl } from '../lib/api';
 
 export class XtreamClient {
@@ -28,6 +28,146 @@ export class XtreamClient {
 
   private getCleanServerUrl(): string {
     return this.credentials.serverUrl.replace(/\/+$/, '');
+  }
+
+  private getAbsoluteUrl(rawUrl: string): string {
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return '';
+
+    try {
+      return new URL(trimmed, `${this.getCleanServerUrl()}/`).href;
+    } catch {
+      return trimmed;
+    }
+  }
+
+  private detectSubtitleFormat(
+    rawUrl?: string,
+    explicitFormat?: string
+  ): SubtitleTrack['format'] | undefined {
+    const normalizedFormat = explicitFormat?.toLowerCase().trim();
+    if (normalizedFormat === 'srt' || normalizedFormat === 'vtt' || normalizedFormat === 'webvtt') {
+      return normalizedFormat === 'webvtt' ? 'vtt' : normalizedFormat;
+    }
+
+    const normalizedUrl = rawUrl?.toLowerCase() || '';
+    if (normalizedUrl.includes('.srt')) return 'srt';
+    if (normalizedUrl.includes('.vtt')) return 'vtt';
+    return undefined;
+  }
+
+  private makeSubtitleLabel(language?: string, fallbackName?: string, url?: string): string {
+    const lang = language?.trim();
+    if (lang) return lang;
+
+    const named = fallbackName?.trim();
+    if (named) return named;
+
+    const fileName = url?.split('/').pop()?.split('?')[0]?.trim();
+    if (fileName) return fileName;
+
+    return 'Subtitle';
+  }
+
+  private parseSubtitleCandidate(candidate: any, fallbackIndex: number): SubtitleTrack | null {
+    if (!candidate) return null;
+
+    if (typeof candidate === 'string') {
+      const url = this.getAbsoluteUrl(candidate);
+      const format = this.detectSubtitleFormat(url);
+      if (!url || !format) return null;
+      return {
+        id: `subtitle-${fallbackIndex}-${format}`,
+        label: this.makeSubtitleLabel(undefined, undefined, url),
+        url,
+        format,
+      };
+    }
+
+    if (typeof candidate !== 'object') return null;
+
+    const rawUrl =
+      candidate.url ||
+      candidate.file ||
+      candidate.path ||
+      candidate.src ||
+      candidate.link ||
+      candidate.subtitle_url ||
+      candidate.subtitles_url;
+
+    if (typeof rawUrl !== 'string' || !rawUrl.trim()) return null;
+
+    const url = this.getAbsoluteUrl(rawUrl);
+    const language =
+      candidate.language ||
+      candidate.lang ||
+      candidate.srclang ||
+      candidate.locale ||
+      candidate.code ||
+      candidate.iso;
+    const label = this.makeSubtitleLabel(
+      typeof language === 'string' ? language : undefined,
+      candidate.label || candidate.name || candidate.title,
+      url
+    );
+    const format = this.detectSubtitleFormat(url, candidate.format || candidate.ext || candidate.type);
+
+    if (!format) return null;
+
+    return {
+      id: String(candidate.id || candidate.subtitle_id || `subtitle-${fallbackIndex}`),
+      label,
+      url,
+      language: typeof language === 'string' ? language : undefined,
+      format,
+      isDefault: Boolean(candidate.default || candidate.is_default),
+    };
+  }
+
+  private extractSubtitleTracks(...sources: any[]): SubtitleTrack[] {
+    const dedupe = new Map<string, SubtitleTrack>();
+    let fallbackIndex = 0;
+
+    const visit = (node: any) => {
+      if (!node) return;
+
+      const parsed = this.parseSubtitleCandidate(node, fallbackIndex++);
+      if (parsed) {
+        dedupe.set(parsed.url, parsed);
+        return;
+      }
+
+      if (Array.isArray(node)) {
+        node.forEach(visit);
+        return;
+      }
+
+      if (typeof node !== 'object') return;
+
+      Object.values(node).forEach((value) => {
+        if (typeof value === 'string' || Array.isArray(value) || (value && typeof value === 'object')) {
+          visit(value);
+        }
+      });
+
+      const likelyNestedKeys = [
+        'subtitles',
+        'subtitle',
+        'captions',
+        'caption',
+        'tracks',
+        'closed_captions',
+      ];
+
+      likelyNestedKeys.forEach((key) => {
+        if (key in node) {
+          visit(node[key]);
+        }
+      });
+    };
+
+    sources.forEach(visit);
+    return Array.from(dedupe.values());
   }
 
   private getDirectOrFallbackStreamUrl(
@@ -189,6 +329,41 @@ export class XtreamClient {
     return [];
   }
 
+  public async getVodInfo(vodId: string): Promise<{ subtitles: SubtitleTrack[] }> {
+    try {
+      const rawId = vodId.replace('xtream-vod-', '');
+      const res = await fetch(this.getBaseApiUrl('get_vod_info', { vod_id: rawId }));
+      const data = await res.json();
+      console.debug('Xtream VOD subtitle payload', {
+        vodId: rawId,
+        subtitles: data?.subtitles,
+        subtitle: data?.subtitle,
+        infoSubtitles: data?.info?.subtitles,
+        infoSubtitle: data?.info?.subtitle,
+        movieDataSubtitles: data?.movie_data?.subtitles,
+        movieDataSubtitle: data?.movie_data?.subtitle,
+        tracks: data?.tracks,
+        infoTracks: data?.info?.tracks,
+      });
+      const subtitles = this.extractSubtitleTracks(
+        data?.subtitles,
+        data?.subtitle,
+        data?.info?.subtitles,
+        data?.info?.subtitle,
+        data?.movie_data?.subtitles,
+        data?.movie_data?.subtitle,
+        data?.tracks,
+        data?.info?.tracks
+      );
+
+      return { subtitles };
+    } catch (e) {
+      console.error('Failed to fetch VOD info:', e);
+    }
+
+    return { subtitles: [] };
+  }
+
   public async getSeriesCategories(): Promise<Category[]> {
     try {
       const res = await fetch(this.getBaseApiUrl('get_series_categories'));
@@ -245,6 +420,10 @@ export class XtreamClient {
       const data = await res.json();
 
       if (data && data.episodes) {
+        console.debug('Xtream series subtitle payload', {
+          seriesId: rawId,
+          episodes: data.episodes,
+        });
         const seasonsMap = new Map<number, Episode[]>();
 
         Object.keys(data.episodes).forEach((seasonKey) => {
@@ -266,6 +445,14 @@ export class XtreamClient {
                 streamUrl,
                 duration: ep.info?.duration ? `${ep.info.duration} min` : undefined,
                 rating: ep.info?.rating,
+                subtitles: this.extractSubtitleTracks(
+                  ep?.subtitles,
+                  ep?.subtitle,
+                  ep?.info?.subtitles,
+                  ep?.info?.subtitle,
+                  ep?.info?.captions,
+                  ep?.tracks
+                ),
               };
             });
             seasonsMap.set(sNum, episodes);
