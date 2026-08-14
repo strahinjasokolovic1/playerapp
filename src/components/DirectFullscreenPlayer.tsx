@@ -100,13 +100,48 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   const getSubtitleTrackSrc = (track: ExternalSubtitleOption) =>
     track.source === 'extracted' ? buildApiUrl(track.url) : getSubtitleProxyUrl(track);
 
+  const playbackUrl = React.useMemo(() => {
+    const url = item.streamUrl;
+    if (!url) return '';
+
+    const lowerUrl = url.toLowerCase();
+    const isHttp = lowerUrl.startsWith('http://');
+    const isSegmentedStream = lowerUrl.includes('.m3u8') || lowerUrl.includes('.ts');
+    const isProgressiveVod =
+      lowerUrl.includes('.mp4') ||
+      lowerUrl.includes('.mkv') ||
+      lowerUrl.includes('.avi') ||
+      lowerUrl.includes('.mov');
+
+    if (isSegmentedStream || (isLive && isHttp && !isProgressiveVod)) {
+      return buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(url)}`);
+    }
+
+    return url;
+  }, [item.streamUrl, isLive]);
+
+  const safePlay = (video: HTMLVideoElement) => {
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch((err: any) => {
+        if (err?.name === 'AbortError' || err?.name === 'NotAllowedError') {
+          return;
+        }
+        console.warn('Fullscreen playback error:', err);
+      });
+    }
+  };
+
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !playbackUrl) return;
 
-    const streamUrl = item.streamUrl;
-    const lowerUrl = streamUrl.toLowerCase();
-    const isHlsStream = lowerUrl.includes('.m3u8');
+    const lowerPlaybackUrl = playbackUrl.toLowerCase();
+    const isHlsStream =
+      item.streamUrl.toLowerCase().includes('.m3u8') ||
+      lowerPlaybackUrl.includes('.m3u8') ||
+      (item as Channel).streamType === 'hls' ||
+      isLive;
 
     setIsLoading(true);
     setErrorMessage('');
@@ -122,7 +157,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     }
 
     const refreshNativeTextTracks = () => {
-      const tracks = Array.from(video.textTracks)
+      const tracks = Array.from<TextTrack>(video.textTracks)
         .map((track, index) => {
           const label = track.label || track.language || `Embedded ${index + 1}`;
           return {
@@ -143,6 +178,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
     const markReady = () => {
       setIsLoading(false);
+      setErrorMessage('');
       refreshNativeTextTracks();
     };
     const markError = () => {
@@ -160,9 +196,18 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
+        backBufferLength: 90,
+        maxBufferLength: 30,
+        maxMaxBufferLength: 600,
+        manifestLoadingTimeOut: 45000,
+        levelLoadingTimeOut: 45000,
+        fragLoadingTimeOut: 45000,
+        manifestLoadingMaxRetry: 4,
+        levelLoadingMaxRetry: 4,
+        fragLoadingMaxRetry: 4,
       });
       hlsRef.current = hls;
-      hls.loadSource(streamUrl);
+      hls.loadSource(playbackUrl);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_LOADED, (_event, data) => {
         console.debug('HLS manifest loaded for subtitle inspection', {
@@ -178,7 +223,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           refreshNativeTextTracks();
           console.debug(
             'Browser textTracks after HLS subtitle update',
-            Array.from(video.textTracks).map((track, index) => ({
+            Array.from<TextTrack>(video.textTracks).map((track, index) => ({
               index,
               kind: track.kind,
               label: track.label,
@@ -195,7 +240,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         refreshNativeTextTracks();
         console.debug(
           'Browser textTracks after HLS manifest parse',
-          Array.from(video.textTracks).map((track, index) => ({
+          Array.from<TextTrack>(video.textTracks).map((track, index) => ({
             index,
             kind: track.kind,
             label: track.label,
@@ -203,18 +248,40 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
             mode: track.mode,
           }))
         );
-        void video.play().catch(() => {});
+        safePlay(video);
       });
+      let hlsRetryCount = 0;
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) {
-          setIsLoading(false);
-          setErrorMessage('Fullscreen player could not start this HLS stream.');
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR:
+              if (hlsRetryCount < 2) {
+                hlsRetryCount += 1;
+                hls.startLoad();
+                return;
+              }
+              break;
+            case Hls.ErrorTypes.MEDIA_ERROR:
+              hls.recoverMediaError();
+              return;
+            default:
+              break;
+          }
+
+          if (hlsRef.current === hls) {
+            hls.destroy();
+            hlsRef.current = null;
+          }
+
+          video.src = playbackUrl;
+          video.load();
+          safePlay(video);
         }
       });
     } else {
-      video.src = streamUrl;
+      video.src = playbackUrl;
       video.load();
-      void video.play().catch(() => {});
+      safePlay(video);
     }
 
     return () => {
@@ -228,7 +295,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         hlsRef.current = null;
       }
     };
-  }, [item]);
+  }, [item, playbackUrl, isLive]);
 
   useEffect(() => {
     if (isLive) {
@@ -298,7 +365,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       subtitleTrackRef.current = null;
     }
 
-    Array.from(video.textTracks).forEach((track) => {
+    Array.from<TextTrack>(video.textTracks).forEach((track) => {
       track.mode = 'disabled';
     });
 
@@ -320,7 +387,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     trackEl.default = true;
 
     trackEl.addEventListener('load', () => {
-      Array.from(video.textTracks).forEach((track) => {
+      Array.from<TextTrack>(video.textTracks).forEach((track) => {
         track.mode = track.label === selectedSubtitle.label ? 'showing' : 'disabled';
       });
     });
