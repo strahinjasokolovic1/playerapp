@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { Navbar } from './components/Navbar';
 import { SidebarNav } from './components/SidebarNav';
@@ -237,6 +237,8 @@ export default function App() {
     isLive: boolean;
   } | null>(null);
   const [activeEpisodeSeries, setActiveEpisodeSeries] = useState<Series | null>(null);
+  const playlistLoadRequestIdRef = useRef(0);
+  const activePlaylistIdRef = useRef(activePlaylistId);
 
   // Modals Visibility
   const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
@@ -290,6 +292,10 @@ export default function App() {
   }, [activePlaylistId]);
 
   useEffect(() => {
+    activePlaylistIdRef.current = activePlaylistId;
+  }, [activePlaylistId]);
+
+  useEffect(() => {
     localStorage.setItem(STORAGE_FAVORITES, JSON.stringify(favorites));
   }, [favorites]);
 
@@ -303,7 +309,12 @@ export default function App() {
 
   // Load Content for Active Playlist
   const loadPlaylistContent = async (playlist: Playlist) => {
+    const requestId = ++playlistLoadRequestIdRef.current;
+    const isStaleRequest = () =>
+      playlistLoadRequestIdRef.current !== requestId || activePlaylistIdRef.current !== playlist.id;
+
     if (playlist.type === 'demo') {
+      if (isStaleRequest()) return;
       setChannels(DEMO_CHANNELS);
       setMovies(DEMO_MOVIES);
       setSeriesList(DEMO_SERIES);
@@ -338,6 +349,7 @@ export default function App() {
         const combinedM3uText = (await Promise.all(sourceTexts)).join('\n');
         const parsed = parseM3uContent(combinedM3uText, playlist.id);
 
+        if (isStaleRequest()) return;
         setChannels(parsed.channels);
         setMovies(parsed.movies);
         setSeriesList(parsed.series);
@@ -358,6 +370,7 @@ export default function App() {
         );
       } catch (e) {
         console.error('Error syncing M3U content:', e);
+        if (isStaleRequest()) return;
         setChannels([]);
         setMovies([]);
         setSeriesList([]);
@@ -379,6 +392,7 @@ export default function App() {
           client.getLiveStreams(),
         ]);
 
+        if (isStaleRequest()) return;
         setChannels(liveStreams);
         setCategories((prev) => ({
           ...prev,
@@ -403,6 +417,7 @@ export default function App() {
           client.getVodStreams(),
         ]);
 
+        if (isStaleRequest()) return;
         setMovies(vodStreams);
         setCategories((prev) => ({
           ...prev,
@@ -426,6 +441,7 @@ export default function App() {
           client.getSeriesList(),
         ]);
 
+        if (isStaleRequest()) return;
         setSeriesList(sList);
         setCategories((prev) => ({
           ...prev,
@@ -445,6 +461,7 @@ export default function App() {
         );
       } catch (e) {
         console.error('Error syncing Xtream content:', e);
+        if (isStaleRequest()) return;
       }
     }
   };

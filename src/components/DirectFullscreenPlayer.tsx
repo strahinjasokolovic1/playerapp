@@ -100,7 +100,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   const getSubtitleTrackSrc = (track: ExternalSubtitleOption) =>
     track.source === 'extracted' ? buildApiUrl(track.url) : getSubtitleProxyUrl(track);
 
-  const playbackUrl = React.useMemo(() => {
+  const proxiedPlaybackUrl = React.useMemo(() => {
     const url = item.streamUrl;
     if (!url) return '';
 
@@ -117,8 +117,13 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       return buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(url)}`);
     }
 
-    return url;
+    return '';
   }, [item.streamUrl, isLive]);
+
+  const playbackCandidates = React.useMemo(() => {
+    const candidates = [proxiedPlaybackUrl, item.streamUrl].filter(Boolean);
+    return candidates.filter((candidate, index) => candidates.indexOf(candidate) === index);
+  }, [proxiedPlaybackUrl, item.streamUrl]);
 
   const safePlay = (video: HTMLVideoElement) => {
     const playPromise = video.play();
@@ -134,9 +139,9 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !playbackUrl) return;
+    if (!video || playbackCandidates.length === 0) return;
 
-    const lowerPlaybackUrl = playbackUrl.toLowerCase();
+    const lowerPlaybackUrl = proxiedPlaybackUrl.toLowerCase();
     const isHlsStream =
       item.streamUrl.toLowerCase().includes('.m3u8') ||
       lowerPlaybackUrl.includes('.m3u8') ||
@@ -181,48 +186,99 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       setErrorMessage('');
       refreshNativeTextTracks();
     };
-    const markError = () => {
-      setIsLoading(false);
-      setErrorMessage('Stream could not be loaded in fullscreen mode.');
-    };
-
     video.addEventListener('loadeddata', markReady);
     video.addEventListener('canplay', markReady);
     video.textTracks.addEventListener?.('addtrack', refreshNativeTextTracks as EventListener);
     video.textTracks.addEventListener?.('removetrack', refreshNativeTextTracks as EventListener);
-    video.addEventListener('error', markError);
 
-    if (isHlsStream && Hls.isSupported()) {
-      const hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: false,
-        backBufferLength: 90,
-        maxBufferLength: 30,
-        maxMaxBufferLength: 600,
-        manifestLoadingTimeOut: 45000,
-        levelLoadingTimeOut: 45000,
-        fragLoadingTimeOut: 45000,
-        manifestLoadingMaxRetry: 4,
-        levelLoadingMaxRetry: 4,
-        fragLoadingMaxRetry: 4,
-      });
-      hlsRef.current = hls;
-      hls.loadSource(playbackUrl);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_LOADED, (_event, data) => {
-        console.debug('HLS manifest loaded for subtitle inspection', {
-          url: data?.url,
-          levels: data?.levels?.length ?? 0,
-          audioTracks: data?.audioTracks?.length ?? 0,
-          subtitleTracks: hls.subtitleTracks,
+    const loadFailed = () => {
+      setIsLoading(false);
+      setErrorMessage(isHlsStream ? 'Fullscreen player could not start this HLS stream.' : 'Stream could not be loaded in fullscreen mode.');
+    };
+
+    const startPlaybackAttempt = (candidateIndex: number) => {
+      const sourceUrl = playbackCandidates[candidateIndex];
+      if (!sourceUrl) {
+        loadFailed();
+        return;
+      }
+
+      let hlsRetryCount = 0;
+      let hlsTriedForSource = false;
+      let nativeTriedForSource = false;
+      let completed = false;
+
+      const tryNextSource = () => {
+        if (candidateIndex + 1 < playbackCandidates.length) {
+          startPlaybackAttempt(candidateIndex + 1);
+          return;
+        }
+        loadFailed();
+      };
+
+      const initNativePlayer = () => {
+        nativeTriedForSource = true;
+        const handleNativeError = () => {
+          video.removeEventListener('error', handleNativeError);
+          tryNextSource();
+        };
+
+        video.addEventListener('error', handleNativeError, { once: true });
+        video.src = sourceUrl;
+        video.load();
+        safePlay(video);
+      };
+
+      const initHlsPlayer = () => {
+        hlsTriedForSource = true;
+        const hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: false,
+          backBufferLength: 90,
+          maxBufferLength: 30,
+          maxMaxBufferLength: 600,
+          manifestLoadingTimeOut: 45000,
+          levelLoadingTimeOut: 45000,
+          fragLoadingTimeOut: 45000,
+          manifestLoadingMaxRetry: 4,
+          levelLoadingMaxRetry: 4,
+          fragLoadingMaxRetry: 4,
         });
-      });
-      hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_event, data) => {
-        console.debug('HLS subtitle tracks updated', data.subtitleTracks);
-        window.setTimeout(() => {
+
+        hlsRef.current = hls;
+        hls.loadSource(sourceUrl);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_LOADED, (_event, data) => {
+          console.debug('HLS manifest loaded for subtitle inspection', {
+            url: data?.url,
+            levels: data?.levels?.length ?? 0,
+            audioTracks: data?.audioTracks?.length ?? 0,
+            subtitleTracks: hls.subtitleTracks,
+          });
+        });
+        hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_event, data) => {
+          console.debug('HLS subtitle tracks updated', data.subtitleTracks);
+          window.setTimeout(() => {
+            refreshNativeTextTracks();
+            console.debug(
+              'Browser textTracks after HLS subtitle update',
+              Array.from<TextTrack>(video.textTracks).map((track, index) => ({
+                index,
+                kind: track.kind,
+                label: track.label,
+                language: track.language,
+                mode: track.mode,
+              }))
+            );
+          }, 0);
+        });
+        hls.on(Hls.Events.SUBTITLE_TRACK_SWITCH, (_event, data) => {
+          console.debug('HLS subtitle track switched', data);
+        });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
           refreshNativeTextTracks();
           console.debug(
-            'Browser textTracks after HLS subtitle update',
+            'Browser textTracks after HLS manifest parse',
             Array.from<TextTrack>(video.textTracks).map((track, index) => ({
               index,
               kind: track.kind,
@@ -231,28 +287,12 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
               mode: track.mode,
             }))
           );
-        }, 0);
-      });
-      hls.on(Hls.Events.SUBTITLE_TRACK_SWITCH, (_event, data) => {
-        console.debug('HLS subtitle track switched', data);
-      });
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        refreshNativeTextTracks();
-        console.debug(
-          'Browser textTracks after HLS manifest parse',
-          Array.from<TextTrack>(video.textTracks).map((track, index) => ({
-            index,
-            kind: track.kind,
-            label: track.label,
-            language: track.language,
-            mode: track.mode,
-          }))
-        );
-        safePlay(video);
-      });
-      let hlsRetryCount = 0;
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal) {
+          completed = true;
+          safePlay(video);
+        });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal || completed) return;
+
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
               if (hlsRetryCount < 2) {
@@ -273,29 +313,41 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
             hlsRef.current = null;
           }
 
-          video.src = playbackUrl;
-          video.load();
-          safePlay(video);
-        }
-      });
-    } else {
-      video.src = playbackUrl;
-      video.load();
-      safePlay(video);
-    }
+          if (!nativeTriedForSource && video.canPlayType('application/vnd.apple.mpegurl')) {
+            initNativePlayer();
+            return;
+          }
+
+          tryNextSource();
+        });
+      };
+
+      if (isHlsStream && Hls.isSupported()) {
+        initHlsPlayer();
+        return;
+      }
+
+      if (isHlsStream && !hlsTriedForSource && video.canPlayType('application/vnd.apple.mpegurl')) {
+        initNativePlayer();
+        return;
+      }
+
+      initNativePlayer();
+    };
+
+    startPlaybackAttempt(0);
 
     return () => {
       video.removeEventListener('loadeddata', markReady);
       video.removeEventListener('canplay', markReady);
       video.textTracks.removeEventListener?.('addtrack', refreshNativeTextTracks as EventListener);
       video.textTracks.removeEventListener?.('removetrack', refreshNativeTextTracks as EventListener);
-      video.removeEventListener('error', markError);
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
     };
-  }, [item, playbackUrl, isLive]);
+  }, [item, proxiedPlaybackUrl, playbackCandidates, isLive]);
 
   useEffect(() => {
     if (isLive) {

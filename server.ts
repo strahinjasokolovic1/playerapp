@@ -162,36 +162,59 @@ async function startServer() {
     }
 
     try {
-      const client = url.startsWith("https") ? https : http;
-      const proxyReq = client.get(
-        url,
-        {
-          headers: {
-            "User-Agent": IPTV_USER_AGENT,
-            Accept: "*/*",
-          },
-        },
-        (proxyRes) => {
-          if (
-            proxyRes.statusCode &&
-            proxyRes.statusCode >= 300 &&
-            proxyRes.statusCode < 400 &&
-            proxyRes.headers.location
-          ) {
-            // Handle redirect
-            return res.redirect(`/api/proxy/m3u?url=${encodeURIComponent(proxyRes.headers.location)}`);
+      const { proxyRes } = await new Promise<{ proxyRes: http.IncomingMessage }>((resolve, reject) => {
+        const makeReq = (currentUrl: string, redirectsLeft = 5) => {
+          if (redirectsLeft <= 0) {
+            reject(new Error("Too many redirects while fetching M3U playlist"));
+            return;
           }
 
-          res.setHeader("Content-Type", proxyRes.headers["content-type"] || "text/plain");
-          res.setHeader("Access-Control-Allow-Origin", "*");
-          proxyRes.pipe(res);
-        }
-      );
+          const client = currentUrl.startsWith("https") ? https : http;
+          const proxyReq = client.get(
+            currentUrl,
+            {
+              headers: {
+                "User-Agent": IPTV_USER_AGENT,
+                Accept: "*/*",
+              },
+              timeout: 15000,
+            },
+            (proxyRes) => {
+              proxyReq.setTimeout(0);
 
-      proxyReq.on("error", (err) => {
-        console.error("M3U Proxy Error:", err);
-        res.status(500).json({ error: "Failed to fetch M3U playlist: " + err.message });
+              if (
+                proxyRes.statusCode &&
+                proxyRes.statusCode >= 300 &&
+                proxyRes.statusCode < 400 &&
+                proxyRes.headers.location
+              ) {
+                try {
+                  const nextUrl = new URL(proxyRes.headers.location, currentUrl).href;
+                  proxyRes.resume();
+                  makeReq(nextUrl, redirectsLeft - 1);
+                } catch (error) {
+                  reject(error);
+                }
+                return;
+              }
+
+              resolve({ proxyRes });
+            }
+          );
+
+          proxyReq.on("error", reject);
+          proxyReq.on("timeout", () => {
+            proxyReq.destroy();
+            reject(new Error("M3U request timed out"));
+          });
+        };
+
+        makeReq(url);
       });
+
+      res.setHeader("Content-Type", proxyRes.headers["content-type"] || "text/plain");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      proxyRes.pipe(res);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
