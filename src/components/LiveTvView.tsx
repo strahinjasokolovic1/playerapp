@@ -337,7 +337,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
       ) : (
         /* List View */
         <div className="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin scrollbar-thumb-white/10">
-          {paginatedChannels.map((channel) => {
+          {paginatedChannels.map((channel, idx) => {
             const isFav = favorites.includes(channel.id);
             const prog = channel.currentProgram;
 
