@@ -3,6 +3,7 @@ import { Clapperboard, Search, Star, Play, ChevronRight, X, ChevronLeft, Loader2
 import { Series, Category, Episode, Season } from '../types';
 import { PosterImage } from './PosterImage';
 import { isChannelUpKey, isChannelDownKey, isBackKey } from '../utils/tizen';
+import { applyTvFocus } from '../utils/focusNavigation';
 
 interface SeriesViewProps {
   seriesList: Series[];
@@ -94,6 +95,25 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
     return () => window.removeEventListener('keydown', handleTvKey);
   }, [selectedSeries, totalPages]);
 
+  useEffect(() => {
+    if (!selectedSeries) return;
+
+    const timer = window.setTimeout(() => {
+      const seasonTarget =
+        document.querySelector<HTMLElement>('[data-tv-autofocus="true"][data-tv-zone="season-tabs"]') ||
+        document.querySelector<HTMLElement>('[data-tv-zone="season-tabs"]');
+      const fallbackTarget = document.querySelector<HTMLElement>('[data-tv-zone="series-modal"][data-tv-autofocus="true"]');
+
+      if (seasonTarget) {
+        applyTvFocus(seasonTarget);
+      } else if (fallbackTarget) {
+        applyTvFocus(fallbackTarget);
+      }
+    }, 60);
+
+    return () => window.clearTimeout(timer);
+  }, [selectedSeries]);
+
   const paginatedSeries = useMemo(() => {
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
     return filteredSeries.slice(start, start + ITEMS_PER_PAGE);
@@ -137,6 +157,8 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
           <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-500" />
           <input
             type="text"
+            data-tv-primary="true"
+            data-tv-zone="header-controls"
             placeholder="Search TV series title, genre..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -152,6 +174,8 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
             <button
               key={cat.id}
               onClick={() => setSelectedCatId(cat.id)}
+              data-tv-primary="true"
+              data-tv-zone="categories"
               className={`px-4 py-2 rounded-2xl text-xs font-medium whitespace-nowrap transition border ${
                 isSelected
                   ? 'bg-blue-600 border-blue-500 text-white font-bold shadow-lg shadow-blue-600/20'
@@ -173,6 +197,8 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === 1}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
             >
@@ -180,6 +206,8 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
             </button>
             <button
               onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === 1}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
@@ -190,6 +218,9 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
             </span>
             <button
               onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
+              data-tv-pagination-next="true"
               disabled={currentPage === totalPages}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
@@ -197,6 +228,8 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
             </button>
             <button
               onClick={() => setPage(totalPages)}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === totalPages}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
             >
@@ -221,6 +254,9 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
               <div
                 key={series.id}
                 tabIndex={0}
+                data-tv-primary="true"
+                data-tv-zone="series-grid"
+                data-tv-page-entry={idx === 0 ? 'true' : undefined}
                 role="button"
                 onClick={() => void handleOpenSeries(series)}
                 onKeyDown={(e) => {
@@ -238,6 +274,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                       #{(currentPage - 1) * ITEMS_PER_PAGE + idx + 1}
                     </span>
                     <button
+                      data-tv-skip="true"
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleFavorite(series.id);
@@ -275,6 +312,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                   </div>
 
                   <button
+                    data-tv-skip="true"
                     onClick={() => void handleOpenSeries(series)}
                     className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition"
                   >
@@ -296,6 +334,9 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
 
               <button
                 onClick={handleCloseModal}
+                data-tv-primary="true"
+                data-tv-autofocus="true"
+                data-tv-zone="series-modal"
                 className="absolute top-4 left-4 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-black/80 backdrop-blur-md border border-white/20 text-white hover:bg-rose-600 font-bold text-xs transition shadow-2xl focus:ring-4 focus:ring-blue-500"
                 title="Back"
               >
@@ -305,6 +346,8 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
 
               <button
                 onClick={handleCloseModal}
+                data-tv-primary="true"
+                data-tv-zone="series-modal"
                 className="absolute top-4 right-4 p-2 rounded-full bg-black/80 border border-white/10 text-gray-300 hover:text-white transition"
               >
                 <X className="w-5 h-5" />
@@ -339,6 +382,9 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                       <button
                         key={season.seasonNum}
                         onClick={() => setActiveSeasonNum(season.seasonNum)}
+                        data-tv-primary="true"
+                        data-tv-autofocus={season.seasonNum === (selectedSeries.seasons?.[0]?.seasonNum ?? activeSeasonNum) ? 'true' : undefined}
+                        data-tv-zone="season-tabs"
                         className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition border ${
                           activeSeasonNum === season.seasonNum
                             ? 'bg-blue-600 border-blue-500 text-white shadow-md'
@@ -356,6 +402,8 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                         <div
                           key={episode.id}
                           tabIndex={0}
+                          data-tv-primary="true"
+                          data-tv-zone="episode-list"
                           role="button"
                           onClick={() => {
                             const currentSeries = selectedSeries;
@@ -384,7 +432,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                             </div>
                           </div>
 
-                          <button className="px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs font-medium flex items-center gap-1.5 shadow-md shrink-0">
+                          <button data-tv-skip="true" className="px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs font-medium flex items-center gap-1.5 shadow-md shrink-0">
                             <Play className="w-3.5 h-3.5 fill-white" /> Play
                           </button>
                         </div>
@@ -400,6 +448,8 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                   {onFetchSeriesDetails && (
                     <button
                       onClick={() => void handleOpenSeries(selectedSeries)}
+                      data-tv-primary="true"
+                      data-tv-zone="series-modal"
                       className="mt-2 px-4 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-400 hover:bg-blue-600 hover:text-white transition text-xs font-bold"
                     >
                       Retry

@@ -16,6 +16,7 @@ import { DirectFullscreenPlayer } from './components/DirectFullscreenPlayer';
 import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
+import { parseM3uContent } from './utils/m3uParser';
 
 import {
   Playlist,
@@ -35,6 +36,7 @@ import {
   DEMO_PLAYLIST_ID,
   DINO_XTREAM_PLAYLIST,
   DINO_XTREAM_PLAYLIST_ID,
+  M3U8_XTREAM_PLAYLISTS,
   DEMO_CHANNELS,
   DEMO_MOVIES,
   DEMO_SERIES,
@@ -46,7 +48,8 @@ import {
 import { XtreamClient } from './utils/xtreamClient';
 import { registerTizenKeys, isBackKey } from './utils/tizen';
 import { firebaseAuth, isFirebaseConfigured, upsertFirebaseUserProfile } from './lib/firebase';
-import { moveFocusInDirection } from './utils/focusNavigation';
+import { buildApiUrl } from './lib/api';
+import { ensureFocusableInContext, moveFocusInDirection } from './utils/focusNavigation';
 
 export default function App() {
   // Check if opened as Mobile Remote Controller via ?remote=SESSION_ID
@@ -106,6 +109,32 @@ export default function App() {
 
   // Playlists State
   const [playlists, setPlaylists] = useState<Playlist[]>(() => {
+    const builtinM3uById = new Map(M3U8_XTREAM_PLAYLISTS.map((playlist) => [playlist.id, playlist] as const));
+    const legacyBuiltinUrls = new Set([
+      'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8',
+      'https://iptv-org.github.io/iptv/index.category.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/top-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/action-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/adventure-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/animation-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/comedy-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/crime-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/documentary-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/drama-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/family-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/fantasy-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/history-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/horror-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/music-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/mystery-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/romance-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/science-fiction-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/tv-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/thriller-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/war-movies.m3u',
+      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/western-movies.m3u',
+    ]);
+
     const saved = localStorage.getItem(STORAGE_PLAYLISTS);
     if (saved) {
       try {
@@ -114,23 +143,45 @@ export default function App() {
           const hasDino = parsed.some(
             (p) => p.id === DINO_XTREAM_PLAYLIST_ID || p.credentials?.serverUrl?.includes('line.dino.ws')
           );
-          if (!hasDino) {
-            return [DINO_XTREAM_PLAYLIST, ...parsed];
-          } else {
-            return parsed.map((p) => {
-              if (p.id === DINO_XTREAM_PLAYLIST_ID || p.credentials?.serverUrl?.includes('line.dino.ws')) {
-                return {
-                  ...p,
-                  credentials: DINO_XTREAM_PLAYLIST.credentials,
-                };
-              }
-              return p;
-            });
-          }
+          const normalized = parsed
+            .filter((p) => !legacyBuiltinUrls.has(p.m3uUrl || ''))
+            .map((p) => {
+              const matchingBuiltin = builtinM3uById.get(p.id);
+
+            if (p.id === DINO_XTREAM_PLAYLIST_ID || p.credentials?.serverUrl?.includes('line.dino.ws')) {
+              return {
+                ...p,
+                credentials: DINO_XTREAM_PLAYLIST.credentials,
+              };
+            }
+            if (matchingBuiltin) {
+              return {
+                ...p,
+                id: matchingBuiltin.id,
+                name: matchingBuiltin.name,
+                type: 'm3u',
+                m3uUrl: matchingBuiltin.m3uUrl,
+                m3uUrls: matchingBuiltin.m3uUrls,
+              };
+            }
+            return p;
+          });
+
+          const builtinPlaylists: Playlist[] = [];
+          if (!hasDino) builtinPlaylists.push(DINO_XTREAM_PLAYLIST);
+
+          const normalizedBuiltinIds = new Set(normalized.map((p) => p.id));
+          M3U8_XTREAM_PLAYLISTS.forEach((playlist) => {
+            if (!normalizedBuiltinIds.has(playlist.id)) {
+              builtinPlaylists.push(playlist);
+            }
+          });
+
+          return [...builtinPlaylists, ...normalized];
         }
       } catch (e) {}
     }
-    return [DINO_XTREAM_PLAYLIST, DEMO_PLAYLIST];
+    return [DINO_XTREAM_PLAYLIST, ...M3U8_XTREAM_PLAYLISTS, DEMO_PLAYLIST];
   });
 
   const [activePlaylistId, setActivePlaylistId] = useState<string>(() => {
@@ -261,6 +312,61 @@ export default function App() {
         movie: DEMO_MOVIE_CATEGORIES,
         series: DEMO_SERIES_CATEGORIES,
       });
+      return;
+    }
+
+    if (playlist.type === 'm3u' && (playlist.m3uUrl || playlist.m3uUrls?.length)) {
+      try {
+        const sourceUrls = playlist.m3uUrls?.length ? playlist.m3uUrls : [playlist.m3uUrl!];
+        const sourceTexts = await Promise.all(
+          sourceUrls.map(async (sourceUrl) => {
+            const proxyUrl = buildApiUrl(`/api/proxy/m3u?url=${encodeURIComponent(sourceUrl)}`);
+            const response = await fetch(proxyUrl, {
+              headers: {
+                Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*',
+              },
+            });
+
+            if (!response.ok) {
+              throw new Error(`M3U playlist returned HTTP ${response.status}`);
+            }
+
+            return response.text();
+          })
+        );
+
+        const combinedM3uText = (await Promise.all(sourceTexts)).join('\n');
+        const parsed = parseM3uContent(combinedM3uText, playlist.id);
+
+        setChannels(parsed.channels);
+        setMovies(parsed.movies);
+        setSeriesList(parsed.series);
+        setCategories(parsed.categories);
+
+        setPlaylists((prev) =>
+          prev.map((p) =>
+            p.id === playlist.id
+              ? {
+                  ...p,
+                  liveCount: parsed.channels.length,
+                  movieCount: parsed.movies.length,
+                  seriesCount: parsed.series.length,
+                  lastUpdated: Date.now(),
+                }
+              : p
+          )
+        );
+      } catch (e) {
+        console.error('Error syncing M3U content:', e);
+        setChannels([]);
+        setMovies([]);
+        setSeriesList([]);
+        setCategories({
+          live: [{ id: 'all', name: 'All Channels', type: 'live', count: 0 }],
+          movie: [{ id: 'all-movies', name: 'All Movies', type: 'movie', count: 0 }],
+          series: [{ id: 'all-series', name: 'All Series', type: 'series', count: 0 }],
+        });
+      }
       return;
     }
 
@@ -711,29 +817,27 @@ export default function App() {
         handleLogin(cmd.payload);
       } else if (cmd.type === 'NAVIGATE_TAB' && cmd.payload?.tab) {
         setActiveTab(cmd.payload.tab);
+        window.setTimeout(() => {
+          ensureFocusableInContext();
+        }, 50);
       } else if (cmd.type === 'DPAD_KEY' && cmd.payload?.key) {
         const key = cmd.payload.key;
         if (key === 'Back') {
-          if (activePlayingItem) {
-            setActivePlayingItem(null);
-          } else if (showSearchModal) {
-            setShowSearchModal(false);
-          } else if (showAddPlaylistModal) {
-            setShowAddPlaylistModal(false);
-          } else if (selectedSeriesForView) {
-            setSelectedSeriesForView(null);
-          } else if (activeTab !== 'live') {
-            setActiveTab('live');
-          }
+          window.history.back();
         } else if (key === 'Enter') {
+          ensureFocusableInContext();
           if (document.activeElement && 'click' in document.activeElement) {
             (document.activeElement as HTMLElement).click();
+            window.setTimeout(() => {
+              ensureFocusableInContext();
+            }, 80);
           } else {
             moveFocusInDirection('Down');
           }
         } else if (key === 'Search') {
           setShowSearchModal(true);
         } else {
+          ensureFocusableInContext();
           const directionMap: Record<string, 'Up' | 'Down' | 'Left' | 'Right'> = {
             Up: 'Up',
             Down: 'Down',
@@ -778,6 +882,16 @@ export default function App() {
     showAddPlaylistModal,
     selectedSeriesForView,
   ]);
+
+  useEffect(() => {
+    if (remoteParam || !userProfile) return;
+
+    const timer = window.setTimeout(() => {
+      ensureFocusableInContext();
+    }, 120);
+
+    return () => window.clearTimeout(timer);
+  }, [remoteParam, userProfile, activeTab, activePlayingItem, showSearchModal, showAddPlaylistModal, selectedSeriesForView]);
 
   if (remoteParam) {
     return <MobileRemoteView sessionId={remoteParam} />;

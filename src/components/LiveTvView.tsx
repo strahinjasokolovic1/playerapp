@@ -109,6 +109,8 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
           {/* Favorites Filter Toggle */}
           <button
             onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
+            data-tv-primary="true"
+            data-tv-zone="header-controls"
             className={`px-3.5 py-2 rounded-full text-xs font-medium border flex items-center gap-2 transition ${
               showOnlyFavorites
                 ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
@@ -124,6 +126,8 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
             <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-500" />
             <input
               type="text"
+              data-tv-primary="true"
+              data-tv-zone="header-controls"
               placeholder="Filter channels..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -141,6 +145,8 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
             <button
               key={cat.id}
               onClick={() => handleCategorySelect(cat.id)}
+              data-tv-primary="true"
+              data-tv-zone="categories"
               className={`px-4 py-2 rounded-2xl text-xs font-medium whitespace-nowrap transition border ${
                 isSelected
                   ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20 font-bold'
@@ -164,6 +170,8 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === 1}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
             >
@@ -171,6 +179,8 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
             </button>
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === 1}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
@@ -183,6 +193,9 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
 
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
+              data-tv-pagination-next="true"
               disabled={currentPage === totalPages}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
@@ -190,6 +203,8 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
             </button>
             <button
               onClick={() => setPage(totalPages)}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === totalPages}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
             >
@@ -210,7 +225,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
         </div>
       ) : settings.layoutMode === 'grid' ? (
         <div className="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10">
-          {paginatedChannels.map((channel) => {
+          {paginatedChannels.map((channel, idx) => {
             const isFav = favorites.includes(channel.id);
             const prog = channel.currentProgram;
 
@@ -218,6 +233,9 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
               <div
                 key={channel.id}
                 tabIndex={0}
+                data-tv-primary="true"
+                data-tv-zone="live-grid"
+                data-tv-page-entry={idx === 0 ? 'true' : undefined}
                 role="button"
                 onClick={() => onPlayChannel(channel)}
                 onKeyDown={(e) => {
@@ -243,6 +261,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                     </div>
 
                     <button
+                      data-tv-skip="true"
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleFavorite(channel.id);
@@ -305,6 +324,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
 
                 {/* Play Button */}
                 <button
+                  data-tv-skip="true"
                   onClick={() => onPlayChannel(channel)}
                   className="w-full py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition"
                 >
@@ -324,7 +344,18 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
             return (
               <div
                 key={channel.id}
+                tabIndex={0}
+                data-tv-primary="true"
+                data-tv-zone="live-list"
+                data-tv-page-entry={idx === 0 ? 'true' : undefined}
+                role="button"
                 onClick={() => onPlayChannel(channel)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onPlayChannel(channel);
+                  }
+                }}
                 className="group bg-[#1a1c2a] border border-white/5 hover:border-blue-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-4 cursor-pointer transition shadow-xl"
               >
                 <div className="flex items-center gap-3.5 flex-1 min-w-0">
@@ -351,6 +382,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
 
                 <div className="flex items-center gap-3 shrink-0">
                   <button
+                    data-tv-skip="true"
                     onClick={(e) => {
                       e.stopPropagation();
                       onToggleFavorite(channel.id);
@@ -364,7 +396,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                     <Star className={`w-4 h-4 ${isFav ? 'fill-amber-400' : ''}`} />
                   </button>
 
-                  <button className="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-blue-600/20">
+                  <button data-tv-skip="true" className="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-blue-600/20">
                     <Play className="w-3.5 h-3.5 fill-white" /> Watch
                   </button>
                 </div>

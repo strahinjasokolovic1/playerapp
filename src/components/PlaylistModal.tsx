@@ -200,7 +200,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
   const handleLoadDemo = () => {
     setIsLoading(true);
     setTimeout(() => {
-      onAddPlaylist(DEMO_PLAYLIST, [], [], [], { live: [], movie: [], series: [] }); // system handles pre-built demo arrays
+      onAddPlaylist(DEMO_PLAYLIST, [], [], [], { live: [], movie: [], series: [] });
       setIsLoading(false);
       onClose();
     }, 400);
@@ -449,7 +449,6 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
             </div>
           )}
 
-          {/* TAB 4: Demo Playlist */}
           {activeTab === 'demo' && (
             <div className="space-y-4 text-xs text-center py-2">
               <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-gray-200 text-left space-y-2">

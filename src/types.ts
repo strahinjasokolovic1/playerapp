@@ -12,6 +12,7 @@ export interface Playlist {
   type: PlaylistType;
   credentials?: XtreamCredentials;
   m3uUrl?: string;
+  m3uUrls?: string[];
   m3uContent?: string;
   createdAt: number;
   lastUpdated?: number;

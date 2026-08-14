@@ -62,3 +62,25 @@ export const fetchWithRedirects = (
 
     makeReq(targetUrl, redirectsLeft);
   });
+
+export const inferSubtitleFormat = (url: string, contentType?: string): 'srt' | 'vtt' | null => {
+  const lowerUrl = url.toLowerCase();
+  const lowerType = (contentType || '').toLowerCase();
+
+  if (lowerUrl.includes('.vtt') || lowerType.includes('text/vtt')) return 'vtt';
+  if (lowerUrl.includes('.srt') || lowerType.includes('subrip')) return 'srt';
+  return null;
+};
+
+export const convertSrtToVtt = (srtText: string) => {
+  const normalized = srtText.replace(/^\uFEFF/, '').replace(/\r+/g, '');
+  const body = normalized.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+  return `WEBVTT\n\n${body}`;
+};
+
+export const getRequestBaseUrl = (req: any) => {
+  const protoHeader = normalizeQueryValue(req.headers?.['x-forwarded-proto']);
+  const hostHeader = normalizeQueryValue(req.headers?.['x-forwarded-host']) || normalizeQueryValue(req.headers?.host);
+  const protocol = protoHeader || 'https';
+  return `${protocol}://${hostHeader}`;
+};

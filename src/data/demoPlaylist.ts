@@ -2,6 +2,9 @@ import { Playlist, Category, Channel, Movie, Series } from '../types';
 
 export const DEMO_PLAYLIST_ID = 'demo-ibo-pro-playlist';
 export const DINO_XTREAM_PLAYLIST_ID = 'dino-xtream-playlist';
+export const M3U8_XTREAM_PUBLIC_TV_PLAYLIST_ID = 'm3u8-xtream-public-tv';
+export const M3U8_XTREAM_TRENDING_SERIES_PLAYLIST_ID = 'm3u8-xtream-trending-series';
+export const M3U8_XTREAM_MOVIES_PLAYLIST_ID = 'm3u8-xtream-movies';
 
 export const DINO_XTREAM_PLAYLIST: Playlist = {
   id: DINO_XTREAM_PLAYLIST_ID,
@@ -35,6 +38,83 @@ export const DEMO_PLAYLIST: Playlist = {
   maxConnections: 5,
   activeConnections: 1,
 };
+
+const createPublicM3uPlaylist = (id: string, name: string, m3uUrl: string): Playlist => ({
+  id,
+  name,
+  type: 'm3u',
+  m3uUrl,
+  createdAt: Date.now(),
+  lastUpdated: Date.now(),
+  liveCount: 0,
+  movieCount: 0,
+  seriesCount: 0,
+  expirationDate: 'Free public M3U playlist',
+  maxConnections: 0,
+  activeConnections: 0,
+});
+
+const createPublicM3uCollectionPlaylist = (id: string, name: string, m3uUrls: string[]): Playlist => ({
+  id,
+  name,
+  type: 'm3u',
+  m3uUrls,
+  createdAt: Date.now(),
+  lastUpdated: Date.now(),
+  liveCount: 0,
+  movieCount: 0,
+  seriesCount: 0,
+  expirationDate: 'Free public M3U collection',
+  maxConnections: 0,
+  activeConnections: 0,
+});
+
+export const M3U8_XTREAM_PUBLIC_TV_PLAYLIST = createPublicM3uPlaylist(
+  M3U8_XTREAM_PUBLIC_TV_PLAYLIST_ID,
+  'Public TV Channels',
+  'https://iptv-org.github.io/iptv/index.m3u'
+);
+
+export const M3U8_XTREAM_TRENDING_SERIES_PLAYLIST = createPublicM3uPlaylist(
+  M3U8_XTREAM_TRENDING_SERIES_PLAYLIST_ID,
+  'Trending TV Shows',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/trending-series.m3u'
+);
+
+export const M3U8_XTREAM_MOVIE_SOURCE_URLS = [
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/top-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/action-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/adventure-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/animation-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/comedy-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/crime-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/documentary-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/drama-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/family-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/fantasy-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/history-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/horror-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/music-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/mystery-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/romance-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/science-fiction-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/tv-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/thriller-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/war-movies.m3u',
+  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/western-movies.m3u',
+];
+
+export const M3U8_XTREAM_MOVIES_PLAYLIST = createPublicM3uCollectionPlaylist(
+  M3U8_XTREAM_MOVIES_PLAYLIST_ID,
+  'M3U8 Xtream Movies',
+  M3U8_XTREAM_MOVIE_SOURCE_URLS
+);
+
+export const M3U8_XTREAM_PLAYLISTS: Playlist[] = [
+  M3U8_XTREAM_PUBLIC_TV_PLAYLIST,
+  M3U8_XTREAM_TRENDING_SERIES_PLAYLIST,
+  M3U8_XTREAM_MOVIES_PLAYLIST,
+];
 
 export const DEMO_LIVE_CATEGORIES: Category[] = [
   { id: 'all', name: 'All Live Channels', type: 'live', count: 16 },

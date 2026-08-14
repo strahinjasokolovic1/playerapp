@@ -74,6 +74,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               <button
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
+                data-tv-primary="true"
+                data-tv-autofocus={isActive ? 'true' : undefined}
+                data-tv-initial-focus={item.id === 'live' ? 'true' : undefined}
+                data-tv-zone="sidebar"
                 className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-xs font-medium transition group relative focus:outline-none focus:ring-4 focus:ring-blue-500 focus:bg-blue-600/30 focus:text-white ${
                   isActive
                     ? 'bg-blue-600/10 border-l-2 border-blue-500 text-blue-400 font-bold'
@@ -105,6 +109,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           {onLogout && (
             <button
               onClick={onLogout}
+              data-tv-primary="true"
+              data-tv-zone="sidebar"
               className="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-xs font-bold transition group relative border-l-2 border-transparent text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 focus:outline-none focus:ring-4 focus:ring-rose-500 focus:bg-rose-600/30 focus:text-white mt-4"
               title="Odjavi se / Log Out (Povratak na početni ekran)"
             >
@@ -131,6 +137,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             {onLogout && (
               <button
                 onClick={onLogout}
+                data-tv-skip="true"
                 className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 transition shrink-0"
                 title="Odjavi se"
               >

@@ -3,6 +3,7 @@ import { Film, Search, Star, Play, X, ChevronLeft, ChevronRight } from 'lucide-r
 import { Movie, Category } from '../types';
 import { PosterImage } from './PosterImage';
 import { isChannelUpKey, isChannelDownKey, isBackKey } from '../utils/tizen';
+import { applyTvFocus } from '../utils/focusNavigation';
 
 interface MovieViewProps {
   movies: Movie[];
@@ -77,6 +78,19 @@ export const MovieView: React.FC<MovieViewProps> = ({
     return () => window.removeEventListener('keydown', handleTvKey);
   }, [selectedMovie, totalPages]);
 
+  useEffect(() => {
+    if (!selectedMovie) return;
+
+    const timer = window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>('[data-tv-autofocus="true"][data-tv-zone="movie-modal"]');
+      if (target) {
+        applyTvFocus(target);
+      }
+    }, 60);
+
+    return () => window.clearTimeout(timer);
+  }, [selectedMovie]);
+
   const paginatedMovies = useMemo(() => {
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
     return filteredMovies.slice(start, start + ITEMS_PER_PAGE);
@@ -101,6 +115,8 @@ export const MovieView: React.FC<MovieViewProps> = ({
           <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-500" />
           <input
             type="text"
+            data-tv-primary="true"
+            data-tv-zone="header-controls"
             placeholder="Search movie title, actor, genre..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -116,6 +132,8 @@ export const MovieView: React.FC<MovieViewProps> = ({
             <button
               key={cat.id}
               onClick={() => setSelectedCatId(cat.id)}
+              data-tv-primary="true"
+              data-tv-zone="categories"
               className={`px-4 py-2 rounded-2xl text-xs font-medium whitespace-nowrap transition border ${
                 isSelected
                   ? 'bg-amber-500 border-amber-400 text-slate-950 font-bold shadow-lg shadow-amber-500/20'
@@ -137,6 +155,8 @@ export const MovieView: React.FC<MovieViewProps> = ({
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === 1}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
             >
@@ -144,6 +164,8 @@ export const MovieView: React.FC<MovieViewProps> = ({
             </button>
             <button
               onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === 1}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
@@ -154,6 +176,9 @@ export const MovieView: React.FC<MovieViewProps> = ({
             </span>
             <button
               onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
+              data-tv-pagination-next="true"
               disabled={currentPage === totalPages}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
@@ -161,6 +186,8 @@ export const MovieView: React.FC<MovieViewProps> = ({
             </button>
             <button
               onClick={() => setPage(totalPages)}
+              data-tv-primary="true"
+              data-tv-zone="pagination"
               disabled={currentPage === totalPages}
               className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
             >
@@ -185,6 +212,9 @@ export const MovieView: React.FC<MovieViewProps> = ({
               <div
                 key={movie.id}
                 tabIndex={0}
+                data-tv-primary="true"
+                data-tv-zone="movie-grid"
+                data-tv-page-entry={idx === 0 ? 'true' : undefined}
                 role="button"
                 onClick={() => setSelectedMovie(movie)}
                 onKeyDown={(e) => {
@@ -202,6 +232,7 @@ export const MovieView: React.FC<MovieViewProps> = ({
                       #{(currentPage - 1) * ITEMS_PER_PAGE + idx + 1}
                     </span>
                     <button
+                      data-tv-skip="true"
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleFavorite(movie.id);
@@ -239,6 +270,7 @@ export const MovieView: React.FC<MovieViewProps> = ({
                   </div>
 
                   <button
+                    data-tv-skip="true"
                     onClick={() => setSelectedMovie(movie)}
                     className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition"
                   >
@@ -260,6 +292,8 @@ export const MovieView: React.FC<MovieViewProps> = ({
 
               <button
                 onClick={() => setSelectedMovie(null)}
+                data-tv-primary="true"
+                data-tv-zone="movie-modal"
                 className="absolute top-4 right-4 p-2 rounded-full bg-black/80 border border-white/10 text-gray-300 hover:text-white transition"
               >
                 <X className="w-5 h-5" />
@@ -313,6 +347,9 @@ export const MovieView: React.FC<MovieViewProps> = ({
                     setSelectedMovie(null);
                     onPlayMovie(movie);
                   }}
+                  data-tv-primary="true"
+                  data-tv-autofocus="true"
+                  data-tv-zone="movie-modal"
                   className="flex-1 py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-xl shadow-amber-500/20 transition transform active:scale-95"
                 >
                   <Play className="w-4 h-4 fill-slate-950" /> Stream Full Movie
@@ -320,6 +357,8 @@ export const MovieView: React.FC<MovieViewProps> = ({
 
                 <button
                   onClick={() => onToggleFavorite(selectedMovie.id)}
+                  data-tv-primary="true"
+                  data-tv-zone="movie-modal"
                   className={`p-3 rounded-full border transition ${
                     favorites.includes(selectedMovie.id)
                       ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'

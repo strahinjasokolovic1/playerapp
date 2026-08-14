@@ -103,6 +103,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="relative hidden md:block">
           <button
             onClick={() => setShowPlaylistDropdown(!showPlaylistDropdown)}
+            data-tv-primary="true"
+            data-tv-zone="header-controls"
             className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-xs text-gray-300 font-medium transition"
           >
             <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e]" />
@@ -129,6 +131,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                         onSelectPlaylist(pl.id);
                         setShowPlaylistDropdown(false);
                       }}
+                      data-tv-primary="true"
+                      data-tv-zone="header-controls"
                       className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition ${
                         isActive
                           ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 font-bold'
@@ -152,6 +156,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setShowPlaylistDropdown(false);
                   onOpenAddPlaylist();
                 }}
+                data-tv-primary="true"
+                data-tv-zone="header-controls"
                 className="w-full mt-1 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition shadow-lg shadow-blue-600/20"
               >
                 <Plus className="w-3.5 h-3.5" /> Add New Playlist
@@ -165,6 +171,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="flex items-center gap-3">
         <button
           onClick={onOpenSearch}
+          data-tv-primary="true"
+          data-tv-zone="header-controls"
           className="flex items-center bg-white/5 border border-white/10 rounded-full px-4 py-2 w-64 md:w-96 text-xs text-gray-400 hover:bg-white/10 transition group"
         >
           <Search className="w-4 h-4 text-gray-400 group-hover:text-blue-400 transition mr-3 shrink-0" />
@@ -187,6 +195,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="hidden sm:flex items-center p-1 bg-white/5 border border-white/10 rounded-xl">
           <button
             onClick={() => onUpdateSettings({ layoutMode: 'grid' })}
+            data-tv-primary="true"
+            data-tv-zone="header-controls"
             className={`p-1.5 rounded-lg text-gray-400 transition ${
               settings.layoutMode === 'grid' ? 'bg-white/10 text-blue-400' : 'hover:text-white'
             }`}
@@ -196,6 +206,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
           <button
             onClick={() => onUpdateSettings({ layoutMode: 'list' })}
+            data-tv-primary="true"
+            data-tv-zone="header-controls"
             className={`p-1.5 rounded-lg text-gray-400 transition ${
               settings.layoutMode === 'list' ? 'bg-white/10 text-blue-400' : 'hover:text-white'
             }`}
@@ -208,6 +220,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Add Playlist Button */}
         <button
           onClick={onOpenAddPlaylist}
+          data-tv-primary="true"
+          data-tv-zone="header-controls"
           className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-medium transition-all shadow-lg shadow-blue-600/20 flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
@@ -217,6 +231,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Fullscreen (F11) Toggle Button */}
         <button
           onClick={toggleFullscreen}
+          data-tv-primary="true"
+          data-tv-zone="header-controls"
           className={`p-2.5 rounded-xl border transition flex items-center gap-1.5 text-xs font-medium ${
             isFullscreen
               ? 'bg-blue-600/30 border-blue-500/60 text-blue-400'
@@ -231,6 +247,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Settings Button */}
         <button
           onClick={onOpenSettings}
+          data-tv-primary="true"
+          data-tv-zone="header-controls"
           className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition"
           title="App Settings"
         >
