@@ -12,6 +12,19 @@ import {
 } from 'lucide-react';
 import { Channel, Episode, Movie, SubtitleTrack } from '../types';
 import { buildApiUrl } from '../lib/api';
+import { applyTvFocus } from '../utils/focusNavigation';
+
+export const PLAYER_REMOTE_EVENT = 'ibo-player-remote';
+
+export type PlayerRemoteAction =
+  | 'REVEAL'
+  | 'CLOSE'
+  | 'TOGGLE_PLAY'
+  | 'SEEK_FORWARD'
+  | 'SEEK_BACK'
+  | 'VOLUME_UP'
+  | 'VOLUME_DOWN'
+  | 'MUTE';
 
 interface NativeSubtitleOption {
   id: string;
@@ -185,6 +198,11 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     clearIdleTimer();
     if (showSubtitleMenu || !isPlaying) return;
     idleTimerRef.current = window.setTimeout(() => {
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      if (active && containerRef.current?.contains(active) && active.tagName !== 'VIDEO') {
+        scheduleChromeHide();
+        return;
+      }
       setChromeVisible(false);
     }, CHROME_IDLE_MS);
   }, [isPlaying, showSubtitleMenu]);
@@ -193,6 +211,73 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     setChromeVisible(true);
     scheduleChromeHide();
   }, [scheduleChromeHide]);
+
+  const changeVolumeBy = (delta: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const next = Math.max(0, Math.min(1, (video.muted ? 0 : video.volume) + delta));
+    video.volume = next;
+    video.muted = next === 0;
+    setVolume(next);
+    setIsMuted(next === 0);
+  };
+
+  useEffect(() => {
+    const closeButton = containerRef.current?.querySelector<HTMLElement>('[data-tv-player-close="true"]');
+    if (closeButton) {
+      window.setTimeout(() => applyTvFocus(closeButton), 40);
+    }
+
+    const onRemote = (event: Event) => {
+      const action = (event as CustomEvent<{ action?: PlayerRemoteAction }>).detail?.action;
+      if (!action) return;
+      revealChrome();
+      const video = videoRef.current;
+
+      if (action === 'REVEAL') {
+        const closeBtn = containerRef.current?.querySelector<HTMLElement>('[data-tv-player-close="true"]');
+        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if (closeBtn && (!active || !containerRef.current?.contains(active))) {
+          applyTvFocus(closeBtn);
+        }
+        return;
+      }
+      if (action === 'CLOSE') {
+        onClose();
+        return;
+      }
+      if (action === 'TOGGLE_PLAY') {
+        if (!video) return;
+        if (video.paused) safePlay(video);
+        else video.pause();
+        return;
+      }
+      if (action === 'SEEK_FORWARD') {
+        seekTo((video?.currentTime || 0) + 10);
+        return;
+      }
+      if (action === 'SEEK_BACK') {
+        seekTo((video?.currentTime || 0) - 10);
+        return;
+      }
+      if (action === 'VOLUME_UP') {
+        changeVolumeBy(0.1);
+        return;
+      }
+      if (action === 'VOLUME_DOWN') {
+        changeVolumeBy(-0.1);
+        return;
+      }
+      if (action === 'MUTE') {
+        if (!video) return;
+        video.muted = !video.muted;
+        setIsMuted(video.muted);
+      }
+    };
+
+    window.addEventListener(PLAYER_REMOTE_EVENT, onRemote as EventListener);
+    return () => window.removeEventListener(PLAYER_REMOTE_EVENT, onRemote as EventListener);
+  }, [onClose, revealChrome]);
 
   const seekTo = (nextTime: number) => {
     const video = videoRef.current;
@@ -587,8 +672,11 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         return;
       }
       if (showSeekBar && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
-        event.preventDefault();
-        seekTo((videoRef.current?.currentTime || 0) + (event.key === 'ArrowRight' ? 10 : -10));
+        const active = document.activeElement;
+        if (active instanceof HTMLInputElement && active.type === 'range' && active.getAttribute('aria-label') === 'Seek') {
+          event.preventDefault();
+          seekTo((videoRef.current?.currentTime || 0) + (event.key === 'ArrowRight' ? 10 : -10));
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -624,6 +712,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   return (
     <div
       ref={containerRef}
+      data-player-root="true"
       className={`fixed inset-0 z-[80] bg-black ${chromeVisible ? 'cursor-auto' : 'cursor-none'}`}
     >
       <video
@@ -636,22 +725,26 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         onClick={togglePlay}
       />
 
+      <button
+        type="button"
+        data-tv-zone="player-controls"
+        data-tv-player-close="true"
+        data-tv-always-focus="true"
+        data-tv-autofocus="true"
+        onClick={onClose}
+        className="absolute right-6 top-6 z-[90] rounded-2xl border border-white/30 bg-black/70 p-3 text-white shadow-2xl transition hover:bg-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400"
+        title="Close stream"
+      >
+        <X className="h-6 w-6" />
+      </button>
+
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-gradient-to-b from-black/80 via-black/30 to-transparent p-6 transition-opacity duration-300 ${chromeClass}`}
+        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-gradient-to-b from-black/80 via-black/30 to-transparent p-6 pr-24 transition-opacity duration-300 ${chromeClass}`}
       >
         <div className="min-w-0 pr-4">
           <div className="truncate text-3xl font-black text-white">{title}</div>
           {subtitle && <div className="mt-1 truncate text-sm text-gray-300">{subtitle}</div>}
         </div>
-        {!showChannelSwitch && (
-          <button
-            onClick={onClose}
-            className="pointer-events-auto rounded-2xl border border-white/20 bg-black/40 p-3 text-white transition hover:bg-black/60"
-            title="Close stream"
-          >
-            <X className="h-6 w-6" />
-          </button>
-        )}
       </div>
 
       {showSubtitleControls && (
@@ -662,7 +755,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         >
           <button
             onClick={() => setShowSubtitleMenu((open) => !open)}
-            className="rounded-2xl border border-white/20 bg-black/50 px-4 py-3 text-white transition hover:bg-black/70"
+            data-tv-zone="player-controls"
+            className="rounded-2xl border border-white/20 bg-black/50 px-4 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
             title="Subtitle options"
           >
             <div className="flex items-center gap-2">
@@ -752,6 +846,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
               step={0.25}
               value={Math.min(currentTime, duration)}
               onChange={(event) => seekTo(Number(event.target.value))}
+              data-tv-zone="player-controls"
               className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-white/25 accent-blue-500"
               aria-label="Seek"
             />
@@ -763,7 +858,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           {showChannelSwitch && (
             <button
               onClick={onPrevChannel}
-              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
+              data-tv-zone="player-controls"
+              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
               title={playbackKind === 'episode' ? 'Previous episode' : 'Previous channel'}
             >
               <ChevronLeft className="h-5 w-5" />
@@ -772,7 +868,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
           <button
             onClick={togglePlay}
-            className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
+            data-tv-zone="player-controls"
+            className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
             title={isPlaying ? 'Pause' : 'Play'}
           >
             {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
@@ -781,7 +878,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           {(playbackKind === 'movie' || showChannelSwitch) && (
             <button
               onClick={onClose}
-              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
+              data-tv-zone="player-controls"
+              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-rose-400"
               title="Close stream"
             >
               <X className="h-5 w-5" />
@@ -791,7 +889,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           {showChannelSwitch && (
             <button
               onClick={onNextChannel}
-              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
+              data-tv-zone="player-controls"
+              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
               title={playbackKind === 'episode' ? 'Next episode' : 'Next channel'}
             >
               <ChevronRight className="h-5 w-5" />
@@ -801,7 +900,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           <div className="absolute right-0 flex items-center gap-2">
             <button
               onClick={toggleMute}
-              className="rounded-2xl border border-white/20 bg-black/50 p-3 text-white transition hover:bg-black/70"
+              data-tv-zone="player-controls"
+              className="rounded-2xl border border-white/20 bg-black/50 p-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
               title={isMuted ? 'Unmute' : 'Mute'}
             >
               {isMuted || volume === 0 ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}

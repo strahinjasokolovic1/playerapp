@@ -12,7 +12,7 @@ import { PlaylistsView } from './components/PlaylistsView';
 import { SettingsView } from './components/SettingsView';
 import { PlaylistModal } from './components/PlaylistModal';
 import { SearchModal } from './components/SearchModal';
-import { DirectFullscreenPlayer } from './components/DirectFullscreenPlayer';
+import { DirectFullscreenPlayer, PLAYER_REMOTE_EVENT, type PlayerRemoteAction } from './components/DirectFullscreenPlayer';
 import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
@@ -817,22 +817,31 @@ export default function App() {
         }, 50);
       } else if (cmd.type === 'DPAD_KEY' && cmd.payload?.key) {
         const key = cmd.payload.key;
+        const sendPlayerRemote = (action: PlayerRemoteAction) => {
+          window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action } }));
+        };
+
         if (key === 'Back') {
-          window.history.back();
-        } else if (key === 'Enter') {
-          ensureFocusableInContext();
-          if (document.activeElement && 'click' in document.activeElement) {
-            (document.activeElement as HTMLElement).click();
-            window.setTimeout(() => {
-              ensureFocusableInContext();
-            }, 80);
+          if (activePlayingItem) {
+            setActivePlayingItem(null);
           } else {
-            moveFocusInDirection('Down');
+            window.history.back();
           }
-        } else if (key === 'Search') {
-          setShowSearchModal(true);
-        } else {
+        } else if (key === 'Enter' || key === 'OK') {
+          if (activePlayingItem) sendPlayerRemote('REVEAL');
           ensureFocusableInContext();
+          window.requestAnimationFrame(() => {
+            const focused = document.activeElement;
+            if (focused instanceof HTMLElement && 'click' in focused) {
+              focused.click();
+              window.setTimeout(() => ensureFocusableInContext(), 80);
+            } else if (!activePlayingItem) {
+              moveFocusInDirection('Down');
+            }
+          });
+        } else if (key === 'Search') {
+          if (!activePlayingItem) setShowSearchModal(true);
+        } else {
           const directionMap: Record<string, 'Up' | 'Down' | 'Left' | 'Right'> = {
             Up: 'Up',
             Down: 'Down',
@@ -841,7 +850,16 @@ export default function App() {
           };
           const direction = directionMap[key];
           if (direction) {
-            moveFocusInDirection(direction);
+            if (activePlayingItem) {
+              sendPlayerRemote('REVEAL');
+              window.setTimeout(() => {
+                ensureFocusableInContext();
+                moveFocusInDirection(direction);
+              }, 60);
+            } else {
+              ensureFocusableInContext();
+              moveFocusInDirection(direction);
+            }
           }
         }
       } else if (cmd.type === 'CHANNEL_CHANGE') {
@@ -850,13 +868,25 @@ export default function App() {
         } else if (cmd.payload?.action === 'PREV') {
           handlePrevChannel();
         }
+      } else if (cmd.type === 'VOLUME_CHANGE') {
+        const action = cmd.payload?.action;
+        const playerAction: PlayerRemoteAction | null =
+          action === 'UP' ? 'VOLUME_UP' : action === 'DOWN' ? 'VOLUME_DOWN' : action === 'MUTE' ? 'MUTE' : null;
+        if (playerAction) {
+          window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: playerAction } }));
+        }
       } else if (cmd.type === 'PLAYER_CONTROL') {
-        if (cmd.payload?.action === 'CLOSE') {
+        const action = cmd.payload?.action;
+        if (action === 'CLOSE') {
           setActivePlayingItem(null);
-        } else if (cmd.payload?.action === 'TOGGLE_PLAY') {
-          window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
-        } else if (cmd.payload?.action === 'TOGGLE_FULLSCREEN') {
-          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+        } else if (action === 'TOGGLE_PLAY') {
+          window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'TOGGLE_PLAY' } }));
+        } else if (action === 'SEEK_FORWARD') {
+          window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'SEEK_FORWARD' } }));
+        } else if (action === 'SEEK_BACK') {
+          window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'SEEK_BACK' } }));
+        } else if (action === 'TOGGLE_FULLSCREEN') {
+          window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'REVEAL' } }));
         }
       } else if (cmd.type === 'LOGOUT') {
         handleLogout();

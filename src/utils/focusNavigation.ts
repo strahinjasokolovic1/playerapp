@@ -21,14 +21,17 @@ type ZoneName =
   | 'episode-list'
   | 'movie-modal'
   | 'series-modal'
+  | 'player-controls'
   | 'unknown';
 
 const isVisible = (element: HTMLElement) => {
   const style = window.getComputedStyle(element);
   const rect = element.getBoundingClientRect();
+  const alwaysFocus = element.dataset.tvAlwaysFocus === 'true';
   return (
     style.visibility !== 'hidden' &&
     style.display !== 'none' &&
+    (alwaysFocus || style.pointerEvents !== 'none') &&
     rect.width > 0 &&
     rect.height > 0
   );
@@ -49,29 +52,29 @@ const getDirectionalMetrics = (activeRect: DOMRect, candidateRect: DOMRect, dire
   switch (direction) {
     case 'Up':
       return {
-        isAhead: candidateRect.bottom <= activeRect.top,
-        primaryGap: activeRect.top - candidateRect.bottom,
+        isAhead: candidateCenter.y < activeCenter.y - 10,
+        primaryGap: Math.max(0, activeRect.top - candidateRect.bottom),
         secondaryGap: Math.abs(candidateCenter.x - activeCenter.x),
         beamOverlap: getOverlap(activeRect.left, activeRect.right, candidateRect.left, candidateRect.right),
       };
     case 'Down':
       return {
-        isAhead: candidateRect.top >= activeRect.bottom,
-        primaryGap: candidateRect.top - activeRect.bottom,
+        isAhead: candidateCenter.y > activeCenter.y + 10,
+        primaryGap: Math.max(0, candidateRect.top - activeRect.bottom),
         secondaryGap: Math.abs(candidateCenter.x - activeCenter.x),
         beamOverlap: getOverlap(activeRect.left, activeRect.right, candidateRect.left, candidateRect.right),
       };
     case 'Left':
       return {
-        isAhead: candidateRect.right <= activeRect.left,
-        primaryGap: activeRect.left - candidateRect.right,
+        isAhead: candidateCenter.x < activeCenter.x - 10,
+        primaryGap: Math.max(0, activeRect.left - candidateRect.right),
         secondaryGap: Math.abs(candidateCenter.y - activeCenter.y),
         beamOverlap: getOverlap(activeRect.top, activeRect.bottom, candidateRect.top, candidateRect.bottom),
       };
     case 'Right':
       return {
-        isAhead: candidateRect.left >= activeRect.right,
-        primaryGap: candidateRect.left - activeRect.right,
+        isAhead: candidateCenter.x > activeCenter.x + 10,
+        primaryGap: Math.max(0, candidateRect.left - activeRect.right),
         secondaryGap: Math.abs(candidateCenter.y - activeCenter.y),
         beamOverlap: getOverlap(activeRect.top, activeRect.bottom, candidateRect.top, candidateRect.bottom),
       };
@@ -93,15 +96,19 @@ const clearTvFocusMarkers = () => {
 export const applyTvFocus = (target: HTMLElement) => {
   clearTvFocusMarkers();
   target.dataset.tvFocused = 'true';
-  target.focus();
-  target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   return true;
 };
 
-const getFocusableCandidates = () =>
-  Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (element) => isVisible(element) && !shouldSkipForTvNavigation(element)
-  );
+const getFocusableCandidates = () => {
+  const playerRoot = document.querySelector<HTMLElement>('[data-player-root="true"]');
+  return Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((element) => {
+    if (!isVisible(element) || shouldSkipForTvNavigation(element)) return false;
+    if (playerRoot && !playerRoot.contains(element)) return false;
+    return true;
+  });
+};
 
 export const ensureFocusableInContext = () => {
   const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -164,7 +171,13 @@ const moveWithinLinearZone = (
   candidates: HTMLElement[]
 ) => {
   const verticalZones: ZoneName[] = ['sidebar'];
-  const horizontalZones: ZoneName[] = ['categories', 'pagination', 'season-tabs', 'header-controls'];
+  const horizontalZones: ZoneName[] = [
+    'categories',
+    'pagination',
+    'season-tabs',
+    'header-controls',
+    'player-controls',
+  ];
 
   const isVertical = verticalZones.includes(zone);
   const isHorizontal = horizontalZones.includes(zone);
@@ -241,6 +254,42 @@ const zoneDirectionFallbacks: Partial<Record<ZoneName, Partial<Record<Direction,
     Right: ['series-modal'],
     Down: ['season-tabs', 'episode-list', 'series-modal'],
   },
+  'player-controls': {
+    Left: ['player-controls'],
+    Right: ['player-controls'],
+    Up: ['player-controls'],
+    Down: ['player-controls'],
+  },
+};
+
+const GRID_ZONES: ZoneName[] = ['live-grid', 'movie-grid', 'series-grid'];
+
+const wrapToNextGridRow = (
+  active: HTMLElement,
+  direction: Direction,
+  zone: ZoneName,
+  candidates: HTMLElement[]
+) => {
+  if (!GRID_ZONES.includes(zone) || (direction !== 'Left' && direction !== 'Right')) return false;
+
+  const activeRect = active.getBoundingClientRect();
+  const sameZone = candidates.filter((candidate) => candidate !== active && getZone(candidate) === zone);
+  const nextRow = sameZone.filter((candidate) => {
+    const rect = candidate.getBoundingClientRect();
+    if (direction === 'Right') return rect.top > activeRect.top + 24;
+    return rect.bottom < activeRect.bottom - 24;
+  });
+  if (nextRow.length === 0) return false;
+
+  nextRow.sort((a, b) => {
+    const aRect = a.getBoundingClientRect();
+    const bRect = b.getBoundingClientRect();
+    const rowDelta = direction === 'Right' ? aRect.top - bRect.top : bRect.top - aRect.top;
+    if (Math.abs(rowDelta) > 12) return rowDelta;
+    return direction === 'Right' ? aRect.left - bRect.left : bRect.left - aRect.left;
+  });
+
+  return applyTvFocus(nextRow[0]);
 };
 
 const focusFirstInZones = (zones: ZoneName[], candidates: HTMLElement[], activeRect: DOMRect | null) => {
@@ -319,6 +368,9 @@ export const moveFocusInDirection = (direction: Direction) => {
         value !== null
     )
     .sort((a, b) => {
+      const aSameZone = getZone(a.candidate) === activeZone ? 1 : 0;
+      const bSameZone = getZone(b.candidate) === activeZone ? 1 : 0;
+      if (aSameZone !== bSameZone) return bSameZone - aSameZone;
       const aInBeam = a.beamOverlap > 0 ? 1 : 0;
       const bInBeam = b.beamOverlap > 0 ? 1 : 0;
       if (aInBeam !== bInBeam) return bInBeam - aInBeam;
@@ -329,6 +381,9 @@ export const moveFocusInDirection = (direction: Direction) => {
 
   const target = scored[0]?.candidate;
   if (!target) {
+    if (active && wrapToNextGridRow(active, direction, activeZone, candidates)) {
+      return true;
+    }
     if (direction === 'Right' && active) {
       if (triggerPaginationAdvance(activeZone)) {
         return true;

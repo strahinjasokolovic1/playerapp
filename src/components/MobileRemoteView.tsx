@@ -14,7 +14,6 @@ import {
   VolumeX,
   Play,
   Pause,
-  Maximize2,
   Film,
   Clapperboard,
   Calendar,
@@ -26,6 +25,7 @@ import {
   Sparkles,
   AlertCircle,
   Power,
+  X,
 } from 'lucide-react';
 import { UserProfile, XtreamCredentials, ContentTab } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
@@ -210,7 +210,9 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     remoteSync.sendCommand('VOLUME_CHANGE', { action });
   };
 
-  const sendPlayerControl = (action: 'TOGGLE_PLAY' | 'TOGGLE_FULLSCREEN' | 'CLOSE') => {
+  const sendPlayerControl = (
+    action: 'TOGGLE_PLAY' | 'TOGGLE_FULLSCREEN' | 'CLOSE' | 'SEEK_FORWARD' | 'SEEK_BACK'
+  ) => {
     showHapticFeedback(action);
     remoteSync.sendCommand('PLAYER_CONTROL', { action });
   };
@@ -494,28 +496,46 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           </div>
         </div>
 
-        <div className="bg-[#121422] border border-white/10 rounded-2xl p-3 flex items-center justify-around shadow-lg">
-          <button
-            onClick={() => sendPlayerControl('TOGGLE_PLAY')}
-            className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-amber-400 transition flex items-center justify-center"
-            title="Play / Pause"
-          >
-            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-          </button>
-          <button
-            onClick={() => sendPlayerControl('TOGGLE_FULLSCREEN')}
-            className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-blue-400 transition flex items-center justify-center"
-            title="Fullscreen"
-          >
-            <Maximize2 className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => sendPlayerControl('CLOSE')}
-            className="p-3 rounded-xl bg-white/5 active:bg-rose-600 text-rose-400 transition flex items-center justify-center font-bold text-xs"
-            title="Close Player"
-          >
-            Close
-          </button>
+        <div className={`rounded-2xl p-3 shadow-lg ${isPlaying ? 'bg-rose-950/40 border border-rose-500/40' : 'bg-[#121422] border border-white/10'}`}>
+          {isPlaying && (
+            <div className="mb-2 text-center text-[10px] font-bold uppercase tracking-widest text-rose-300">
+              Stream active — Close stays focused on TV
+            </div>
+          )}
+          <div className="flex items-center justify-around">
+            <button
+              onClick={() => sendPlayerControl('SEEK_BACK')}
+              className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-blue-300 transition flex items-center justify-center"
+              title="Seek back 10s"
+            >
+              <RotateCcw className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => sendPlayerControl('TOGGLE_PLAY')}
+              className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-amber-400 transition flex items-center justify-center"
+              title="Play / Pause"
+            >
+              {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+            </button>
+            <button
+              onClick={() => sendPlayerControl('SEEK_FORWARD')}
+              className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-blue-300 transition flex items-center justify-center"
+              title="Seek forward 10s"
+            >
+              <RotateCcw className="w-5 h-5 scale-x-[-1]" />
+            </button>
+            <button
+              onClick={() => sendPlayerControl('CLOSE')}
+              className={`p-3 rounded-xl transition flex items-center justify-center font-bold ${
+                isPlaying
+                  ? 'bg-rose-600 text-white ring-4 ring-rose-300/50 scale-110'
+                  : 'bg-white/5 active:bg-rose-600 text-rose-400'
+              }`}
+              title="Close Player"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       </div>
 
