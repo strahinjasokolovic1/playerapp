@@ -26,8 +26,8 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
             <FolderSync className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white tracking-tight">Playlist Profiles Manager</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Manage Xtream Codes credentials & M3U playlists</p>
+            <h2 className="text-xl font-bold text-white tracking-tight">Playlists</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Xtream and M3U playlists</p>
           </div>
         </div>
 
@@ -85,21 +85,28 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                   )}
                 </div>
 
-                {/* Counts Breakdown */}
+                {(pl.liveCount > 0 || pl.movieCount > 0 || pl.seriesCount > 0) && (
                 <div className="grid grid-cols-3 gap-2 bg-black/40 border border-white/5 p-3 rounded-xl text-center text-xs mb-4">
+                  {pl.liveCount > 0 && (
                   <div>
-                    <span className="text-[10px] text-gray-400 uppercase block font-bold">Live TV</span>
+                    <span className="text-[10px] text-gray-400 uppercase block font-bold">Live</span>
                     <span className="text-blue-400 font-extrabold">{pl.liveCount}</span>
                   </div>
+                  )}
+                  {pl.movieCount > 0 && (
                   <div>
                     <span className="text-[10px] text-gray-400 uppercase block font-bold">Movies</span>
                     <span className="text-amber-400 font-extrabold">{pl.movieCount}</span>
                   </div>
+                  )}
+                  {pl.seriesCount > 0 && (
                   <div>
                     <span className="text-[10px] text-gray-400 uppercase block font-bold">Series</span>
                     <span className="text-indigo-400 font-extrabold">{pl.seriesCount}</span>
                   </div>
+                  )}
                 </div>
+                )}
 
                 {/* Details info */}
                 {pl.credentials && (

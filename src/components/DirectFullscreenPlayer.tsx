@@ -24,6 +24,7 @@ interface DirectFullscreenPlayerProps {
   subtitle?: string;
   logoOrPoster?: string;
   isLive?: boolean;
+  playbackKind?: 'live' | 'movie' | 'episode';
   onClose: () => void;
   onNextChannel?: () => void;
   onPrevChannel?: () => void;
@@ -35,10 +36,12 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   subtitle,
   logoOrPoster,
   isLive = false,
+  playbackKind = isLive ? 'live' : 'movie',
   onClose,
   onNextChannel,
   onPrevChannel,
 }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const subtitleTrackRef = useRef<HTMLTrackElement | null>(null);
@@ -49,6 +52,9 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   const [nativeSubtitleTracks, setNativeSubtitleTracks] = useState<NativeSubtitleOption[]>([]);
   const [extractedSubtitleTracks, setExtractedSubtitleTracks] = useState<ExternalSubtitleOption[]>([]);
   const [isInspectingSubtitles, setIsInspectingSubtitles] = useState(false);
+
+  const listTextTracks = (video: HTMLVideoElement): TextTrack[] =>
+    Array.from({ length: video.textTracks.length }, (_, index) => video.textTracks[index]);
 
   const rankSubtitle = (language?: string, label?: string) => {
     const normalized = `${language || ''} ${label || ''}`.toLowerCase();
@@ -92,7 +98,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   }, [nativeSubtitleTracks, subtitleTracks, extractedSubtitleTracks]);
 
   const selectedSubtitle = subtitleOptions.find((track) => track.id === selectedSubtitleId) || null;
-  const showSubtitleControls = !isLive;
+  const showSubtitleControls = !isLive && playbackKind !== 'live';
+  const showChannelSwitch = playbackKind !== 'movie' && !!(onPrevChannel || onNextChannel);
 
   const getSubtitleProxyUrl = (track: SubtitleTrack) =>
     buildApiUrl(`/api/proxy/subtitle?url=${encodeURIComponent(track.url)}`);
@@ -162,7 +169,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     }
 
     const refreshNativeTextTracks = () => {
-      const tracks = Array.from<TextTrack>(video.textTracks)
+      const tracks = listTextTracks(video)
         .map((track, index) => {
           const label = track.label || track.language || `Embedded ${index + 1}`;
           return {
@@ -279,7 +286,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           refreshNativeTextTracks();
           console.debug(
             'Browser textTracks after HLS manifest parse',
-            Array.from<TextTrack>(video.textTracks).map((track, index) => ({
+            listTextTracks(video).map((track, index) => ({
               index,
               kind: track.kind,
               label: track.label,
@@ -417,7 +424,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       subtitleTrackRef.current = null;
     }
 
-    Array.from<TextTrack>(video.textTracks).forEach((track) => {
+    listTextTracks(video).forEach((track) => {
       track.mode = 'disabled';
     });
 
@@ -439,7 +446,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     trackEl.default = true;
 
     trackEl.addEventListener('load', () => {
-      Array.from<TextTrack>(video.textTracks).forEach((track) => {
+      listTextTracks(video).forEach((track) => {
         track.mode = track.label === selectedSubtitle.label ? 'showing' : 'disabled';
       });
     });
@@ -456,13 +463,14 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   }, [selectedSubtitle]);
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black">
+    <div ref={containerRef} className="fixed inset-0 z-[80] bg-black">
       <video
         ref={videoRef}
         className="absolute inset-0 h-full w-full bg-black object-contain"
         controls
         autoPlay
         playsInline
+        controlsList="nofullscreen"
         crossOrigin="anonymous"
         poster={logoOrPoster}
       />
@@ -472,13 +480,15 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           <div className="truncate text-3xl font-black text-white">{title}</div>
           {subtitle && <div className="mt-1 truncate text-sm text-gray-300">{subtitle}</div>}
         </div>
-        <button
-          onClick={onClose}
-          className="pointer-events-auto rounded-2xl border border-white/20 bg-black/40 p-3 text-white transition hover:bg-black/60"
-          title="Close player"
-        >
-          <X className="h-6 w-6" />
-        </button>
+        {!showChannelSwitch && (
+          <button
+            onClick={onClose}
+            className="pointer-events-auto rounded-2xl border border-white/20 bg-black/40 p-3 text-white transition hover:bg-black/60"
+            title="Close stream"
+          >
+            <X className="h-6 w-6" />
+          </button>
+        )}
       </div>
 
       {showSubtitleControls && (
@@ -551,24 +561,43 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           <div className="max-w-lg rounded-3xl border border-rose-500/30 bg-black/80 px-6 py-5 text-center text-white">
             <div className="text-lg font-bold">Playback failed</div>
             <div className="mt-2 text-sm text-gray-300">{errorMessage}</div>
-            <div className="mt-2 text-xs text-gray-400">Exit fullscreen playback and use normal direct stream open as fallback.</div>
+            <div className="mt-2 text-xs text-gray-400">Close the player to return to the app.</div>
           </div>
         </div>
       )}
 
-      {(onPrevChannel || onNextChannel) && (
+      {playbackKind === 'movie' && (
+        <div className="absolute inset-x-0 bottom-6 flex items-center justify-center">
+          <button
+            onClick={onClose}
+            className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
+            title="Close stream"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+      )}
+
+      {showChannelSwitch && (
         <div className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-4">
           <button
             onClick={onPrevChannel}
             className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
-            title={isLive ? 'Previous channel' : 'Previous episode'}
+            title={playbackKind === 'episode' ? 'Previous episode' : 'Previous channel'}
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
           <button
+            onClick={onClose}
+            className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
+            title="Close stream"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <button
             onClick={onNextChannel}
             className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
-            title={isLive ? 'Next channel' : 'Next episode'}
+            title={playbackKind === 'episode' ? 'Next episode' : 'Next channel'}
           >
             <ChevronRight className="h-5 w-5" />
           </button>

@@ -247,6 +247,9 @@ export const MovieView: React.FC<MovieViewProps> = ({
                     </button>
                   </div>
                   <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black via-black/80 to-transparent">
+                    <h3 className="text-white font-bold text-xs leading-tight line-clamp-2 mb-2" title={movie.name}>
+                      {movie.name || 'Untitled'}
+                    </h3>
                     <div className="flex items-center justify-between gap-2 text-[10px]">
                       <span className="px-2 py-1 rounded-full bg-white/10 text-white/90 truncate">
                         {movie.genre || 'Movie'}

@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, Tv, Server, Link as LinkIcon, Upload, Sparkles, Check, AlertCircle, RefreshCw, ChevronLeft } from 'lucide-react';
+import { X, Tv, Server, Link as LinkIcon, Upload, Check, AlertCircle, RefreshCw } from 'lucide-react';
 import { Playlist, XtreamCredentials } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
 import { parseM3uContent } from '../utils/m3uParser';
-import { DEMO_PLAYLIST } from '../data/demoPlaylist';
+import { loadAndParseM3u } from '../utils/m3uLoader';
 import { isBackKey } from '../utils/tizen';
-import { buildApiUrl } from '../lib/api';
 
 interface PlaylistModalProps {
   onClose: () => void;
@@ -19,7 +18,7 @@ interface PlaylistModalProps {
 }
 
 export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlaylist }) => {
-  const [activeTab, setActiveTab] = useState<'xtream' | 'm3u' | 'file' | 'demo'>('xtream');
+  const [activeTab, setActiveTab] = useState<'xtream' | 'm3u' | 'file'>('xtream');
 
   useEffect(() => {
     const handleTvBack = (e: KeyboardEvent) => {
@@ -124,19 +123,8 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
     setErrorMessage('');
 
     try {
-      const proxyUrl = buildApiUrl(`/api/proxy/m3u?url=${encodeURIComponent(m3uUrl)}`);
-      const res = await fetch(proxyUrl);
-      if (!res.ok) {
-        throw new Error(`Server returned HTTP ${res.status}`);
-      }
-      const text = await res.text();
-
-      if (!text.includes('#EXTM3U') && !text.includes('#EXTINF')) {
-        throw new Error('Downloaded file does not appear to be a valid M3U playlist format.');
-      }
-
       const playlistId = `playlist-m3u-${Date.now()}`;
-      const parsed = parseM3uContent(text, playlistId);
+      const parsed = await loadAndParseM3u([m3uUrl], playlistId);
 
       const newPlaylist: Playlist = {
         id: playlistId,
@@ -196,16 +184,6 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
     onClose();
   };
 
-  // One click demo playlist
-  const handleLoadDemo = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      onAddPlaylist(DEMO_PLAYLIST, [], [], [], { live: [], movie: [], series: [] });
-      setIsLoading(false);
-      onClose();
-    }, 400);
-  };
-
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none">
       <div className="bg-[#0a0b14] border border-white/10 rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl relative flex flex-col">
@@ -230,7 +208,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
         </div>
 
         {/* Tab Switcher */}
-        <div className="grid grid-cols-4 p-2 bg-black/40 border-b border-white/10 text-xs font-medium text-center">
+        <div className="grid grid-cols-3 p-2 bg-black/40 border-b border-white/10 text-xs font-medium text-center">
           <button
             onClick={() => {
               setActiveTab('xtream');
@@ -263,17 +241,6 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
             }`}
           >
             <Upload className="w-3.5 h-3.5" /> File
-          </button>
-          <button
-            onClick={() => {
-              setActiveTab('demo');
-              setErrorMessage('');
-            }}
-            className={`py-2.5 rounded-2xl transition flex items-center justify-center gap-1.5 ${
-              activeTab === 'demo' ? 'bg-emerald-600 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" /> Free Demo
           </button>
         </div>
 
@@ -445,27 +412,6 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
                 className="w-full py-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition disabled:opacity-50"
               >
                 Import Uploaded Playlist
-              </button>
-            </div>
-          )}
-
-          {activeTab === 'demo' && (
-            <div className="space-y-4 text-xs text-center py-2">
-              <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-gray-200 text-left space-y-2">
-                <div className="flex items-center gap-2 font-bold text-emerald-400">
-                  <Sparkles className="w-4 h-4" /> IBO Demo Premium Playlist
-                </div>
-                <p className="text-[11px] text-gray-300">
-                  Includes 16 live 4K/HD public channels (NASA TV, Bloomberg, Red Bull TV, DW News, France24, Classic Movies, Nature 4K), 10 movies, and 4 multi-season TV shows!
-                </p>
-              </div>
-
-              <button
-                onClick={handleLoadDemo}
-                disabled={isLoading}
-                className="w-full py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition"
-              >
-                Load Instant Demo Playlist
               </button>
             </div>
           )}

@@ -154,71 +154,51 @@ async function startServer() {
     res.json({ status: "ok", app: "IBO Player Pro IPTV" });
   });
 
-  // Proxy M3U URL requests to avoid browser CORS issues
-  app.get("/api/proxy/m3u", async (req, res) => {
+  const fetchRemotePlaylist = async (targetUrl: string) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 90000);
+    try {
+      const remoteRes = await fetch(targetUrl, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+          Accept: "*/*",
+        },
+        redirect: "follow",
+        signal: controller.signal,
+      });
+      const body = await remoteRes.text();
+      return {
+        status: remoteRes.status,
+        contentType: remoteRes.headers.get("content-type") || "text/plain; charset=utf-8",
+        body,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const handleM3uProxy = async (req: express.Request, res: express.Response) => {
     const url = req.query.url as string;
     if (!url) {
       return res.status(400).json({ error: "Missing 'url' query parameter" });
     }
 
     try {
-      const { proxyRes } = await new Promise<{ proxyRes: http.IncomingMessage }>((resolve, reject) => {
-        const makeReq = (currentUrl: string, redirectsLeft = 5) => {
-          if (redirectsLeft <= 0) {
-            reject(new Error("Too many redirects while fetching M3U playlist"));
-            return;
-          }
-
-          const client = currentUrl.startsWith("https") ? https : http;
-          const proxyReq = client.get(
-            currentUrl,
-            {
-              headers: {
-                "User-Agent": IPTV_USER_AGENT,
-                Accept: "*/*",
-              },
-              timeout: 15000,
-            },
-            (proxyRes) => {
-              proxyReq.setTimeout(0);
-
-              if (
-                proxyRes.statusCode &&
-                proxyRes.statusCode >= 300 &&
-                proxyRes.statusCode < 400 &&
-                proxyRes.headers.location
-              ) {
-                try {
-                  const nextUrl = new URL(proxyRes.headers.location, currentUrl).href;
-                  proxyRes.resume();
-                  makeReq(nextUrl, redirectsLeft - 1);
-                } catch (error) {
-                  reject(error);
-                }
-                return;
-              }
-
-              resolve({ proxyRes });
-            }
-          );
-
-          proxyReq.on("error", reject);
-          proxyReq.on("timeout", () => {
-            proxyReq.destroy();
-            reject(new Error("M3U request timed out"));
-          });
-        };
-
-        makeReq(url);
-      });
-
-      res.setHeader("Content-Type", proxyRes.headers["content-type"] || "text/plain");
+      const remote = await fetchRemotePlaylist(url);
+      if (remote.status >= 400) {
+        return res.status(remote.status).json({ error: `Upstream M3U returned HTTP ${remote.status}` });
+      }
+      res.setHeader("Content-Type", remote.contentType);
       res.setHeader("Access-Control-Allow-Origin", "*");
-      proxyRes.pipe(res);
+      res.status(200).send(remote.body);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      console.error("M3U Proxy Error:", err);
+      res.status(500).json({ error: "Failed to fetch M3U playlist: " + err.message });
     }
-  });
+  };
+
+  app.get("/api/proxy/m3u", handleM3uProxy);
 
   // Proxy Xtream Codes API requests
   app.get("/api/xtream", async (req, res) => {

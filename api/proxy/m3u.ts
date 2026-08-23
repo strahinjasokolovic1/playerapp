@@ -1,4 +1,4 @@
-import { fetchWithRedirects, IPTV_USER_AGENT, normalizeQueryValue } from '../_lib/iptv.js';
+import { fetchRemoteText, normalizeQueryValue } from '../_lib/iptv.js';
 
 export default async function handler(req: any, res: any) {
   const url = normalizeQueryValue(req.query?.url);
@@ -8,15 +8,16 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { proxyRes } = await fetchWithRedirects(url, {
-      'User-Agent': IPTV_USER_AGENT,
-      Accept: '*/*',
-    });
+    const remote = await fetchRemoteText(url);
+    if (remote.status >= 400) {
+      res.status(remote.status).json({ error: `Upstream M3U returned HTTP ${remote.status}` });
+      return;
+    }
 
-    res.setHeader('Content-Type', proxyRes.headers['content-type'] || 'text/plain');
+    res.setHeader('Content-Type', remote.contentType || 'text/plain; charset=utf-8');
     res.setHeader('Access-Control-Allow-Origin', '*');
-    proxyRes.pipe(res);
+    res.status(200).send(remote.body);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: `Failed to fetch M3U playlist: ${err.message}` });
   }
 }

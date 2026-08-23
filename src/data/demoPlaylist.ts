@@ -69,19 +69,27 @@ const createPublicM3uCollectionPlaylist = (id: string, name: string, m3uUrls: st
   activeConnections: 0,
 });
 
-export const M3U8_XTREAM_PUBLIC_TV_PLAYLIST = createPublicM3uPlaylist(
+export const M3U8_XTREAM_PUBLIC_TV_PLAYLIST = createPublicM3uCollectionPlaylist(
   M3U8_XTREAM_PUBLIC_TV_PLAYLIST_ID,
   'Public TV Channels',
-  'https://iptv-org.github.io/iptv/index.m3u'
+  [
+    'https://iptv-org.github.io/iptv/index.m3u',
+    'https://iptv-org.github.io/iptv/countries/us.m3u',
+    'https://iptv-org.github.io/iptv/countries/uk.m3u',
+  ]
 );
 
-export const M3U8_XTREAM_TRENDING_SERIES_PLAYLIST = createPublicM3uPlaylist(
+export const M3U8_XTREAM_TRENDING_SERIES_PLAYLIST = createPublicM3uCollectionPlaylist(
   M3U8_XTREAM_TRENDING_SERIES_PLAYLIST_ID,
   'Trending TV Shows',
-  'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/trending-series.m3u'
+  [
+    'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/trending-series.m3u',
+    'https://iptv-org.github.io/iptv/categories/series.m3u',
+  ]
 );
 
 export const M3U8_XTREAM_MOVIE_SOURCE_URLS = [
+  'https://iptv-org.github.io/iptv/categories/movies.m3u',
   'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/top-movies.m3u',
   'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/action-movies.m3u',
   'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/adventure-movies.m3u',

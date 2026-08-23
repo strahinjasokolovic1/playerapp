@@ -104,20 +104,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               </button>
             );
           })}
-
-          {/* Log Out Option in Main Menu */}
-          {onLogout && (
-            <button
-              onClick={onLogout}
-              data-tv-primary="true"
-              data-tv-zone="sidebar"
-              className="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-xs font-bold transition group relative border-l-2 border-transparent text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 focus:outline-none focus:ring-4 focus:ring-rose-500 focus:bg-rose-600/30 focus:text-white mt-4"
-              title="Odjavi se / Log Out (Povratak na početni ekran)"
-            >
-              <LogOut className="w-5 h-5 shrink-0 text-rose-400 group-hover:text-rose-300" />
-              <span className="hidden md:inline truncate">Odjavi se / Log Out</span>
-            </button>
-          )}
         </nav>
       </div>
 

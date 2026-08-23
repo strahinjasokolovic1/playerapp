@@ -1,5 +1,6 @@
 import { XtreamCredentials, Channel, Movie, Series, Category, Season, Episode, SubtitleTrack } from '../types';
 import { buildApiUrl } from '../lib/api';
+import { pickMediaTitle } from './mediaTitle';
 
 export class XtreamClient {
   private credentials: XtreamCredentials;
@@ -28,6 +29,30 @@ export class XtreamClient {
 
   private getCleanServerUrl(): string {
     return this.credentials.serverUrl.replace(/\/+$/, '');
+  }
+
+  private asXtreamArray(data: any): any[] {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.js)) return data.js;
+    if (Array.isArray(data?.streams)) return data.streams;
+    if (data && typeof data === 'object') {
+      const values = Object.values(data);
+      if (
+        values.length > 0 &&
+        values.every(
+          (value) =>
+            value &&
+            typeof value === 'object' &&
+            ('stream_id' in (value as object) ||
+              'name' in (value as object) ||
+              'title' in (value as object) ||
+              'series_id' in (value as object))
+        )
+      ) {
+        return values;
+      }
+    }
+    return [];
   }
 
   private getAbsoluteUrl(rawUrl: string): string {
@@ -243,30 +268,25 @@ export class XtreamClient {
     try {
       const extra = categoryId && categoryId !== 'all' ? { category_id: categoryId } : {};
       const res = await fetch(this.getBaseApiUrl('get_live_streams', extra));
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        const cleanServer = this.getCleanServerUrl();
-        return data.map((stream: any, index: number) => {
-          const streamId = stream.stream_id;
-          // Prefer the standard Xtream HLS manifest path for live TV.
-          // Some providers expose direct_source values that behave differently across
-          // residential vs datacenter IPs; the manifest path is the most consistent.
-          const streamUrl = `${cleanServer}/live/${encodeURIComponent(
-            this.credentials.username
-          )}/${encodeURIComponent(this.credentials.password)}/${streamId}.m3u8`;
+      const data = this.asXtreamArray(await res.json());
+      const cleanServer = this.getCleanServerUrl();
+      return data.map((stream: any, index: number) => {
+        const streamId = stream.stream_id;
+        const streamUrl = `${cleanServer}/live/${encodeURIComponent(
+          this.credentials.username
+        )}/${encodeURIComponent(this.credentials.password)}/${streamId}.m3u8`;
 
-          return {
-            id: `xtream-live-${streamId}`,
-            num: stream.num || index + 1,
-            name: stream.name,
-            categoryId: String(stream.category_id),
-            categoryName: 'Live TV',
-            logo: stream.stream_icon || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&q=80',
-            streamUrl,
-            epgChannelId: stream.epg_channel_id,
-          };
-        });
-      }
+        return {
+          id: `xtream-live-${streamId}`,
+          num: stream.num || index + 1,
+          name: pickMediaTitle(stream.name, stream.title, stream.stream_display_name, `Channel ${streamId || index + 1}`),
+          categoryId: String(stream.category_id || ''),
+          categoryName: 'Live TV',
+          logo: stream.stream_icon || '',
+          streamUrl,
+          epgChannelId: stream.epg_channel_id,
+        };
+      });
     } catch (e) {
       console.error('Failed to fetch live streams:', e);
     }
@@ -298,31 +318,39 @@ export class XtreamClient {
     try {
       const extra = categoryId && categoryId !== 'all-movies' ? { category_id: categoryId } : {};
       const res = await fetch(this.getBaseApiUrl('get_vod_streams', extra));
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        return data.map((vod: any) => {
-          const streamId = vod.stream_id;
-          const ext = vod.container_extension || 'mp4';
-          const streamUrl = this.getDirectOrFallbackStreamUrl(vod.direct_source, 'movie', streamId, ext);
+      const data = this.asXtreamArray(await res.json());
+      return data.map((vod: any) => {
+        const streamId = vod.stream_id;
+        const ext = vod.container_extension || 'mp4';
+        const streamUrl = this.getDirectOrFallbackStreamUrl(vod.direct_source, 'movie', streamId, ext);
+        const name = pickMediaTitle(
+          vod.name,
+          vod.title,
+          vod.stream_display_name,
+          vod.title_orig,
+          `Movie ${streamId}`
+        );
 
-          return {
-            id: `xtream-vod-${streamId}`,
-            name: vod.name,
-            categoryId: String(vod.category_id),
-            categoryName: 'Movie',
-            poster: vod.stream_icon || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600&q=80',
-            backdrop: vod.backdrop_path?.[0] || vod.stream_icon || undefined,
-            streamUrl,
-            rating: vod.rating_5based || vod.rating_5rate || vod.rating || '8.0',
-            year: vod.releasedate?.split?.('-')?.[0] || (vod.added ? new Date(vod.added * 1000).getFullYear().toString() : '2024'),
-            addedAt: vod.added ? new Date(vod.added * 1000).toISOString() : undefined,
-            plot: vod.plot || vod.description || '',
-            director: vod.director || '',
-            cast: vod.cast || '',
-            genre: vod.genre || '',
-          };
-        });
-      }
+        return {
+          id: `xtream-vod-${streamId}`,
+          name,
+          categoryId: String(vod.category_id || ''),
+          categoryName: 'Movie',
+          poster: vod.stream_icon || vod.cover || '',
+          backdrop: vod.backdrop_path?.[0] || vod.stream_icon || undefined,
+          streamUrl,
+          rating: vod.rating_5based || vod.rating_5rate || vod.rating || '',
+          year:
+            vod.releasedate?.split?.('-')?.[0] ||
+            vod.releaseDate?.split?.('-')?.[0] ||
+            (vod.added ? new Date(Number(vod.added) * 1000).getFullYear().toString() : ''),
+          addedAt: vod.added ? new Date(Number(vod.added) * 1000).toISOString() : undefined,
+          plot: pickMediaTitle(vod.plot, vod.description),
+          director: vod.director || '',
+          cast: vod.cast || '',
+          genre: vod.genre || '',
+        };
+      });
     } catch (e) {
       console.error('Failed to fetch VOD streams:', e);
     }
@@ -389,24 +417,22 @@ export class XtreamClient {
     try {
       const extra = categoryId && categoryId !== 'all-series' ? { category_id: categoryId } : {};
       const res = await fetch(this.getBaseApiUrl('get_series', extra));
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        return data.map((ser: any) => ({
-          id: `xtream-series-${ser.series_id}`,
-          name: ser.name,
-          categoryId: String(ser.category_id),
-          categoryName: 'Series',
-          cover: ser.cover || 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&q=80',
-          backdrop: ser.backdrop_path?.[0] || undefined,
-          rating: ser.rating_5rate || ser.rating || '8.5',
-          year: ser.releaseDate ? ser.releaseDate.split('-')[0] : '2024',
-          plot: ser.plot || '',
-          director: ser.director || '',
-          cast: ser.cast || '',
-          genre: ser.genre || '',
-          seasons: [],
-        }));
-      }
+      const data = this.asXtreamArray(await res.json());
+      return data.map((ser: any) => ({
+        id: `xtream-series-${ser.series_id}`,
+        name: pickMediaTitle(ser.name, ser.title, `Series ${ser.series_id}`),
+        categoryId: String(ser.category_id || ''),
+        categoryName: 'Series',
+        cover: ser.cover || ser.stream_icon || '',
+        backdrop: ser.backdrop_path?.[0] || undefined,
+        rating: ser.rating_5rate || ser.rating || '',
+        year: ser.releaseDate?.split?.('-')?.[0] || ser.release_date?.split?.('-')?.[0] || '',
+        plot: pickMediaTitle(ser.plot, ser.description),
+        director: ser.director || '',
+        cast: ser.cast || '',
+        genre: ser.genre || '',
+        seasons: [],
+      }));
     } catch (e) {
       console.error('Failed to fetch series list:', e);
     }
@@ -439,7 +465,7 @@ export class XtreamClient {
                 seriesId,
                 seasonNum: sNum,
                 episodeNum: parseInt(ep.episode_num, 10) || 1,
-                title: ep.title || `Episode ${ep.episode_num}`,
+                title: pickMediaTitle(ep.title, ep.name, ep.info?.name, `Episode ${ep.episode_num}`),
                 overview: ep.info?.plot || ep.overview || '',
                 thumbnail: ep.info?.movie_image || ep.info?.cover_big,
                 streamUrl,

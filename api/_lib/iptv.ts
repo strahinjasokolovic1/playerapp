@@ -2,6 +2,8 @@ import http from 'http';
 import https from 'https';
 
 export const IPTV_USER_AGENT = 'IPTVSmarters/1.0.0 (VLC/3.0.0)';
+export const BROWSER_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
 
 export const pickClient = (url: string) => (url.startsWith('https') ? https : http);
 
@@ -84,3 +86,29 @@ export const getRequestBaseUrl = (req: any) => {
   const protocol = protoHeader || 'https';
   return `${protocol}://${hostHeader}`;
 };
+
+export async function fetchRemoteText(
+  url: string,
+  timeoutMs = 90000
+): Promise<{ status: number; contentType: string; body: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': BROWSER_USER_AGENT,
+        Accept: '*/*',
+      },
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+    const body = await res.text();
+    return {
+      status: res.status,
+      contentType: res.headers.get('content-type') || 'text/plain; charset=utf-8',
+      body,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

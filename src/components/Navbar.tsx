@@ -142,7 +142,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="truncate">
                         <div className="font-medium truncate">{pl.name}</div>
                         <div className="text-[10px] text-gray-500 font-normal">
-                          {pl.liveCount} Live • {pl.movieCount} Movies
+                          {[
+                            pl.liveCount > 0 ? `${pl.liveCount} Live` : null,
+                            pl.movieCount > 0 ? `${pl.movieCount} Movies` : null,
+                            pl.seriesCount > 0 ? `${pl.seriesCount} Series` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' • ') || pl.type.toUpperCase()}
                         </div>
                       </div>
                       {isActive && <Check className="w-4 h-4 text-blue-400 shrink-0" />}

@@ -16,7 +16,7 @@ import { DirectFullscreenPlayer } from './components/DirectFullscreenPlayer';
 import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
-import { parseM3uContent } from './utils/m3uParser';
+import { loadAndParseM3u } from './utils/m3uLoader';
 
 import {
   Playlist,
@@ -32,7 +32,6 @@ import {
 } from './types';
 
 import {
-  DEMO_PLAYLIST,
   DEMO_PLAYLIST_ID,
   DINO_XTREAM_PLAYLIST,
   DINO_XTREAM_PLAYLIST_ID,
@@ -94,7 +93,7 @@ export default function App() {
       } catch (e) {}
     }
     return {
-      activePlaylistId: DEMO_PLAYLIST_ID,
+      activePlaylistId: DINO_XTREAM_PLAYLIST_ID,
       defaultAspectRatio: 'auto',
       useServerProxy: false,
       autoPlayNextEpisode: true,
@@ -144,7 +143,7 @@ export default function App() {
             (p) => p.id === DINO_XTREAM_PLAYLIST_ID || p.credentials?.serverUrl?.includes('line.dino.ws')
           );
           const normalized = parsed
-            .filter((p) => !legacyBuiltinUrls.has(p.m3uUrl || ''))
+            .filter((p) => p.id !== DEMO_PLAYLIST_ID && p.type !== 'demo' && !legacyBuiltinUrls.has(p.m3uUrl || ''))
             .map((p) => {
               const matchingBuiltin = builtinM3uById.get(p.id);
 
@@ -181,11 +180,12 @@ export default function App() {
         }
       } catch (e) {}
     }
-    return [DINO_XTREAM_PLAYLIST, ...M3U8_XTREAM_PLAYLISTS, DEMO_PLAYLIST];
+    return [DINO_XTREAM_PLAYLIST, ...M3U8_XTREAM_PLAYLISTS];
   });
 
   const [activePlaylistId, setActivePlaylistId] = useState<string>(() => {
-    return localStorage.getItem(STORAGE_ACTIVE_PL) || DINO_XTREAM_PLAYLIST_ID;
+    const saved = localStorage.getItem(STORAGE_ACTIVE_PL);
+    return saved && saved !== DEMO_PLAYLIST_ID ? saved : DINO_XTREAM_PLAYLIST_ID;
   });
 
   // Active View Tab
@@ -235,6 +235,7 @@ export default function App() {
     subtitle?: string;
     logoOrPoster?: string;
     isLive: boolean;
+    playbackKind: 'live' | 'movie' | 'episode';
   } | null>(null);
   const [activeEpisodeSeries, setActiveEpisodeSeries] = useState<Series | null>(null);
   const playlistLoadRequestIdRef = useRef(0);
@@ -329,25 +330,7 @@ export default function App() {
     if (playlist.type === 'm3u' && (playlist.m3uUrl || playlist.m3uUrls?.length)) {
       try {
         const sourceUrls = playlist.m3uUrls?.length ? playlist.m3uUrls : [playlist.m3uUrl!];
-        const sourceTexts = await Promise.all(
-          sourceUrls.map(async (sourceUrl) => {
-            const proxyUrl = buildApiUrl(`/api/proxy/m3u?url=${encodeURIComponent(sourceUrl)}`);
-            const response = await fetch(proxyUrl, {
-              headers: {
-                Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*',
-              },
-            });
-
-            if (!response.ok) {
-              throw new Error(`M3U playlist returned HTTP ${response.status}`);
-            }
-
-            return response.text();
-          })
-        );
-
-        const combinedM3uText = (await Promise.all(sourceTexts)).join('\n');
-        const parsed = parseM3uContent(combinedM3uText, playlist.id);
+        const parsed = await loadAndParseM3u(sourceUrls, playlist.id);
 
         if (isStaleRequest()) return;
         setChannels(parsed.channels);
@@ -576,7 +559,11 @@ export default function App() {
     const updated = playlists.filter((p) => p.id !== id);
     setPlaylists(updated);
     if (activePlaylistId === id) {
-      const fallback = updated[0] || DEMO_PLAYLIST;
+      const fallback = updated[0];
+      if (!fallback) {
+        setActivePlaylistId('');
+        return;
+      }
       setActivePlaylistId(fallback.id);
     }
   };
@@ -612,12 +599,6 @@ export default function App() {
   };
 
   // Play Actions
-  const openStreamInCurrentTab = (streamUrl: string) => {
-    window.location.assign(streamUrl);
-  };
-
-  const shouldKeepPlaybackInsideApp = () => !!document.fullscreenElement;
-
   const getActiveXtreamClient = () => {
     const activePl = playlists.find((p) => p.id === activePlaylistId);
     if (activePl?.type === 'xtream' && activePl.credentials) {
@@ -629,63 +610,55 @@ export default function App() {
   const handlePlayChannel = (ch: Channel) => {
     setActiveEpisodeSeries(null);
     addToHistory('live', ch.name, ch.categoryName, ch.logo, ch.streamUrl, ch);
-    if (shouldKeepPlaybackInsideApp()) {
-      setActivePlayingItem({
-        item: ch,
-        title: ch.name,
-        subtitle: ch.categoryName,
-        logoOrPoster: ch.logo,
-        isLive: true,
-      });
-      return;
-    }
-    openStreamInCurrentTab(ch.streamUrl);
+    setActivePlayingItem({
+      item: ch,
+      title: ch.name,
+      subtitle: ch.categoryName,
+      logoOrPoster: ch.logo,
+      isLive: true,
+      playbackKind: 'live',
+    });
   };
 
   const handlePlayMovie = async (movie: Movie) => {
     setActiveEpisodeSeries(null);
     addToHistory('movie', movie.name, movie.genre, movie.poster, movie.streamUrl, movie);
-    if (shouldKeepPlaybackInsideApp()) {
-      let movieForPlayback = movie;
+    let movieForPlayback = movie;
 
-      if (typeof movie.subtitles === 'undefined') {
-        const client = getActiveXtreamClient();
-        if (client) {
-          const vodInfo = await client.getVodInfo(movie.id);
-          movieForPlayback = {
-            ...movie,
-            subtitles: vodInfo.subtitles,
-          };
-          setMovies((prev) => prev.map((entry) => (entry.id === movie.id ? movieForPlayback : entry)));
-        }
+    if (typeof movie.subtitles === 'undefined') {
+      const client = getActiveXtreamClient();
+      if (client) {
+        const vodInfo = await client.getVodInfo(movie.id);
+        movieForPlayback = {
+          ...movie,
+          name: movie.name || (vodInfo as { name?: string }).name || movie.name,
+          subtitles: vodInfo.subtitles,
+        };
+        setMovies((prev) => prev.map((entry) => (entry.id === movie.id ? movieForPlayback : entry)));
       }
-
-      setActivePlayingItem({
-        item: movieForPlayback,
-        title: movieForPlayback.name,
-        subtitle: `${movie.year || ''} • ${movie.genre || 'Cinema VOD'}`,
-        logoOrPoster: movieForPlayback.poster,
-        isLive: false,
-      });
-      return;
     }
-    openStreamInCurrentTab(movie.streamUrl);
+
+    setActivePlayingItem({
+      item: movieForPlayback,
+      title: movieForPlayback.name,
+      subtitle: `${movie.year || ''} • ${movie.genre || 'Cinema VOD'}`.replace(/^ • /, ''),
+      logoOrPoster: movieForPlayback.poster,
+      isLive: false,
+      playbackKind: 'movie',
+    });
   };
 
   const handlePlayEpisode = (series: Series, ep: Episode) => {
     setActiveEpisodeSeries(series);
     addToHistory('series', `${series.name} - ${ep.title}`, `S${ep.seasonNum}:E${ep.episodeNum}`, ep.thumbnail || series.cover, ep.streamUrl, ep);
-    if (shouldKeepPlaybackInsideApp()) {
-      setActivePlayingItem({
-        item: ep,
-        title: `${series.name}: ${ep.title}`,
-        subtitle: `Season ${ep.seasonNum} Episode ${ep.episodeNum}`,
-        logoOrPoster: ep.thumbnail || series.cover,
-        isLive: false,
-      });
-      return;
-    }
-    openStreamInCurrentTab(ep.streamUrl);
+    setActivePlayingItem({
+      item: ep,
+      title: `${series.name}: ${ep.title}`,
+      subtitle: `Season ${ep.seasonNum} Episode ${ep.episodeNum}`,
+      logoOrPoster: ep.thumbnail || series.cover,
+      isLive: false,
+      playbackKind: 'episode',
+    });
   };
 
   // Channel Next/Prev in Player
@@ -1085,8 +1058,21 @@ export default function App() {
             setActivePlayingItem(null);
             setActiveEpisodeSeries(null);
           }}
-          onNextChannel={activePlayingItem.isLive ? handleNextChannel : handleNextEpisode}
-          onPrevChannel={activePlayingItem.isLive ? handlePrevChannel : handlePrevEpisode}
+          onNextChannel={
+            activePlayingItem.playbackKind === 'live'
+              ? handleNextChannel
+              : activePlayingItem.playbackKind === 'episode'
+                ? handleNextEpisode
+                : undefined
+          }
+          onPrevChannel={
+            activePlayingItem.playbackKind === 'live'
+              ? handlePrevChannel
+              : activePlayingItem.playbackKind === 'episode'
+                ? handlePrevEpisode
+                : undefined
+          }
+          playbackKind={activePlayingItem.playbackKind}
         />
       )}
     </div>
