@@ -5,7 +5,7 @@
 Prerequisite: Node.js 22
 
 1. Install dependencies: `npm install`
-2. Configure Firebase values in `.env.local`
+2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` plus `VITE_SUPABASE_ANON_KEY`
 3. Run the app: `npm run dev`
 
 ## Frontend + backend split

@@ -27,11 +27,15 @@ import {
   AlertCircle,
   Power,
 } from 'lucide-react';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { UserProfile, XtreamCredentials, ContentTab } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
 import { RemoteSync } from '../utils/remoteSync';
-import { firebaseAuth, isFirebaseConfigured, upsertFirebaseUserProfile } from '../lib/firebase';
+import {
+  isSupabaseConfigured,
+  mapSupabaseAuthError,
+  supabase,
+  upsertSupabaseProfile,
+} from '../lib/supabase';
 
 interface MobileRemoteViewProps {
   sessionId: string;
@@ -105,27 +109,35 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
       return;
     }
 
-    if (!isFirebaseConfigured || !firebaseAuth) {
-      setError('Firebase is not configured for email login.');
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase is not configured for email login.');
       return;
     }
 
     setLoading(true);
     try {
       const normalizedEmail = email.trim();
-      const credential = await signInWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
 
-      await upsertFirebaseUserProfile(credential.user);
+      if (signInError || !data.user || !data.session) {
+        setError(mapSupabaseAuthError(signInError));
+        return;
+      }
+
+      await upsertSupabaseProfile(data.user);
 
       handlePerformLogin({
-        uid: credential.user.uid,
-        email: credential.user.email || normalizedEmail,
-        name: credential.user.displayName || normalizedEmail.split('@')[0],
-        token: `token_mobile_${Date.now()}`,
-        authProvider: 'firebase',
+        uid: data.user.id,
+        email: data.user.email || normalizedEmail,
+        name: data.user.user_metadata?.name || normalizedEmail.split('@')[0],
+        token: data.session.access_token,
+        authProvider: 'supabase',
       });
     } catch (err: any) {
-      setError(err.message || 'Firebase login failed.');
+      setError(err.message || 'Supabase login failed.');
     } finally {
       setLoading(false);
     }
@@ -169,8 +181,8 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   };
 
   const handleLogout = () => {
-    if (firebaseAuth) {
-      void signOut(firebaseAuth);
+    if (supabase) {
+      void supabase.auth.signOut();
     }
     setUser(null);
     localStorage.removeItem('ibo_pro_user_v1');

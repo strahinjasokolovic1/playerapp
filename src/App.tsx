@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { supabase, isSupabaseConfigured, upsertSupabaseProfile } from './lib/supabase';
 import { Navbar } from './components/Navbar';
 import { SidebarNav } from './components/SidebarNav';
 import { LiveTvView } from './components/LiveTvView';
@@ -46,7 +46,6 @@ import {
 
 import { XtreamClient } from './utils/xtreamClient';
 import { registerTizenKeys, isBackKey } from './utils/tizen';
-import { firebaseAuth, isFirebaseConfigured, upsertFirebaseUserProfile } from './lib/firebase';
 import { buildApiUrl } from './lib/api';
 import { ensureFocusableInContext, moveFocusInDirection } from './utils/focusNavigation';
 
@@ -247,23 +246,29 @@ export default function App() {
 
   // Save changes to localStorage safely
   useEffect(() => {
-    if (!isFirebaseConfigured || !firebaseAuth) return;
+    if (!isSupabaseConfigured || !supabase) return;
 
-    const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      const user = session?.user;
       if (user) {
-        await upsertFirebaseUserProfile(user);
+        await upsertSupabaseProfile(user);
         const profile: UserProfile = {
-          uid: user.uid,
+          uid: user.id,
           email: user.email || '',
-          name: user.displayName || user.email?.split('@')[0] || 'User',
-          token: `token_firebase_${Date.now()}`,
-          authProvider: 'firebase',
+          name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
+          token: session.access_token,
+          authProvider: 'supabase',
         };
         setUserProfile(profile);
         localStorage.setItem(STORAGE_USER, JSON.stringify(profile));
-      } else {
+        return;
+      }
+
+      if (event === 'SIGNED_OUT') {
         setUserProfile((current) => {
-          if (current?.authProvider === 'firebase') {
+          if (current?.authProvider === 'supabase' || current?.authProvider === 'firebase') {
             localStorage.removeItem(STORAGE_USER);
             return null;
           }
@@ -272,7 +277,7 @@ export default function App() {
       }
     });
 
-    return () => unsubscribe();
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -773,8 +778,8 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    if (firebaseAuth) {
-      void signOut(firebaseAuth);
+    if (supabase) {
+      void supabase.auth.signOut();
     }
     setUserProfile(null);
     localStorage.removeItem(STORAGE_USER);

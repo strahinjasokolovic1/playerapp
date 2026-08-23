@@ -14,11 +14,15 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 import { UserProfile, XtreamCredentials } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
 import { RemoteSync } from '../utils/remoteSync';
-import { firebaseAuth, isFirebaseConfigured, upsertFirebaseUserProfile } from '../lib/firebase';
+import {
+  isSupabaseConfigured,
+  mapSupabaseAuthError,
+  supabase,
+  upsertSupabaseProfile,
+} from '../lib/supabase';
 
 interface LoginScreenProps {
   onLogin: (user: UserProfile) => void;
@@ -35,12 +39,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const buildFirebaseUserProfile = (uid: string, resolvedEmail: string, resolvedName: string): UserProfile => ({
+  const buildSupabaseUserProfile = (
+    uid: string,
+    resolvedEmail: string,
+    resolvedName: string,
+    token: string
+  ): UserProfile => ({
     uid,
     email: resolvedEmail,
     name: resolvedName,
-    token: `token_firebase_${Date.now()}`,
-    authProvider: 'firebase',
+    token,
+    authProvider: 'supabase',
   });
 
   const remoteUrl = `${window.location.origin}${window.location.pathname}?remote=${sessionId}`;
@@ -70,8 +79,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
       return;
     }
 
-    if (!isFirebaseConfigured || !firebaseAuth) {
-      setError('Firebase nije konfigurisan. Popunite VITE_FIREBASE_* promenljive pre email prijave.');
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase nije konfigurisan. Popunite VITE_SUPABASE_URL i VITE_SUPABASE_ANON_KEY.');
       return;
     }
 
@@ -80,19 +89,83 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
     try {
       const normalizedEmail = email.trim();
       const resolvedName = normalizedEmail.split('@')[0];
-      const credential = await signInWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
 
-      await upsertFirebaseUserProfile(credential.user);
+      if (signInError || !data.user || !data.session) {
+        setError(mapSupabaseAuthError(signInError));
+        return;
+      }
+
+      await upsertSupabaseProfile(data.user);
 
       onLogin(
-        buildFirebaseUserProfile(
-          credential.user.uid,
-          credential.user.email || normalizedEmail,
-          credential.user.displayName || resolvedName
+        buildSupabaseUserProfile(
+          data.user.id,
+          data.user.email || normalizedEmail,
+          data.user.user_metadata?.name || resolvedName,
+          data.session.access_token
         )
       );
     } catch (err: any) {
-      setError(err.message || 'Neuspesna Firebase prijava.');
+      setError(err.message || 'Neuspesna prijava.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEmailRegister = async () => {
+    setError(null);
+
+    if (!email || !password) {
+      setError('Molimo unesite e-mail i sifru.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Supabase zahteva sifru od najmanje 6 karaktera.');
+      return;
+    }
+
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase nije konfigurisan. Popunite VITE_SUPABASE_URL i VITE_SUPABASE_ANON_KEY.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const normalizedEmail = email.trim();
+      const resolvedName = normalizedEmail.split('@')[0];
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password,
+        options: { data: { name: resolvedName } },
+      });
+
+      if (signUpError) {
+        setError(mapSupabaseAuthError(signUpError));
+        return;
+      }
+
+      if (!data.session || !data.user) {
+        setError('Nalog je kreiran. Ako je Confirm email ukljucen, proverite postu pa se prijavite.');
+        return;
+      }
+
+      await upsertSupabaseProfile(data.user);
+      onLogin(
+        buildSupabaseUserProfile(
+          data.user.id,
+          data.user.email || normalizedEmail,
+          data.user.user_metadata?.name || resolvedName,
+          data.session.access_token
+        )
+      );
+    } catch (err: any) {
+      setError(err.message || 'Neuspesna registracija.');
     } finally {
       setLoading(false);
     }
@@ -257,6 +330,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
                       <LogIn className="w-4 h-4" /> Prijavi se
                     </>
                   )}
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void handleEmailRegister()}
+                  className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs transition disabled:opacity-50"
+                >
+                  Napravi nalog
                 </button>
               </form>
             )}

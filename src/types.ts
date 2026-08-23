@@ -136,7 +136,7 @@ export interface UserProfile {
   email: string;
   name: string;
   token: string;
-  authProvider?: 'firebase' | 'xtream' | 'demo' | 'local';
+  authProvider?: 'supabase' | 'firebase' | 'xtream' | 'demo' | 'local';
   xtreamCreds?: XtreamCredentials;
 }
 

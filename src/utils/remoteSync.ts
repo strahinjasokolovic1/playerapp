@@ -1,26 +1,18 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { UserProfile, ContentTab } from '../types';
-import {
-  collection,
-  deleteField,
-  doc,
-  onSnapshot,
-  serverTimestamp,
-  setDoc,
-  type Unsubscribe,
-} from 'firebase/firestore';
-import { firestoreDb, isFirebaseConfigured } from '../lib/firebase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export interface RemoteCommand {
   id: string;
   type:
     | 'PAIR_REQUEST'
     | 'LOGIN_SUCCESS'
+    | 'LOGOUT'
     | 'NAVIGATE_TAB'
     | 'DPAD_KEY'
     | 'CHANNEL_CHANGE'
     | 'VOLUME_CHANGE'
     | 'PLAYER_CONTROL'
-    | 'LOGOUT'
     | 'TV_STATE_UPDATE';
   sessionId: string;
   payload?: any;
@@ -36,14 +28,14 @@ export interface TvStatePayload {
 
 const BROADCAST_CHANNEL_NAME = 'dino_iptv_remote_sync';
 
-const sanitizeForFirestore = (value: any): any => {
+const sanitizePayload = (value: any): any => {
   if (Array.isArray(value)) {
-    return value.map(sanitizeForFirestore).filter((item) => item !== undefined);
+    return value.map(sanitizePayload).filter((item) => item !== undefined);
   }
 
   if (value && typeof value === 'object') {
     const entries = Object.entries(value)
-      .map(([key, innerValue]) => [key, sanitizeForFirestore(innerValue)] as const)
+      .map(([key, innerValue]) => [key, sanitizePayload(innerValue)] as const)
       .filter(([, innerValue]) => innerValue !== undefined);
 
     return Object.fromEntries(entries);
@@ -52,13 +44,25 @@ const sanitizeForFirestore = (value: any): any => {
   return value === undefined ? null : value;
 };
 
+type RemoteSessionRow = {
+  id: string;
+  last_command?: RemoteCommand | null;
+  pending_login?: {
+    commandId?: string;
+    sessionId?: string;
+    payload?: UserProfile;
+    timestamp?: number;
+  } | null;
+  last_login_ack_id?: string | null;
+};
+
 export class RemoteSync {
   private channel: BroadcastChannel | null = null;
   private sessionId: string;
   private listener: ((cmd: RemoteCommand) => void) | null = null;
   private instanceId: string;
   private processedCommandIds = new Set<string>();
-  private firestoreUnsubscribe: Unsubscribe | null = null;
+  private realtimeChannel: RealtimeChannel | null = null;
 
   constructor(sessionId: string) {
     this.sessionId = sessionId;
@@ -71,7 +75,6 @@ export class RemoteSync {
       }
     }
 
-    // Storage event fallback for cross-origin or cross-window
     window.addEventListener('storage', this.handleStorageEvent);
   }
 
@@ -99,6 +102,30 @@ export class RemoteSync {
     this.listener(cmd);
   }
 
+  private applySessionRow(data: RemoteSessionRow | null | undefined) {
+    if (!data) return;
+
+    const cmd = data.last_command;
+    if (cmd && cmd.sessionId === this.sessionId) {
+      this.dispatchCommand(cmd);
+    }
+
+    const pendingLogin = data.pending_login;
+    if (
+      pendingLogin?.commandId &&
+      pendingLogin.sessionId === this.sessionId &&
+      pendingLogin.commandId !== data.last_login_ack_id
+    ) {
+      this.dispatchCommand({
+        id: pendingLogin.commandId,
+        type: 'LOGIN_SUCCESS',
+        sessionId: this.sessionId,
+        payload: pendingLogin.payload,
+        timestamp: pendingLogin.timestamp || Date.now(),
+      });
+    }
+  }
+
   public onCommand(callback: (cmd: RemoteCommand) => void) {
     this.listener = callback;
 
@@ -109,44 +136,36 @@ export class RemoteSync {
       };
     }
 
-    if (isFirebaseConfigured && firestoreDb) {
-      const sessionDocRef = doc(collection(firestoreDb, 'remoteSessions'), this.sessionId);
-      this.firestoreUnsubscribe = onSnapshot(
-        sessionDocRef,
-        (snapshot) => {
-          const data = snapshot.data();
-          const cmd = data?.lastCommand as RemoteCommand | undefined;
-          if (!cmd || cmd.sessionId !== this.sessionId) return;
-          this.dispatchCommand(cmd);
+    if (!isSupabaseConfigured || !supabase) return;
 
-          const pendingLogin = data?.pendingLogin as
-            | {
-                commandId?: string;
-                sessionId?: string;
-                payload?: UserProfile;
-                timestamp?: number;
-              }
-            | undefined;
-
-          if (
-            pendingLogin?.commandId &&
-            pendingLogin.sessionId === this.sessionId &&
-            pendingLogin.commandId !== data?.lastLoginAckId
-          ) {
-            this.dispatchCommand({
-              id: pendingLogin.commandId,
-              type: 'LOGIN_SUCCESS',
-              sessionId: this.sessionId,
-              payload: pendingLogin.payload,
-              timestamp: pendingLogin.timestamp || Date.now(),
-            });
-          }
-        },
-        (error) => {
-          console.warn('RemoteSync Firestore listener unavailable:', error);
+    void supabase
+      .from('ibo_remote_sessions')
+      .select('id, last_command, pending_login, last_login_ack_id')
+      .eq('id', this.sessionId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) {
+          console.warn('RemoteSync Supabase read unavailable:', error.message);
+          return;
         }
-      );
-    }
+        this.applySessionRow(data as RemoteSessionRow | null);
+      });
+
+    this.realtimeChannel = supabase
+      .channel(`ibo-remote-${this.sessionId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ibo_remote_sessions',
+          filter: `id=eq.${this.sessionId}`,
+        },
+        (payload) => {
+          this.applySessionRow((payload.new as RemoteSessionRow) || null);
+        }
+      )
+      .subscribe();
   }
 
   public sendCommand(type: RemoteCommand['type'], payload?: any) {
@@ -154,72 +173,74 @@ export class RemoteSync {
       id: `${this.instanceId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       type,
       sessionId: this.sessionId,
-      payload: sanitizeForFirestore(payload),
+      payload: sanitizePayload(payload),
       timestamp: Date.now(),
     };
 
-    // 1. Send via BroadcastChannel
     if (this.channel) {
       try {
         this.channel.postMessage(cmd);
       } catch (e) {}
     }
 
-    // 2. Send via localStorage for listeners in other tabs
     try {
       localStorage.setItem(`dino_remote_cmd_${this.sessionId}`, JSON.stringify(cmd));
     } catch (e) {}
 
-    if (isFirebaseConfigured && firestoreDb) {
-      const sessionDocRef = doc(collection(firestoreDb, 'remoteSessions'), this.sessionId);
-      const firestorePayload: Record<string, any> = {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const row: Record<string, unknown> = {
+      id: this.sessionId,
+      updated_at: new Date().toISOString(),
+      last_command: cmd,
+    };
+
+    if (type === 'LOGIN_SUCCESS') {
+      row.pending_login = {
+        commandId: cmd.id,
         sessionId: this.sessionId,
-        updatedAt: serverTimestamp(),
-        lastCommand: cmd,
+        payload: sanitizePayload(payload),
+        timestamp: cmd.timestamp,
       };
-
-      if (type === 'LOGIN_SUCCESS') {
-        firestorePayload.pendingLogin = {
-          commandId: cmd.id,
-          sessionId: this.sessionId,
-          payload: sanitizeForFirestore(payload),
-          timestamp: cmd.timestamp,
-        };
-      }
-
-      if (type === 'LOGOUT') {
-        firestorePayload.pendingLogin = deleteField();
-        firestorePayload.lastLoginAckId = deleteField();
-      }
-
-      void setDoc(
-        sessionDocRef,
-        firestorePayload,
-        { merge: true }
-      );
     }
+
+    if (type === 'LOGOUT') {
+      row.pending_login = null;
+      row.last_login_ack_id = null;
+    }
+
+    void supabase.from('ibo_remote_sessions').upsert(row, { onConflict: 'id' }).then(({ error }) => {
+      if (error) {
+        console.warn('RemoteSync Supabase write unavailable:', error.message);
+      }
+    });
   }
 
   public acknowledgePendingLogin(commandId: string) {
-    if (!commandId || !isFirebaseConfigured || !firestoreDb) return;
+    if (!commandId || !isSupabaseConfigured || !supabase) return;
 
-    const sessionDocRef = doc(collection(firestoreDb, 'remoteSessions'), this.sessionId);
-    void setDoc(
-      sessionDocRef,
-      {
-        sessionId: this.sessionId,
-        updatedAt: serverTimestamp(),
-        lastLoginAckId: commandId,
-      },
-      { merge: true }
-    );
+    void supabase
+      .from('ibo_remote_sessions')
+      .upsert(
+        {
+          id: this.sessionId,
+          updated_at: new Date().toISOString(),
+          last_login_ack_id: commandId,
+        },
+        { onConflict: 'id' }
+      )
+      .then(({ error }) => {
+        if (error) {
+          console.warn('RemoteSync login ack unavailable:', error.message);
+        }
+      });
   }
 
   public destroy() {
     window.removeEventListener('storage', this.handleStorageEvent);
-    if (this.firestoreUnsubscribe) {
-      this.firestoreUnsubscribe();
-      this.firestoreUnsubscribe = null;
+    if (this.realtimeChannel && supabase) {
+      void supabase.removeChannel(this.realtimeChannel);
+      this.realtimeChannel = null;
     }
     if (this.channel) {
       this.channel.close();
