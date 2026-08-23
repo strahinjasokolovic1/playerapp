@@ -37,6 +37,9 @@ export default async function handler(req: any, res: any) {
       contentType.includes('m3u8') ||
       contentType.includes('apple.mpegurl');
 
+    req.setTimeout(0);
+    res.setTimeout(0);
+    req.socket?.setTimeout(0);
     req.on('close', () => {
       proxyRes.destroy();
     });

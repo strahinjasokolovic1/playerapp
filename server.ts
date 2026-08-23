@@ -40,10 +40,12 @@ async function startServer() {
     const args = [
       "-v",
       "error",
+      "-rw_timeout",
+      "12000000",
       "-analyzeduration",
-      "100M",
+      "5M",
       "-probesize",
-      "100M",
+      "5M",
       "-print_format",
       "json",
       "-show_entries",
@@ -60,6 +62,10 @@ async function startServer() {
       const ffprobe = spawn(ffprobePath, args, { windowsHide: true });
       let stdout = "";
       let stderr = "";
+      const killTimer = setTimeout(() => {
+        ffprobe.kill("SIGKILL");
+        reject(new Error("Subtitle probe timed out"));
+      }, 12000);
 
       ffprobe.stdout.on("data", (chunk) => {
         stdout += chunk.toString();
@@ -67,8 +73,12 @@ async function startServer() {
       ffprobe.stderr.on("data", (chunk) => {
         stderr += chunk.toString();
       });
-      ffprobe.on("error", reject);
+      ffprobe.on("error", (err) => {
+        clearTimeout(killTimer);
+        reject(err);
+      });
       ffprobe.on("close", (code) => {
+        clearTimeout(killTimer);
         if (code === 0) {
           resolve(stdout);
           return;
@@ -530,6 +540,10 @@ async function startServer() {
         contentType.includes("m3u8") ||
         contentType.includes("apple.mpegurl");
 
+      req.setTimeout(0);
+      res.setTimeout(0);
+      req.socket?.setTimeout(0);
+
       // Handle client disconnect (e.g. user closes video player or seeks)
       req.on("close", () => {
         proxyRes.destroy();
@@ -642,9 +656,13 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`IBO Player Pro server running at http://${HOST}:${PORT}`);
   });
+  server.timeout = 0;
+  server.requestTimeout = 0;
+  server.headersTimeout = 0;
+  server.keepAliveTimeout = 0;
 }
 
 startServer().catch((err) => {
