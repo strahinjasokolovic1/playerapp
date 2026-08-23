@@ -246,14 +246,16 @@ export default function App() {
 
   // Save changes to localStorage safely
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (remoteParam || !isSupabaseConfigured || !supabase) return;
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user;
       if (user) {
-        await upsertSupabaseProfile(user);
+        window.setTimeout(() => {
+          void upsertSupabaseProfile(user);
+        }, 0);
         const profile: UserProfile = {
           uid: user.id,
           email: user.email || '',
@@ -278,7 +280,7 @@ export default function App() {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [remoteParam]);
 
   useEffect(() => {
     try {

@@ -10,10 +10,20 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        detectSessionInUrl: false,
+        storageKey: 'ibo-player-auth',
+        lock: async (_name, _acquireTimeout, fn) => fn(),
       },
     })
   : null;
+
+export const withAuthTimeout = <T,>(promise: Promise<T>, ms = 12000) =>
+  Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      window.setTimeout(() => reject(new Error('Prijava je istekla. Pokušajte ponovo.')), ms);
+    }),
+  ]);
 
 export const upsertSupabaseProfile = async (user: User) => {
   if (!supabase) return;

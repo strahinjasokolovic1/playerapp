@@ -22,6 +22,7 @@ import {
   mapSupabaseAuthError,
   supabase,
   upsertSupabaseProfile,
+  withAuthTimeout,
 } from '../lib/supabase';
 
 interface LoginScreenProps {
@@ -89,17 +90,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
     try {
       const normalizedEmail = email.trim();
       const resolvedName = normalizedEmail.split('@')[0];
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: normalizedEmail,
-        password,
-      });
+      const { data, error: signInError } = await withAuthTimeout(
+        supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        })
+      );
 
       if (signInError || !data.user || !data.session) {
         setError(mapSupabaseAuthError(signInError));
         return;
       }
 
-      await upsertSupabaseProfile(data.user);
+      void upsertSupabaseProfile(data.user);
 
       onLogin(
         buildSupabaseUserProfile(
@@ -139,11 +142,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
     try {
       const normalizedEmail = email.trim();
       const resolvedName = normalizedEmail.split('@')[0];
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password,
-        options: { data: { name: resolvedName } },
-      });
+      const { data, error: signUpError } = await withAuthTimeout(
+        supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: { data: { name: resolvedName } },
+        })
+      );
 
       if (signUpError) {
         setError(mapSupabaseAuthError(signUpError));
@@ -155,7 +160,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, sessionId }) 
         return;
       }
 
-      await upsertSupabaseProfile(data.user);
+      void upsertSupabaseProfile(data.user);
       onLogin(
         buildSupabaseUserProfile(
           data.user.id,

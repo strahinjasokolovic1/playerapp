@@ -35,6 +35,7 @@ import {
   mapSupabaseAuthError,
   supabase,
   upsertSupabaseProfile,
+  withAuthTimeout,
 } from '../lib/supabase';
 
 interface MobileRemoteViewProps {
@@ -117,17 +118,19 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     setLoading(true);
     try {
       const normalizedEmail = email.trim();
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: normalizedEmail,
-        password,
-      });
+      const { data, error: signInError } = await withAuthTimeout(
+        supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        })
+      );
 
       if (signInError || !data.user || !data.session) {
         setError(mapSupabaseAuthError(signInError));
         return;
       }
 
-      await upsertSupabaseProfile(data.user);
+      void upsertSupabaseProfile(data.user);
 
       handlePerformLogin({
         uid: data.user.id,
@@ -138,6 +141,61 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
       });
     } catch (err: any) {
       setError(err.message || 'Supabase login failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEmailRegister = async () => {
+    setError(null);
+
+    if (!email || !password) {
+      setError('Enter an email and password.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase is not configured for email login.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const normalizedEmail = email.trim();
+      const resolvedName = normalizedEmail.split('@')[0];
+      const { data, error: signUpError } = await withAuthTimeout(
+        supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: { data: { name: resolvedName } },
+        })
+      );
+
+      if (signUpError) {
+        setError(mapSupabaseAuthError(signUpError));
+        return;
+      }
+
+      if (!data.session || !data.user) {
+        setError('Account created. Confirm your email if required, then log in.');
+        return;
+      }
+
+      void upsertSupabaseProfile(data.user);
+      handlePerformLogin({
+        uid: data.user.id,
+        email: data.user.email || normalizedEmail,
+        name: data.user.user_metadata?.name || resolvedName,
+        token: data.session.access_token,
+        authProvider: 'supabase',
+      });
+    } catch (err: any) {
+      setError(err.message || 'Registration failed.');
     } finally {
       setLoading(false);
     }
@@ -303,10 +361,21 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 transition"
+                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 transition disabled:opacity-50"
               >
                 {loading ? 'Logging in...' : 'Log In and Unlock TV'}
               </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void handleEmailRegister()}
+                className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs transition disabled:opacity-50"
+              >
+                Create account
+              </button>
+              <p className="text-[10px] text-gray-500 leading-relaxed">
+                Firebase passwords are not transferred. Create a new account here if login fails.
+              </p>
             </form>
           ) : (
             <form onSubmit={handleXtreamSubmit} className="space-y-2.5">
