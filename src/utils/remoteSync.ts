@@ -151,21 +151,34 @@ export class RemoteSync {
         this.applySessionRow(data as RemoteSessionRow | null);
       });
 
-    this.realtimeChannel = supabase
-      .channel(`ibo-remote-${this.sessionId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'ibo_remote_sessions',
-          filter: `id=eq.${this.sessionId}`,
-        },
-        (payload) => {
-          this.applySessionRow((payload.new as RemoteSessionRow) || null);
-        }
-      )
-      .subscribe();
+    if (this.realtimeChannel) return;
+
+    const topic = `ibo-remote-${this.sessionId}-${this.instanceId}`;
+
+    try {
+      this.realtimeChannel = supabase
+        .channel(topic)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'ibo_remote_sessions',
+            filter: `id=eq.${this.sessionId}`,
+          },
+          (payload) => {
+            this.applySessionRow((payload.new as RemoteSessionRow) || null);
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            console.warn('RemoteSync realtime status:', status);
+          }
+        });
+    } catch (error) {
+      console.warn('RemoteSync realtime subscribe failed:', error);
+      this.realtimeChannel = null;
+    }
   }
 
   public sendCommand(type: RemoteCommand['type'], payload?: any) {

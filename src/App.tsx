@@ -789,7 +789,7 @@ export default function App() {
 
   // RemoteSync Controller Listener for Smart TV mode
   useEffect(() => {
-    if (remoteParam) return; // Don't run TV listener on mobile remote instance
+    if (remoteParam || !userProfile) return;
 
     const sync = new RemoteSync(tvSessionId);
 
