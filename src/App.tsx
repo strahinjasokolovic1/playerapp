@@ -17,7 +17,13 @@ import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
 import { loadAndParseM3u } from './utils/m3uLoader';
-import { toggleDocumentFullscreen } from './utils/fullscreen';
+import {
+  armRemoteFullscreenToggle,
+  confirmArmedFullscreen,
+  dismissArmedFullscreen,
+  subscribeFullscreenUi,
+  type FullscreenUiState,
+} from './utils/fullscreen';
 
 import {
   Playlist,
@@ -255,6 +261,10 @@ export default function App() {
   // Modals Visibility
   const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
+  const [fullscreenUi, setFullscreenUi] = useState<FullscreenUiState>({
+    armed: false,
+    blockedByExtension: false,
+  });
 
   const navigationRef = useRef({
     activePlayingItem,
@@ -272,6 +282,8 @@ export default function App() {
   };
   const goBackInAppRef = useRef(() => {});
   const skipPlaybackRef = useRef((_direction: 'NEXT' | 'PREV') => {});
+
+  useEffect(() => subscribeFullscreenUi(setFullscreenUi), []);
 
   // Save changes to localStorage safely
   useEffect(() => {
@@ -828,13 +840,14 @@ export default function App() {
 
     // Periodically broadcast TV state to connected mobile remote
     const broadcastState = () => {
+      const nav = navigationRef.current;
       const subtitles = subtitleRemoteRef.current;
       sync.sendCommand('TV_STATE_UPDATE', {
         userProfile,
-        activeTab,
-        playingItemTitle: activePlayingItem?.item.name,
-        isPlaying: !!activePlayingItem,
-        playbackKind: activePlayingItem?.playbackKind || null,
+        activeTab: nav.activeTab,
+        playingItemTitle: nav.activePlayingItem?.item.name,
+        isPlaying: !!nav.activePlayingItem,
+        playbackKind: nav.activePlayingItem?.playbackKind || null,
         subtitlesEnabled: subtitles.enabled,
         subtitleTracks: subtitles.tracks,
         selectedSubtitleId: subtitles.selectedId,
@@ -865,19 +878,20 @@ export default function App() {
         if (key === 'Back') {
           goBackInAppRef.current();
         } else if (key === 'Enter' || key === 'OK') {
-          if (activePlayingItem) sendPlayerRemote('REVEAL');
+          const playing = navigationRef.current.activePlayingItem;
+          if (playing) sendPlayerRemote('REVEAL');
           ensureFocusableInContext();
           window.requestAnimationFrame(() => {
             const focused = document.activeElement;
             if (focused instanceof HTMLElement && 'click' in focused) {
               focused.click();
               window.setTimeout(() => ensureFocusableInContext(), 80);
-            } else if (!activePlayingItem) {
+            } else if (!navigationRef.current.activePlayingItem) {
               moveFocusInDirection('Down');
             }
           });
         } else if (key === 'Search') {
-          if (!activePlayingItem) setShowSearchModal(true);
+          if (!navigationRef.current.activePlayingItem) setShowSearchModal(true);
         } else {
           const directionMap: Record<string, 'Up' | 'Down' | 'Left' | 'Right'> = {
             Up: 'Up',
@@ -887,7 +901,7 @@ export default function App() {
           };
           const direction = directionMap[key];
           if (direction) {
-            if (activePlayingItem) {
+            if (navigationRef.current.activePlayingItem) {
               sendPlayerRemote('REVEAL');
               window.setTimeout(() => {
                 ensureFocusableInContext();
@@ -921,7 +935,7 @@ export default function App() {
         } else if (action === 'SEEK_BACK') {
           window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'SEEK_BACK' } }));
         } else if (action === 'TOGGLE_FULLSCREEN') {
-          toggleDocumentFullscreen();
+          armRemoteFullscreenToggle();
         } else if (action === 'SET_SUBTITLE') {
           window.dispatchEvent(
             new CustomEvent(PLAYER_REMOTE_EVENT, {
@@ -984,16 +998,7 @@ export default function App() {
       clearInterval(interval);
       sync.destroy();
     };
-  }, [
-    remoteParam,
-    tvSessionId,
-    userProfile,
-    activeTab,
-    activePlayingItem,
-    showSearchModal,
-    showAddPlaylistModal,
-    selectedSeriesForView,
-  ]);
+  }, [remoteParam, tvSessionId, userProfile]);
 
   useEffect(() => {
     if (remoteParam || !userProfile) return;
@@ -1197,6 +1202,39 @@ export default function App() {
           playbackKind={activePlayingItem.playbackKind}
           onSubtitleState={handleSubtitleState}
         />
+      )}
+
+      {fullscreenUi.armed && (
+        <div className="fixed inset-x-0 top-24 z-[120] flex justify-center px-4">
+          <div className="w-full max-w-xl rounded-2xl border border-blue-400/40 bg-[#0a0b14]/95 p-4 shadow-2xl backdrop-blur">
+            <p className="text-sm font-bold text-white text-center">
+              {fullscreenUi.blockedByExtension
+                ? 'A browser security extension is blocking scripted fullscreen.'
+                : 'Phone requested fullscreen. Chrome cannot start it from the remote.'}
+            </p>
+            <p className="mt-1 text-center text-xs text-gray-400">
+              Click the button below on this TV, or press F11 on the keyboard.
+            </p>
+            <div className="mt-3 flex justify-center gap-2">
+              <button
+                type="button"
+                data-tv-primary="true"
+                data-tv-autofocus="true"
+                onClick={(event) => confirmArmedFullscreen(event.nativeEvent)}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
+              >
+                Enter fullscreen
+              </button>
+              <button
+                type="button"
+                onClick={() => dismissArmedFullscreen()}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 text-xs font-bold"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

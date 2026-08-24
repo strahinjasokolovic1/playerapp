@@ -5,8 +5,31 @@ type FullscreenDocument = Document & {
 };
 
 type FullscreenElement = HTMLElement & {
-  webkitRequestFullscreen?: (options?: FullscreenOptions) => Promise<void> | void;
+  webkitRequestFullscreen?: () => Promise<void> | void;
   webkitRequestFullScreen?: () => void;
+};
+
+export type FullscreenUiState = {
+  armed: boolean;
+  blockedByExtension: boolean;
+};
+
+type UiListener = (state: FullscreenUiState) => void;
+
+const uiListeners = new Set<UiListener>();
+let uiState: FullscreenUiState = { armed: false, blockedByExtension: false };
+
+const emitUi = (next: FullscreenUiState) => {
+  uiState = next;
+  uiListeners.forEach((listener) => listener(uiState));
+};
+
+export const subscribeFullscreenUi = (listener: UiListener) => {
+  uiListeners.add(listener);
+  listener(uiState);
+  return () => {
+    uiListeners.delete(listener);
+  };
 };
 
 export const getFullscreenElement = () => {
@@ -14,30 +37,90 @@ export const getFullscreenElement = () => {
   return document.fullscreenElement || doc.webkitFullscreenElement || null;
 };
 
-export const toggleDocumentFullscreen = () => {
-  document.body.classList.remove('ibo-app-fullscreen');
+const isFullscreenBlockedError = (err: unknown) => {
+  const message = err instanceof Error ? err.message : String(err || '');
+  return /user gesture|Permission check|Browser Locker|fullscreen/i.test(message);
+};
 
+const exitDocumentFullscreen = () => {
   const doc = document as FullscreenDocument;
-  if (getFullscreenElement()) {
-    const exit =
-      document.exitFullscreen?.bind(document) ||
-      doc.webkitExitFullscreen?.bind(doc) ||
-      doc.webkitCancelFullScreen?.bind(doc);
-    if (!exit) return;
-    Promise.resolve(exit()).catch((err) => {
-      console.warn('Exit fullscreen failed:', err);
-    });
-    return;
-  }
+  const exit =
+    document.exitFullscreen?.bind(document) ||
+    doc.webkitExitFullscreen?.bind(doc) ||
+    doc.webkitCancelFullScreen?.bind(doc);
+  if (!exit) return Promise.resolve();
+  return Promise.resolve(exit()).catch(() => undefined);
+};
 
+const requestDocumentFullscreen = () => {
+  document.body.classList.remove('ibo-app-fullscreen');
   const root = document.documentElement as FullscreenElement;
   const request =
     root.requestFullscreen?.bind(root) ||
     root.webkitRequestFullscreen?.bind(root) ||
     root.webkitRequestFullScreen?.bind(root);
-  if (!request) return;
+  if (!request) {
+    return Promise.reject(new Error('Fullscreen API unavailable'));
+  }
+  return Promise.resolve(request.call(root));
+};
 
-  Promise.resolve(request.call(root)).catch((err) => {
-    console.warn('Fullscreen request failed:', err);
+/** Navbar / TV click — this path has a real user gesture. */
+export const toggleDocumentFullscreen = () => {
+  document.body.classList.remove('ibo-app-fullscreen');
+  if (getFullscreenElement()) {
+    emitUi({ armed: false, blockedByExtension: false });
+    void exitDocumentFullscreen();
+    return;
+  }
+  void requestDocumentFullscreen().catch((err) => {
+    if (isFullscreenBlockedError(err)) {
+      emitUi({ armed: true, blockedByExtension: /Browser Locker/i.test(String(err)) });
+      return;
+    }
   });
 };
+
+/**
+ * Phone remote cannot call requestFullscreen: Chrome requires a gesture on this tab,
+ * and security extensions treat unattended fullscreen as a browser locker.
+ * Arm a one-click / F11 confirm on the TV instead of calling the API.
+ */
+export const armRemoteFullscreenToggle = () => {
+  document.body.classList.remove('ibo-app-fullscreen');
+  if (getFullscreenElement()) {
+    emitUi({ armed: false, blockedByExtension: false });
+    void exitDocumentFullscreen();
+    return;
+  }
+  emitUi({ armed: true, blockedByExtension: false });
+};
+
+export const confirmArmedFullscreen = (event?: Event) => {
+  if (event && !event.isTrusted) return;
+  emitUi({ armed: false, blockedByExtension: false });
+  void requestDocumentFullscreen().catch((err) => {
+    emitUi({
+      armed: true,
+      blockedByExtension: isFullscreenBlockedError(err),
+    });
+  });
+};
+
+export const dismissArmedFullscreen = () => {
+  emitUi({ armed: false, blockedByExtension: false });
+};
+
+if (typeof window !== 'undefined') {
+  const clearIfNativeFullscreen = () => {
+    if (getFullscreenElement()) {
+      emitUi({ armed: false, blockedByExtension: false });
+    }
+  };
+  document.addEventListener('fullscreenchange', clearIfNativeFullscreen);
+  document.addEventListener('webkitfullscreenchange', clearIfNativeFullscreen);
+  window.addEventListener('keydown', (event) => {
+    if (!event.isTrusted || event.key !== 'F11') return;
+    emitUi({ armed: false, blockedByExtension: false });
+  });
+}

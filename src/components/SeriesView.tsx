@@ -409,16 +409,12 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                           data-tv-zone="episode-list"
                           role="button"
                           onClick={() => {
-                            const currentSeries = selectedSeries;
-                            handleCloseModal();
-                            onPlayEpisode(currentSeries, episode);
+                            onPlayEpisode(selectedSeries, episode);
                           }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              const currentSeries = selectedSeries;
-                              handleCloseModal();
-                              onPlayEpisode(currentSeries, episode);
+                              onPlayEpisode(selectedSeries, episode);
                             }
                           }}
                           className="group bg-white/5 border border-white/10 hover:border-blue-500/60 focus:border-blue-400 focus:bg-blue-600/20 focus:ring-4 focus:ring-blue-500 p-3 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition focus:outline-none"

@@ -115,12 +115,16 @@ export class RemoteSync {
     this.listener(cmd);
   }
 
-  private applySessionRow(data: RemoteSessionRow | null | undefined) {
+  private applySessionRow(data: RemoteSessionRow | null | undefined, options?: { ignoreLastCommand?: boolean }) {
     if (!data) return;
 
     const cmd = data.last_command;
     if (cmd && cmd.sessionId === this.sessionId) {
-      this.dispatchCommand(cmd);
+      if (options?.ignoreLastCommand) {
+        this.processedCommandIds.add(cmd.id);
+      } else {
+        this.dispatchCommand(cmd);
+      }
     }
 
     const pendingLogin = data.pending_login;
@@ -161,7 +165,7 @@ export class RemoteSync {
           console.warn('RemoteSync Supabase read unavailable:', error.message);
           return;
         }
-        this.applySessionRow(data as RemoteSessionRow | null);
+        this.applySessionRow(data as RemoteSessionRow | null, { ignoreLastCommand: true });
       });
 
     if (this.realtimeChannel) return;
