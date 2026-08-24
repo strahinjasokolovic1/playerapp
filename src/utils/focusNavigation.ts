@@ -104,23 +104,35 @@ export const applyTvFocus = (target: HTMLElement) => {
   return true;
 };
 
+const getActiveOverlay = () =>
+  document.querySelector<HTMLElement>('[data-player-root="true"]') ||
+  document.querySelector<HTMLElement>('[data-tv-overlay="true"]');
+
 const getFocusableCandidates = () => {
-  const playerRoot = document.querySelector<HTMLElement>('[data-player-root="true"]');
+  const overlay = getActiveOverlay();
   return Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((element) => {
     if (!isVisible(element) || shouldSkipForTvNavigation(element)) return false;
-    if (playerRoot && !playerRoot.contains(element)) return false;
+    if (overlay && !overlay.contains(element)) return false;
     return true;
   });
 };
 
 export const ensureFocusableInContext = () => {
+  const overlay = getActiveOverlay();
   const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  if (active && !isDocumentShell(active) && isVisible(active) && !shouldSkipForTvNavigation(active)) {
+  const activeIsUsable =
+    active &&
+    !isDocumentShell(active) &&
+    isVisible(active) &&
+    !shouldSkipForTvNavigation(active) &&
+    (!overlay || overlay.contains(active));
+  if (activeIsUsable) {
     return true;
   }
 
   const candidates = getFocusableCandidates();
   const preferred =
+    candidates.find((candidate) => candidate.dataset.tvModalClose === 'true') ||
     candidates.find((candidate) => candidate.dataset.tvInitialFocus === 'true') ||
     candidates.find((candidate) => candidate.dataset.tvAutofocus === 'true') ||
     candidates.find((candidate) => candidate.dataset.tvPrimary === 'true') ||

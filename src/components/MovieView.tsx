@@ -28,6 +28,12 @@ export const MovieView: React.FC<MovieViewProps> = ({
   const [page, setPage] = useState<number>(1);
 
   useEffect(() => {
+    const onGoHome = () => setSelectedMovie(null);
+    window.addEventListener('ibo-go-home', onGoHome);
+    return () => window.removeEventListener('ibo-go-home', onGoHome);
+  }, []);
+
+  useEffect(() => {
     setPage(1);
   }, [selectedCatId, searchQuery]);
 
@@ -287,7 +293,7 @@ export const MovieView: React.FC<MovieViewProps> = ({
       )}
 
       {selectedMovie && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none" data-tv-overlay="true">
           <div className="bg-[#0a0b14] border border-white/10 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative flex flex-col animate-in fade-in zoom-in-95 duration-200">
             <div className="relative h-60 sm:h-64 w-full bg-black/60">
               <img src={selectedMovie.backdrop || selectedMovie.poster} alt="" className="w-full h-full object-cover" />
@@ -296,6 +302,9 @@ export const MovieView: React.FC<MovieViewProps> = ({
               <button
                 onClick={() => setSelectedMovie(null)}
                 data-tv-primary="true"
+                data-tv-autofocus="true"
+                data-tv-initial-focus="true"
+                data-tv-modal-close="true"
                 data-tv-zone="movie-modal"
                 className="absolute top-4 right-4 p-2 rounded-full bg-black/80 border border-white/10 text-gray-300 hover:text-white transition"
               >

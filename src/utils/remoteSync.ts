@@ -16,7 +16,8 @@ export interface RemoteCommand {
     | 'TV_STATE_UPDATE'
     | 'SEARCH_QUERY'
     | 'SEARCH_RESULTS'
-    | 'PLAY_SEARCH_ITEM';
+    | 'PLAY_SEARCH_ITEM'
+    | 'GO_HOME';
   sessionId: string;
   payload?: any;
   timestamp: number;

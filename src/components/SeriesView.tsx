@@ -36,15 +36,21 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
   const [page, setPage] = useState<number>(1);
 
   useEffect(() => {
-    if (initialSeries) {
-      void handleOpenSeries(initialSeries);
-    }
-  }, [initialSeries]);
+    const onGoHome = () => handleCloseModal();
+    window.addEventListener('ibo-go-home', onGoHome);
+    return () => window.removeEventListener('ibo-go-home', onGoHome);
+  }, []);
 
   const handleCloseModal = () => {
     setSelectedSeries(null);
     if (onClearInitialSeries) onClearInitialSeries();
   };
+
+  useEffect(() => {
+    if (initialSeries) {
+      void handleOpenSeries(initialSeries);
+    }
+  }, [initialSeries]);
 
   useEffect(() => {
     setPage(1);
@@ -99,12 +105,13 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
     if (!selectedSeries) return;
 
     const timer = window.setTimeout(() => {
-      const seasonTarget =
-        document.querySelector<HTMLElement>('[data-tv-autofocus="true"][data-tv-zone="season-tabs"]') ||
-        document.querySelector<HTMLElement>('[data-tv-zone="season-tabs"]');
+      const closeTarget = document.querySelector<HTMLElement>('[data-tv-modal-close="true"][data-tv-zone="series-modal"]');
+      const seasonTarget = document.querySelector<HTMLElement>('[data-tv-zone="season-tabs"]');
       const fallbackTarget = document.querySelector<HTMLElement>('[data-tv-zone="series-modal"][data-tv-autofocus="true"]');
 
-      if (seasonTarget) {
+      if (closeTarget) {
+        applyTvFocus(closeTarget);
+      } else if (seasonTarget) {
         applyTvFocus(seasonTarget);
       } else if (fallbackTarget) {
         applyTvFocus(fallbackTarget);
@@ -329,7 +336,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
       )}
 
       {selectedSeries && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none" data-tv-overlay="true">
           <div className="bg-[#0a0b14] border border-white/10 rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-hidden shadow-2xl relative flex flex-col">
             <div className="relative h-48 sm:h-56 w-full bg-black/60 shrink-0">
               <img src={selectedSeries.backdrop || selectedSeries.cover} alt="" className="w-full h-full object-cover" />
@@ -338,7 +345,6 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
               <button
                 onClick={handleCloseModal}
                 data-tv-primary="true"
-                data-tv-autofocus="true"
                 data-tv-zone="series-modal"
                 className="absolute top-4 left-4 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-black/80 backdrop-blur-md border border-white/20 text-white hover:bg-rose-600 font-bold text-xs transition shadow-2xl focus:ring-4 focus:ring-blue-500"
                 title="Back"
@@ -350,8 +356,12 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
               <button
                 onClick={handleCloseModal}
                 data-tv-primary="true"
+                data-tv-autofocus="true"
+                data-tv-initial-focus="true"
+                data-tv-modal-close="true"
                 data-tv-zone="series-modal"
-                className="absolute top-4 right-4 p-2 rounded-full bg-black/80 border border-white/10 text-gray-300 hover:text-white transition"
+                className="absolute top-4 right-4 p-2 rounded-full bg-black/80 border border-white/10 text-gray-300 hover:text-white transition focus:ring-4 focus:ring-blue-500"
+                title="Close"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -386,7 +396,6 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                         key={season.seasonNum}
                         onClick={() => setActiveSeasonNum(season.seasonNum)}
                         data-tv-primary="true"
-                        data-tv-autofocus={season.seasonNum === (selectedSeries.seasons?.[0]?.seasonNum ?? activeSeasonNum) ? 'true' : undefined}
                         data-tv-zone="season-tabs"
                         className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition border ${
                           activeSeasonNum === season.seasonNum

@@ -281,6 +281,7 @@ export default function App() {
     selectedSeriesForView,
   };
   const goBackInAppRef = useRef(() => {});
+  const goHomeInAppRef = useRef(() => {});
   const skipPlaybackRef = useRef((_direction: 'NEXT' | 'PREV') => {});
 
   useEffect(() => subscribeFullscreenUi(setFullscreenUi), []);
@@ -779,7 +780,19 @@ export default function App() {
       setActiveTab('live');
     }
   };
+  const goHomeInApp = () => {
+    window.dispatchEvent(new CustomEvent('ibo-go-home'));
+    setActivePlayingItem(null);
+    setActiveEpisodeSeries(null);
+    setShowSearchModal(false);
+    setShowAddPlaylistModal(false);
+    setSelectedSeriesForView(null);
+    dismissArmedFullscreen();
+    setActiveTab('live');
+    window.setTimeout(() => ensureFocusableInContext(), 80);
+  };
   goBackInAppRef.current = goBackInApp;
+  goHomeInAppRef.current = goHomeInApp;
   skipPlaybackRef.current = skipPlayback;
 
   // Fetch Series Details for Xtream
@@ -989,6 +1002,8 @@ export default function App() {
             setSelectedSeriesForView(series);
           }
         }
+      } else if (cmd.type === 'GO_HOME') {
+        goHomeInAppRef.current();
       } else if (cmd.type === 'LOGOUT') {
         handleLogout();
       }
@@ -1205,7 +1220,7 @@ export default function App() {
       )}
 
       {fullscreenUi.armed && (
-        <div className="fixed inset-x-0 top-24 z-[120] flex justify-center px-4">
+        <div className="fixed inset-x-0 top-24 z-[120] flex justify-center px-4" data-tv-overlay="true">
           <div className="w-full max-w-xl rounded-2xl border border-blue-400/40 bg-[#0a0b14]/95 p-4 shadow-2xl backdrop-blur">
             <p className="text-sm font-bold text-white text-center">
               {fullscreenUi.blockedByExtension
