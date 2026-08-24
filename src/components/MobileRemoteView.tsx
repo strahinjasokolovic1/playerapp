@@ -554,30 +554,31 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         )}
       </div>
 
+      <div className="grid grid-cols-3 gap-3 mb-3">
+        <button
+          onClick={() => sendDpad('Back')}
+          className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
+        >
+          <RotateCcw className="w-4 h-4 text-amber-400" /> BACK
+        </button>
+        <button
+          onClick={() => {
+            showHapticFeedback('HOME');
+            remoteSync.sendCommand('GO_HOME');
+          }}
+          className="py-3 rounded-2xl bg-emerald-600/20 border border-emerald-400/40 active:bg-emerald-600 active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
+        >
+          <Home className="w-4 h-4 text-emerald-300" /> HOME
+        </button>
+        <button
+          onClick={openPhoneSearch}
+          className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
+        >
+          <Search className="w-4 h-4 text-blue-400" /> SEARCH
+        </button>
+      </div>
+
       <div className="flex-1 flex flex-col justify-center my-2 space-y-4">
-        <div className="grid grid-cols-3 gap-3">
-          <button
-            onClick={() => sendDpad('Back')}
-            className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
-          >
-            <RotateCcw className="w-4 h-4 text-amber-400" /> BACK
-          </button>
-          <button
-            onClick={() => {
-              showHapticFeedback('HOME');
-              remoteSync.sendCommand('GO_HOME');
-            }}
-            className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
-          >
-            <Home className="w-4 h-4 text-emerald-400" /> HOME
-          </button>
-          <button
-            onClick={openPhoneSearch}
-            className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
-          >
-            <Search className="w-4 h-4 text-blue-400" /> SEARCH
-          </button>
-        </div>
 
         <div className="relative w-60 h-60 mx-auto rounded-full bg-[#121422] border-2 border-white/10 shadow-2xl p-2 flex items-center justify-center my-2">
           <button

@@ -764,7 +764,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         data-tv-always-focus="true"
         data-tv-autofocus="true"
         onClick={onClose}
-        className={`absolute right-6 top-6 z-[90] rounded-2xl border border-white/30 bg-black/70 p-3 text-white shadow-2xl transition hover:bg-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400 ${chromeClass}`}
+        className="absolute right-6 top-6 z-[90] rounded-2xl border border-white/30 bg-black/70 p-3 text-white shadow-2xl transition hover:bg-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400"
         title="Close stream"
       >
         <X className="h-6 w-6" />
