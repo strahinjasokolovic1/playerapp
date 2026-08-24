@@ -1031,7 +1031,7 @@ export default function App() {
   const currentPlaylist = playlists.find((p) => p.id === activePlaylistId) || null;
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#05060b] text-[#e0e0e0] overflow-hidden font-sans select-none relative">
+    <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-background font-sans text-foreground select-none">
       {/* Background Radial Glow */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(59,130,246,0.08),transparent_50%)] pointer-events-none z-0" />
 
@@ -1065,7 +1065,7 @@ export default function App() {
         />
 
         {/* Center Content View Canvas */}
-        <main className="flex-1 bg-slate-950/60 overflow-hidden relative">
+        <main className="relative flex-1 overflow-hidden bg-background/60">
           {activeTab === 'live' && (
             <LiveTvView
               channels={channels}

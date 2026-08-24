@@ -13,6 +13,8 @@ import {
   User,
 } from 'lucide-react';
 import { ContentTab, UserProfile } from '../types';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface SidebarNavProps {
   activeTab: ContentTab;
@@ -71,14 +73,15 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
-              <button
+              <Button
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
                 data-tv-primary="true"
                 data-tv-autofocus={isActive ? 'true' : undefined}
                 data-tv-initial-focus={item.id === 'live' ? 'true' : undefined}
                 data-tv-zone="sidebar"
-                className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-xs font-medium transition group relative focus:outline-none focus:ring-4 focus:ring-blue-500 focus:bg-blue-600/30 focus:text-white ${
+                variant="ghost"
+                className={`h-auto w-full justify-start gap-3.5 rounded-xl border-l-2 px-3.5 py-3 text-xs font-medium transition group relative ${
                   isActive
                     ? 'bg-blue-600/10 border-l-2 border-blue-500 text-blue-400 font-bold'
                     : 'border-l-2 border-transparent text-gray-400 hover:text-white hover:bg-white/5'
@@ -93,15 +96,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 <span className="hidden md:inline truncate">{item.label}</span>
 
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span
-                    className={`ml-auto hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                      isActive ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : 'bg-white/5 text-gray-500'
-                    }`}
-                  >
+                  <Badge variant={isActive ? 'default' : 'secondary'} className="ml-auto hidden font-mono text-[10px] md:inline-flex">
                     {item.badge > 999 ? '999+' : item.badge}
-                  </span>
+                  </Badge>
                 )}
-              </button>
+              </Button>
             );
           })}
         </nav>

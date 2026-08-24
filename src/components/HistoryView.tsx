@@ -1,6 +1,9 @@
 import React from 'react';
 import { History, Play, Trash2, Clock, Tv, Film } from 'lucide-react';
 import { RecentlyWatched } from '../types';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 interface HistoryViewProps {
   history: RecentlyWatched[];
@@ -32,12 +35,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
         </div>
 
         {history.length > 0 && (
-          <button
+          <Button
             onClick={onClearHistory}
-            className="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-rose-600/20 hover:border-rose-500 text-gray-300 hover:text-rose-400 text-xs font-medium flex items-center gap-1.5 transition"
+            variant="outline"
+            size="sm"
           >
-            <Trash2 className="w-3.5 h-3.5" /> Clear History
-          </button>
+            <Trash2 data-icon="inline-start" /> Clear History
+          </Button>
         )}
       </div>
 
@@ -52,7 +56,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
       ) : (
         <div className="flex-1 overflow-y-auto space-y-3 pr-1 scrollbar-thin scrollbar-thumb-white/10">
           {history.map((item) => (
-            <div
+            <Card
               key={item.id}
               onClick={() => onPlayItem(item)}
               className="group bg-[#1a1c2a] border border-white/5 hover:border-blue-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-4 cursor-pointer transition shadow-xl"
@@ -65,8 +69,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] font-bold uppercase tracking-wider ${
                         item.type === 'live'
                           ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                           : item.type === 'movie'
@@ -75,7 +80,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
                       }`}
                     >
                       {item.type}
-                    </span>
+                    </Badge>
                     <span className="text-[10px] text-gray-500">{formatTimeAgo(item.timestamp)}</span>
                   </div>
                   <h4 className="font-bold text-white text-xs truncate group-hover:text-blue-400 transition mt-0.5">
@@ -85,10 +90,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
                 </div>
               </div>
 
-              <button className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-blue-600/20 shrink-0">
-                <Play className="w-3.5 h-3.5 fill-white" /> Resume Stream
-              </button>
-            </div>
+              <Button size="sm" className="shrink-0">
+                <Play data-icon="inline-start" className="fill-current" /> Resume Stream
+              </Button>
+            </Card>
           ))}
         </div>
       )}

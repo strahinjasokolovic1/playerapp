@@ -1,6 +1,9 @@
 import React from 'react';
 import { FolderSync, Plus, Check, Trash2, Server, Link as LinkIcon, Sparkles, RefreshCw } from 'lucide-react';
 import { Playlist } from '../types';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 interface PlaylistsViewProps {
   playlists: Playlist[];
@@ -31,12 +34,12 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
           </div>
         </div>
 
-        <button
+        <Button
           onClick={onOpenAddModal}
-          className="px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center gap-2 shadow-lg shadow-blue-600/20 transition"
+          className="rounded-full shadow-lg shadow-primary/20"
         >
-          <Plus className="w-4 h-4" /> Add New Playlist
-        </button>
+          <Plus data-icon="inline-start" /> Add New Playlist
+        </Button>
       </div>
 
       {/* Playlists Cards Grid */}
@@ -45,7 +48,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
           const isActive = pl.id === activePlaylistId;
 
           return (
-            <div
+            <Card
               key={pl.id}
               className={`group bg-[#1a1c2a] border rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 ${
                 isActive
@@ -79,9 +82,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                   </div>
 
                   {isActive && (
-                    <span className="px-3 py-1 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center gap-1 shadow-md">
-                      <Check className="w-3 h-3" /> ACTIVE
-                    </span>
+                    <Badge><Check data-icon="inline-start" /> ACTIVE</Badge>
                   )}
                 </div>
 
@@ -146,7 +147,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                   </button>
                 )}
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>

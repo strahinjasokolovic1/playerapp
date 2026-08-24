@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { Playlist, AppSettings, UserProfile } from '../types';
 import { getFullscreenElement, toggleDocumentFullscreen } from '../utils/fullscreen';
+import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface NavbarProps {
   playlists: Playlist[];
@@ -231,20 +233,22 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         {/* Fullscreen (F11) Toggle Button */}
-        <button
-          onClick={toggleFullscreen}
-          data-tv-primary="true"
-          data-tv-zone="header-controls"
-          className={`p-2.5 rounded-xl border transition flex items-center gap-1.5 text-xs font-medium ${
-            isFullscreen
-              ? 'bg-blue-600/30 border-blue-500/60 text-blue-400'
-              : 'bg-white/5 hover:bg-white/10 border-white/10 text-gray-300 hover:text-white'
-          }`}
-          title={isFullscreen ? 'Exit Fullscreen (F11)' : 'Enter Fullscreen (F11)'}
-        >
-          {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-          <span className="hidden xl:inline text-[10px] font-mono font-bold tracking-wider">FULLSCREEN</span>
-        </button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                onClick={toggleFullscreen}
+                data-tv-primary="true"
+                data-tv-zone="header-controls"
+                variant={isFullscreen ? 'secondary' : 'outline'}
+                size="icon"
+              />
+            }
+          >
+            {isFullscreen ? <Minimize /> : <Maximize />}
+          </TooltipTrigger>
+          <TooltipContent>{isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}</TooltipContent>
+        </Tooltip>
 
         {/* Settings Button */}
         <button

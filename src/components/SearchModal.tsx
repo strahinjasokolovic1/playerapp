@@ -3,6 +3,9 @@ import { Search, X, Tv, Film, Clapperboard, Play, ChevronLeft } from 'lucide-rea
 import { Channel, Movie, Series } from '../types';
 import { PosterImage } from './PosterImage';
 import { isBackKey } from '../utils/tizen';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 
 interface SearchModalProps {
   channels: Channel[];
@@ -78,26 +81,28 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const totalResults = matchingChannels.length + matchingMovies.length + matchingSeries.length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-start justify-center pt-20 p-4 select-none">
-      <div className="bg-[#0a0b14] border border-white/10 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative flex flex-col">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-2xl overflow-hidden rounded-3xl border-white/10 bg-card p-0 shadow-2xl">
+        <DialogTitle className="sr-only">Search your library</DialogTitle>
         {/* Search Bar Input Header */}
         <div className="p-4 border-b border-white/10 flex items-center gap-3">
-          <button
+          <Button
             onClick={onClose}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-gray-300 hover:text-white font-bold text-xs transition shrink-0 focus:ring-4 focus:ring-blue-500"
+            variant="outline"
+            size="sm"
             title="Nazad (TV Back / Esc)"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft data-icon="inline-start" />
             <span>Back</span>
-          </button>
+          </Button>
           <Search className="w-5 h-5 text-blue-400 shrink-0" />
-          <input
+          <Input
             type="text"
             autoFocus
             placeholder="Type at least 2 characters to search..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-transparent text-white placeholder-gray-500 font-medium text-sm outline-none"
+            className="w-full border-0 bg-transparent shadow-none focus-visible:ring-0"
           />
           <button onClick={onClose} className="p-2 rounded-full bg-black/80 border border-white/10 text-gray-400 hover:text-white transition shrink-0">
             <X className="w-5 h-5" />
@@ -202,7 +207,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

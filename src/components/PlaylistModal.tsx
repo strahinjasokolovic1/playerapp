@@ -5,6 +5,8 @@ import { XtreamClient } from '../utils/xtreamClient';
 import { parseM3uContent } from '../utils/m3uParser';
 import { loadAndParseM3u } from '../utils/m3uLoader';
 import { isBackKey } from '../utils/tizen';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 interface PlaylistModalProps {
   onClose: () => void;
@@ -185,8 +187,9 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none">
-      <div className="bg-[#0a0b14] border border-white/10 rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl relative flex flex-col">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-xl overflow-hidden rounded-3xl border-white/10 bg-card p-0 shadow-2xl">
+        <DialogTitle className="sr-only">Add IPTV playlist profile</DialogTitle>
         {/* Header */}
         <div className="p-6 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -199,12 +202,13 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
             </div>
           </div>
 
-          <button
+          <Button
             onClick={onClose}
-            className="p-2 rounded-full bg-black/80 border border-white/10 text-gray-400 hover:text-white transition"
+            variant="outline"
+            size="icon"
           >
-            <X className="w-5 h-5" />
-          </button>
+            <X />
+          </Button>
         </div>
 
         {/* Tab Switcher */}
@@ -416,7 +420,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

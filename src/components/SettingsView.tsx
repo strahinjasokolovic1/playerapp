@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Settings, ShieldCheck, Lock, Monitor, Cpu, Check, AlertCircle, LogOut } from 'lucide-react';
 import { AppSettings, AspectRatioOption } from '../types';
+import { Switch } from '@/components/ui/switch';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -37,7 +39,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
 
       <div className="flex-1 overflow-y-auto space-y-5 max-w-3xl pr-1 scrollbar-thin scrollbar-thumb-white/10">
         {/* Stream Proxy Settings */}
-        <div className="bg-[#1a1c2a] border border-white/5 rounded-2xl p-5 space-y-3 shadow-xl">
+        <Card>
+          <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Cpu className="w-5 h-5 text-blue-400" />
@@ -46,16 +49,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
                 <p className="text-xs text-gray-400">Proxies stream requests through backend server to bypass CORS & IPTV header checks</p>
               </div>
             </div>
-            <button
-              onClick={() => onUpdateSettings({ useServerProxy: !settings.useServerProxy })}
-              className={`w-12 h-6 rounded-full transition p-1 flex items-center ${
-                settings.useServerProxy ? 'bg-blue-600 justify-end' : 'bg-white/10 justify-start'
-              }`}
-            >
-              <div className="w-4 h-4 bg-white rounded-full shadow" />
-            </button>
+            <Switch
+              checked={settings.useServerProxy}
+              onCheckedChange={(checked) => onUpdateSettings({ useServerProxy: checked })}
+              aria-label="Enable server stream proxying"
+            />
           </div>
-        </div>
+          </CardHeader>
+          <CardContent className="pt-0" />
+        </Card>
 
         {/* Default Aspect Ratio */}
         <div className="bg-[#1a1c2a] border border-white/5 rounded-2xl p-5 space-y-3 shadow-xl">
