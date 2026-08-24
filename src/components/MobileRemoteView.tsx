@@ -301,7 +301,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     extra?: Record<string, string>
   ) => {
     showHapticFeedback(
-      action === 'SET_SUBTITLE' ? extra?.subtitleId || 'OFF' : action === 'TOGGLE_FULLSCREEN' ? 'F11 ON TV' : action
+      action === 'SET_SUBTITLE' ? extra?.subtitleId || 'OFF' : action === 'TOGGLE_FULLSCREEN' ? 'TV FULLSCREEN' : action
     );
     remoteSync.sendCommand('PLAYER_CONTROL', { action, ...extra });
   };

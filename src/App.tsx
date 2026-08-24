@@ -17,13 +17,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
 import { loadAndParseM3u } from './utils/m3uLoader';
-import {
-  armRemoteFullscreenToggle,
-  confirmArmedFullscreen,
-  dismissArmedFullscreen,
-  subscribeFullscreenUi,
-  type FullscreenUiState,
-} from './utils/fullscreen';
+import { toggleDocumentFullscreen } from './utils/fullscreen';
 
 import {
   Playlist,
@@ -261,10 +255,6 @@ export default function App() {
   // Modals Visibility
   const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
-  const [fullscreenUi, setFullscreenUi] = useState<FullscreenUiState>({
-    armed: false,
-    blockedByExtension: false,
-  });
 
   const navigationRef = useRef({
     activePlayingItem,
@@ -283,8 +273,6 @@ export default function App() {
   const goBackInAppRef = useRef(() => {});
   const goHomeInAppRef = useRef(() => {});
   const skipPlaybackRef = useRef((_direction: 'NEXT' | 'PREV') => {});
-
-  useEffect(() => subscribeFullscreenUi(setFullscreenUi), []);
 
   // Save changes to localStorage safely
   useEffect(() => {
@@ -787,7 +775,6 @@ export default function App() {
     setShowSearchModal(false);
     setShowAddPlaylistModal(false);
     setSelectedSeriesForView(null);
-    dismissArmedFullscreen();
     setActiveTab('live');
     window.setTimeout(() => ensureFocusableInContext(), 80);
   };
@@ -956,7 +943,7 @@ export default function App() {
         } else if (action === 'SEEK_BACK') {
           window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'SEEK_BACK' } }));
         } else if (action === 'TOGGLE_FULLSCREEN') {
-          armRemoteFullscreenToggle();
+          toggleDocumentFullscreen();
         } else if (action === 'SET_SUBTITLE') {
           window.dispatchEvent(
             new CustomEvent(PLAYER_REMOTE_EVENT, {
@@ -1227,40 +1214,6 @@ export default function App() {
         />
       )}
 
-      {fullscreenUi.armed && (
-        <div className="fixed inset-x-0 top-24 z-[120] flex justify-center px-4" data-tv-overlay="true">
-          <div className="w-full max-w-xl rounded-2xl border border-blue-400/40 bg-[#0a0b14]/95 p-4 shadow-2xl backdrop-blur">
-            <p className="text-sm font-bold text-white text-center">
-              {fullscreenUi.blockedByExtension
-                ? 'A browser security extension is blocking scripted fullscreen.'
-                : 'Phone cannot start fullscreen. Chrome blocks remote OK.'}
-            </p>
-            <p className="mt-1 text-center text-xs text-gray-400">
-              On this TV, press F11 on the keyboard, or click the blue button with a mouse. The phone OK key will not work.
-            </p>
-            <div className="mt-3 flex justify-center gap-2">
-              <button
-                type="button"
-                data-tv-skip="true"
-                onPointerUp={(event) => confirmArmedFullscreen(event.nativeEvent)}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
-              >
-                Enter fullscreen
-              </button>
-              <button
-                type="button"
-                data-tv-primary="true"
-                data-tv-autofocus="true"
-                data-tv-initial-focus="true"
-                onClick={() => dismissArmedFullscreen()}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 text-xs font-bold"
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
