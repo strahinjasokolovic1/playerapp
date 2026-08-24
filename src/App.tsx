@@ -112,27 +112,8 @@ export default function App() {
     const legacyBuiltinUrls = new Set([
       'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8',
       'https://iptv-org.github.io/iptv/index.category.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/top-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/action-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/adventure-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/animation-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/comedy-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/crime-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/documentary-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/drama-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/family-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/fantasy-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/history-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/horror-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/music-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/mystery-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/romance-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/science-fiction-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/tv-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/thriller-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/war-movies.m3u',
-      'https://aymrgknetzpucldhpkwm.supabase.co/storage/v1/object/public/tmdb/western-movies.m3u',
     ]);
+    const legacyBrokenM3uHost = 'supabase.co/storage/v1/object/public/tmdb/';
 
     const saved = localStorage.getItem(STORAGE_PLAYLISTS);
     if (saved) {
@@ -143,7 +124,14 @@ export default function App() {
             (p) => p.id === DINO_XTREAM_PLAYLIST_ID || p.credentials?.serverUrl?.includes('line.dino.ws')
           );
           const normalized = parsed
-            .filter((p) => p.id !== DEMO_PLAYLIST_ID && p.type !== 'demo' && !legacyBuiltinUrls.has(p.m3uUrl || ''))
+            .filter(
+              (p) =>
+                p.id !== DEMO_PLAYLIST_ID &&
+                p.type !== 'demo' &&
+                !legacyBuiltinUrls.has(p.m3uUrl || '') &&
+                !p.m3uUrl?.includes(legacyBrokenM3uHost) &&
+                !p.m3uUrls?.some((url) => url.includes(legacyBrokenM3uHost))
+            )
             .map((p) => {
               const matchingBuiltin = builtinM3uById.get(p.id);
 
@@ -255,6 +243,7 @@ export default function App() {
   // Modals Visibility
   const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
+  const [contentOverlayOpen, setContentOverlayOpen] = useState(false);
 
   const navigationRef = useRef({
     activePlayingItem,
@@ -1047,6 +1036,7 @@ export default function App() {
         onUpdateSettings={(newVal) => setSettings((prev) => ({ ...prev, ...newVal }))}
         userProfile={userProfile}
         onLogout={handleLogout}
+        hidden={Boolean(activePlayingItem) || contentOverlayOpen}
       />
 
       {/* Main App Body */}
@@ -1084,6 +1074,7 @@ export default function App() {
               onPlayMovie={handlePlayMovie}
               favorites={favorites}
               onToggleFavorite={handleToggleFavorite}
+              onOverlayChange={setContentOverlayOpen}
             />
           )}
 
@@ -1097,6 +1088,7 @@ export default function App() {
               onFetchSeriesDetails={handleFetchSeriesDetails}
               initialSeries={selectedSeriesForView}
               onClearInitialSeries={() => setSelectedSeriesForView(null)}
+              onOverlayChange={setContentOverlayOpen}
             />
           )}
 

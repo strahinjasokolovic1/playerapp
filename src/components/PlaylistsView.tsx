@@ -30,7 +30,6 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Playlists</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Xtream and M3U playlists</p>
           </div>
         </div>
 
@@ -43,14 +42,14 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
       </div>
 
       {/* Playlists Cards Grid */}
-      <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pr-1 scrollbar-thin scrollbar-thumb-white/10">
+      <div className="flex-1 overflow-y-auto flex flex-col gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10">
         {playlists.map((pl) => {
           const isActive = pl.id === activePlaylistId;
 
           return (
             <Card
               key={pl.id}
-              className={`group bg-[#1a1c2a] border rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 ${
+              className={`group w-full bg-[#1a1c2a] border rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 ${
                 isActive
                   ? 'border-blue-500/80 shadow-2xl shadow-blue-500/10'
                   : 'border-white/5 hover:border-white/20'
@@ -81,9 +80,20 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                     </div>
                   </div>
 
-                  {isActive && (
-                    <Badge><Check data-icon="inline-start" /> ACTIVE</Badge>
-                  )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isActive && (
+                      <Badge><Check data-icon="inline-start" /> ACTIVE</Badge>
+                    )}
+                    {!isActive && (
+                      <Button
+                        onClick={() => onSelectPlaylist(pl.id)}
+                        size="sm"
+                        className="h-8 rounded-full px-3 text-[11px] whitespace-nowrap"
+                      >
+                        Switch to Active
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 {(pl.liveCount > 0 || pl.movieCount > 0 || pl.seriesCount > 0) && (
@@ -121,14 +131,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
 
               {/* Action Buttons */}
               <div className="flex items-center gap-2 pt-3 border-t border-white/5">
-                {!isActive ? (
-                  <button
-                    onClick={() => onSelectPlaylist(pl.id)}
-                    className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-1.5 shadow-md transition"
-                  >
-                    Switch to Active
-                  </button>
-                ) : (
+                {isActive && (
                   <button
                     disabled
                     className="flex-1 py-2.5 rounded-xl bg-white/5 text-gray-400 font-medium text-xs text-center cursor-default border border-white/5"

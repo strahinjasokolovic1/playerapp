@@ -32,6 +32,7 @@ interface NavbarProps {
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
   userProfile?: UserProfile | null;
   onLogout?: () => void;
+  hidden?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -45,6 +46,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onUpdateSettings,
   userProfile,
   onLogout,
+  hidden = false,
 }) => {
   const [timeStr, setTimeStr] = useState('');
   const [dateStr, setDateStr] = useState('');
@@ -84,19 +86,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  return (
-    <header className="h-20 bg-[#0a0b14]/80 backdrop-blur-xl border-b border-white/5 sticky top-0 z-30 px-8 flex items-center justify-between select-none">
-      {/* Brand & App Title */}
-      <div className="flex items-center gap-6">
-        <div>
-          <div className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent tracking-tight">
-            ASTRA IPTV
-          </div>
-          <div className="text-[10px] text-blue-500/80 font-bold tracking-widest mt-0.5">
-            ULTRA PREVIEW
-          </div>
-        </div>
+  if (hidden) return null;
 
+  return (
+    <header className="h-20 bg-[#0a0b14]/95 border-b border-white/5 px-8 flex items-center justify-between select-none">
+      {/* Active playlist menu */}
+      <div className="flex items-center gap-6">
         {/* Active Playlist Dropdown */}
         <div className="relative hidden md:block">
           <button

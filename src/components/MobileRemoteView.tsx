@@ -550,7 +550,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
             {activeFeedback}
           </span>
         ) : (
-          <span className="text-[10px] text-gray-500 font-mono">Connected to Smart TV</span>
+          <span className="text-[10px] text-gray-500 font-mono">Ready</span>
         )}
       </div>
 
@@ -806,7 +806,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           </div>
           <div className="flex-1 overflow-y-auto space-y-2">
             {searchQuery.trim().length < 2 ? (
-              <p className="text-center text-xs text-gray-500 pt-10">Type at least 2 characters. Keyboard stays on the phone.</p>
+              <p className="text-center text-xs text-gray-500 pt-10">Start typing to search.</p>
             ) : searchLoading && searchResults.length === 0 ? (
               <p className="text-center text-xs text-gray-400 pt-10">Searching TV library...</p>
             ) : searchResults.length === 0 ? (

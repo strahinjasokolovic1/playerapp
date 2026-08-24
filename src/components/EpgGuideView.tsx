@@ -31,7 +31,6 @@ export const EpgGuideView: React.FC<EpgGuideViewProps> = ({ channels, onPlayChan
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Electronic Program Guide (EPG)</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Live timeline schedule for active channels</p>
           </div>
         </div>
 
@@ -43,11 +42,6 @@ export const EpgGuideView: React.FC<EpgGuideViewProps> = ({ channels, onPlayChan
       {/* Pagination Controls */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-400 shrink-0 border-b border-white/5 pb-2">
-          <div>
-            Showing <span className="text-white font-bold">{paginatedChannels.length}</span> of{' '}
-            <span className="text-white font-bold">{channels.length}</span> channels
-          </div>
-
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}

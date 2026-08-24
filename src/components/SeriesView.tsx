@@ -14,6 +14,7 @@ interface SeriesViewProps {
   onFetchSeriesDetails?: (seriesId: string) => Promise<Season[]>;
   initialSeries?: Series | null;
   onClearInitialSeries?: () => void;
+  onOverlayChange?: (open: boolean) => void;
 }
 
 const ITEMS_PER_PAGE = 21;
@@ -27,6 +28,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
   onFetchSeriesDetails,
   initialSeries,
   onClearInitialSeries,
+  onOverlayChange,
 }) => {
   const [selectedCatId, setSelectedCatId] = useState<string>('all-series');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -34,6 +36,11 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
   const [activeSeasonNum, setActiveSeasonNum] = useState<number>(1);
   const [loadingDetails, setLoadingDetails] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
+
+  useEffect(() => {
+    onOverlayChange?.(Boolean(selectedSeries));
+    return () => onOverlayChange?.(false);
+  }, [selectedSeries, onOverlayChange]);
 
   useEffect(() => {
     const onGoHome = () => handleCloseModal();
@@ -154,9 +161,6 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">TV Series & Shows</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Showing <span className="text-white font-bold">{filteredSeries.length}</span> of {seriesList.length} series
-            </p>
           </div>
         </div>
 
@@ -197,10 +201,6 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-400 shrink-0 border-b border-white/5 pb-2">
-          <div>
-            Page <span className="text-white font-bold">{currentPage}</span> of{' '}
-            <span className="text-white font-bold">{totalPages}</span> ({filteredSeries.length} total series)
-          </div>
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}
@@ -250,7 +250,6 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
         <div className="flex-1 bg-white/5 border border-white/10 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
           <Clapperboard className="w-12 h-12 text-gray-600 mb-3" />
           <h3 className="text-lg font-bold text-gray-300">No series found</h3>
-          <p className="text-xs text-gray-500 mt-1 max-w-sm">Try selecting a different category or search term.</p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 items-start gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10 content-start">
@@ -272,9 +271,9 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                     void handleOpenSeries(series);
                   }
                 }}
-                className="group relative h-full bg-[#141726] border border-white/10 hover:border-blue-500/50 rounded-2xl overflow-hidden transition-all duration-200 shadow-xl flex flex-col focus:outline-none focus:ring-4 focus:ring-blue-500 focus:scale-[1.02] cursor-pointer min-h-[320px]"
+                className="group relative h-[300px] sm:h-[320px] lg:h-[340px] shrink-0 bg-[#141726] border border-white/10 hover:border-blue-500/50 rounded-2xl overflow-hidden transition-all duration-200 shadow-xl focus:outline-none focus:ring-4 focus:ring-blue-500 focus:scale-[1.02] cursor-pointer"
               >
-                <div className="relative aspect-[2/3] bg-black/40">
+                <div className="absolute inset-0 bg-black/40">
                   <PosterImage src={series.cover} title={series.name} type="series" className="w-full h-full" />
                   <div className="absolute inset-x-0 top-0 p-2 flex items-start justify-between gap-2">
                     <span className="px-2 py-1 rounded-lg bg-black/70 border border-white/10 font-mono text-[10px] font-bold text-blue-300 backdrop-blur-sm">
@@ -300,6 +299,9 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                       {series.name || 'Untitled'}
                     </h3>
                     <div className="flex items-center justify-between gap-2 text-[10px]">
+                      <span className="px-2 py-1 rounded-full bg-blue-500/15 text-blue-200 font-bold">
+                        {series.year || 'Year N/A'}
+                      </span>
                       <span className="px-2 py-1 rounded-full bg-white/10 text-white/90 truncate">
                         {series.genre || 'Series'}
                       </span>
@@ -310,25 +312,6 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex-1 p-3 flex flex-col justify-between gap-3">
-                  <div>
-                    <h3 className="font-bold text-white text-sm leading-tight line-clamp-2 min-h-[2.5rem] group-hover:text-blue-300 transition" title={series.name}>
-                      {series.name}
-                    </h3>
-                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-gray-400">
-                      <span className="truncate">{series.year || 'Unknown year'}</span>
-                      <span className="truncate">{series.seasons?.length || 0} seasons</span>
-                    </div>
-                  </div>
-
-                  <button
-                    data-tv-skip="true"
-                    onClick={() => void handleOpenSeries(series)}
-                    className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition"
-                  >
-                    <Play className="w-4 h-4 fill-white" /> View Series
-                  </button>
-                </div>
               </div>
             );
           })}
@@ -336,7 +319,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
       )}
 
       {selectedSeries && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none" data-tv-overlay="true">
+        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none" data-tv-overlay="true">
           <div className="bg-[#0a0b14] border border-white/10 rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-hidden shadow-2xl relative flex flex-col">
             <div className="relative h-48 sm:h-56 w-full bg-black/60 shrink-0">
               <img src={selectedSeries.backdrop || selectedSeries.cover} alt="" className="w-full h-full object-cover" />

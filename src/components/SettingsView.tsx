@@ -32,7 +32,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Application Preferences</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Stream decoding, aspect ratios, and parental security controls</p>
           </div>
         </div>
       </div>
@@ -46,7 +45,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
               <Cpu className="w-5 h-5 text-blue-400" />
               <div>
                 <h3 className="font-bold text-white text-sm">Server Stream Proxying</h3>
-                <p className="text-xs text-gray-400">Proxies stream requests through backend server to bypass CORS & IPTV header checks</p>
               </div>
             </div>
             <Switch
@@ -65,7 +63,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
             <Monitor className="w-5 h-5 text-blue-400" />
             <div>
               <h3 className="font-bold text-white text-sm">Default Player Aspect Ratio</h3>
-              <p className="text-xs text-gray-400">Initial screen scaling format for video player</p>
             </div>
           </div>
 
@@ -93,7 +90,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
               <Lock className="w-5 h-5 text-amber-400" />
               <div>
                 <h3 className="font-bold text-white text-sm">Parental Control Lock</h3>
-                <p className="text-xs text-gray-400">Require PIN code to access restricted adult categories</p>
               </div>
             </div>
 

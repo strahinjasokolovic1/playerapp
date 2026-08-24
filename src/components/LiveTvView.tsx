@@ -99,9 +99,6 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Live Channels</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Showing <span className="text-white font-bold">{filteredChannels.length}</span> of {channels.length} live broadcasts
-            </p>
           </div>
         </div>
 
@@ -162,11 +159,6 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
       {/* Pagination Controls Header */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-400 shrink-0 border-b border-white/5 pb-2">
-          <div>
-            Page <span className="text-white font-bold">{currentPage}</span> of{' '}
-            <span className="text-white font-bold">{totalPages}</span> ({filteredChannels.length} total channels)
-          </div>
-
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}
@@ -219,9 +211,6 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
         <div className="flex-1 bg-white/5 border border-white/10 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
           <Tv className="w-12 h-12 text-gray-600 mb-3" />
           <h3 className="text-lg font-bold text-gray-300">No channels found</h3>
-          <p className="text-xs text-gray-500 mt-1 max-w-sm">
-            Try clearing search filters or select a different category.
-          </p>
         </div>
       ) : settings.layoutMode === 'grid' ? (
         <div className="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10">

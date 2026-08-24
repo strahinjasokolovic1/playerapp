@@ -30,7 +30,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Recently Watched & Resume</h2>
-            <p className="text-xs text-gray-400 mt-0.5">{history.length} recently accessed channels, movies, and episodes</p>
           </div>
         </div>
 
@@ -49,9 +48,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
         <div className="flex-1 bg-white/5 border border-white/10 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
           <Clock className="w-12 h-12 text-gray-600 mb-3" />
           <h3 className="text-lg font-bold text-gray-300">No playback history yet</h3>
-          <p className="text-xs text-gray-500 mt-1 max-w-sm">
-            Streams you play will automatically appear here so you can easily resume watching!
-          </p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto space-y-3 pr-1 scrollbar-thin scrollbar-thumb-white/10">

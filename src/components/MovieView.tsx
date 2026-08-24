@@ -11,6 +11,7 @@ interface MovieViewProps {
   onPlayMovie: (movie: Movie) => void;
   favorites: string[];
   onToggleFavorite: (movieId: string) => void;
+  onOverlayChange?: (open: boolean) => void;
 }
 
 const ITEMS_PER_PAGE = 21;
@@ -21,11 +22,17 @@ export const MovieView: React.FC<MovieViewProps> = ({
   onPlayMovie,
   favorites,
   onToggleFavorite,
+  onOverlayChange,
 }) => {
   const [selectedCatId, setSelectedCatId] = useState<string>('all-movies');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [page, setPage] = useState<number>(1);
+
+  useEffect(() => {
+    onOverlayChange?.(Boolean(selectedMovie));
+    return () => onOverlayChange?.(false);
+  }, [selectedMovie, onOverlayChange]);
 
   useEffect(() => {
     const onGoHome = () => setSelectedMovie(null);
@@ -111,9 +118,6 @@ export const MovieView: React.FC<MovieViewProps> = ({
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Movies VOD Library</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Showing <span className="text-white font-bold">{filteredMovies.length}</span> of {movies.length} titles
-            </p>
           </div>
         </div>
 
@@ -154,10 +158,6 @@ export const MovieView: React.FC<MovieViewProps> = ({
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-400 shrink-0 border-b border-white/5 pb-2">
-          <div>
-            Page <span className="text-white font-bold">{currentPage}</span> of{' '}
-            <span className="text-white font-bold">{totalPages}</span> ({filteredMovies.length} total results)
-          </div>
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}
@@ -207,7 +207,6 @@ export const MovieView: React.FC<MovieViewProps> = ({
         <div className="flex-1 bg-white/5 border border-white/10 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
           <Film className="w-12 h-12 text-gray-600 mb-3" />
           <h3 className="text-lg font-bold text-gray-300">No movies found</h3>
-          <p className="text-xs text-gray-500 mt-1 max-w-sm">Try searching for a different movie title or genre.</p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 items-start gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10 content-start">
@@ -229,9 +228,9 @@ export const MovieView: React.FC<MovieViewProps> = ({
                     setSelectedMovie(movie);
                   }
                 }}
-                className="group relative h-full bg-[#141726] border border-white/10 hover:border-amber-500/50 rounded-2xl overflow-hidden transition-all duration-200 shadow-xl flex flex-col focus:outline-none focus:ring-4 focus:ring-amber-500 focus:scale-[1.02] cursor-pointer min-h-[320px]"
+                className="group relative h-[300px] sm:h-[320px] lg:h-[340px] shrink-0 bg-[#141726] border border-white/10 hover:border-amber-500/50 rounded-2xl overflow-hidden transition-all duration-200 shadow-xl focus:outline-none focus:ring-4 focus:ring-amber-500 focus:scale-[1.02] cursor-pointer"
               >
-                <div className="relative aspect-[2/3] bg-black/40">
+                <div className="absolute inset-0 bg-black/40">
                   <PosterImage src={movie.poster} title={movie.name} type="movie" className="w-full h-full" />
                   <div className="absolute inset-x-0 top-0 p-2 flex items-start justify-between gap-2">
                     <span className="px-2 py-1 rounded-lg bg-black/70 border border-white/10 font-mono text-[10px] font-bold text-amber-300 backdrop-blur-sm">
@@ -257,6 +256,9 @@ export const MovieView: React.FC<MovieViewProps> = ({
                       {movie.name || 'Untitled'}
                     </h3>
                     <div className="flex items-center justify-between gap-2 text-[10px]">
+                      <span className="px-2 py-1 rounded-full bg-amber-500/15 text-amber-200 font-bold">
+                        {movie.year || 'Year N/A'}
+                      </span>
                       <span className="px-2 py-1 rounded-full bg-white/10 text-white/90 truncate">
                         {movie.genre || 'Movie'}
                       </span>
@@ -267,25 +269,6 @@ export const MovieView: React.FC<MovieViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex-1 p-3 flex flex-col justify-between gap-3">
-                  <div>
-                    <h3 className="font-bold text-white text-sm leading-tight line-clamp-2 min-h-[2.5rem] group-hover:text-amber-300 transition" title={movie.name}>
-                      {movie.name}
-                    </h3>
-                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-gray-400">
-                      <span className="truncate">{movie.year || 'Unknown year'}</span>
-                      <span className="truncate">{movie.duration || 'VOD stream'}</span>
-                    </div>
-                  </div>
-
-                  <button
-                    data-tv-skip="true"
-                    onClick={() => setSelectedMovie(movie)}
-                    className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition"
-                  >
-                    <Play className="w-4 h-4 fill-slate-950" /> Watch Movie
-                  </button>
-                </div>
               </div>
             );
           })}
@@ -293,7 +276,7 @@ export const MovieView: React.FC<MovieViewProps> = ({
       )}
 
       {selectedMovie && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none" data-tv-overlay="true">
+        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none" data-tv-overlay="true">
           <div className="bg-[#0a0b14] border border-white/10 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative flex flex-col animate-in fade-in zoom-in-95 duration-200">
             <div className="relative h-60 sm:h-64 w-full bg-black/60">
               <img src={selectedMovie.backdrop || selectedMovie.poster} alt="" className="w-full h-full object-cover" />

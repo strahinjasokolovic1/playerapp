@@ -99,7 +99,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           <Input
             type="text"
             autoFocus
-            placeholder="Type at least 2 characters to search..."
+            placeholder="Search..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full border-0 bg-transparent shadow-none focus-visible:ring-0"
@@ -113,7 +113,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6 scrollbar-thin scrollbar-thumb-white/10">
           {!query || query.trim().length < 2 ? (
             <div className="text-center py-12 text-gray-500 text-xs">
-              Type at least 2 characters above to search across channels, movies, and TV shows.
+              Start typing to search.
             </div>
           ) : totalResults === 0 ? (
             <div className="text-center py-12 text-gray-400 text-xs">

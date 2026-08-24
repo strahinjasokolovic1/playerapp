@@ -60,7 +60,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     <aside className="w-20 md:w-64 bg-[#0a0b14] border-r border-white/5 flex flex-col justify-between py-6 px-3 select-none shrink-0">
       <div className="space-y-6">
         <div className="px-3 hidden md:flex items-center justify-between">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-blue-500/80">Navigation Menu</p>
           {userProfile && (
             <span className="text-[10px] font-mono font-medium text-gray-400 truncate max-w-[100px]">
               {userProfile.name}
@@ -132,17 +131,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           </div>
         )}
 
-        <div className="p-3.5 bg-blue-600/10 rounded-xl border border-blue-500/20 hidden md:block space-y-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-blue-400">
-            <Sparkles className="w-4 h-4 text-blue-400" />
-            <span>Tizen Smart TV Mode</span>
-          </div>
-          <p className="text-[10px] text-gray-300 font-mono leading-tight">
-            • 4-Way Arrow DPAD Navigation<br />
-            • TV Back Key (10009 / Esc)<br />
-            • CH ▲ / CH ▼ Channel Swap
-          </p>
-        </div>
       </div>
     </aside>
   );

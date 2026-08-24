@@ -36,7 +36,6 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Favorites & Bookmarks</h2>
-            <p className="text-xs text-gray-400 mt-0.5">{totalCount} bookmarked items across channels, movies, and series</p>
           </div>
         </div>
 

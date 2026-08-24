@@ -127,3 +127,280 @@
   transform: scale(1.04);
   z-index: 30;
 }
+
+@media (max-width: 767px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  header {
+    min-height: 4.25rem;
+    height: auto !important;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem !important;
+  }
+
+  header > :first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  header > :first-child > div:first-child > div:first-child {
+    font-size: 1.15rem;
+  }
+
+  header > :nth-child(2) {
+    order: 3;
+    flex: 1 0 100%;
+  }
+
+  header > :nth-child(2) button {
+    width: 100% !important;
+  }
+
+  header > :last-child {
+    gap: 0.35rem !important;
+  }
+
+  header > :last-child > :first-child {
+    display: none;
+  }
+
+  header > :last-child > button {
+    padding: 0.55rem !important;
+  }
+
+  aside {
+    width: 4.25rem !important;
+    padding-inline: 0.35rem !important;
+    padding-block: 0.75rem !important;
+  }
+
+  aside nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  aside nav button {
+    justify-content: center !important;
+    padding: 0.7rem 0.25rem !important;
+  }
+
+  main > div {
+    padding: 1rem !important;
+    gap: 1rem !important;
+  }
+
+  main > div > :first-child {
+    padding: 1rem !important;
+  }
+
+  main [class*="grid-cols-7"],
+  main [class*="grid-cols-5"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  main [class*="grid-cols-4"],
+  main [class*="grid-cols-3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  main [class*="grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-tv-overlay="true"] {
+    padding: 0.75rem !important;
+  }
+
+  [data-tv-overlay="true"] > div {
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+  }
+
+  [data-player-root="true"] [data-tv-player-close="true"] {
+    right: 0.75rem;
+    top: 0.75rem;
+  }
+}
+
+@media (max-width: 900px) {
+  header {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 4.75rem;
+    padding: 0.75rem 1rem !important;
+  }
+
+  header > :first-child {
+    display: block !important;
+    min-width: 0;
+  }
+
+  header > :first-child > div:first-child {
+    display: block !important;
+  }
+
+  header > :first-child > div:first-child > div:first-child {
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    line-height: 1.1;
+  }
+
+  header > :nth-child(2) {
+    display: block !important;
+    min-width: 0;
+    order: initial !important;
+  }
+
+  header > :nth-child(2) button {
+    width: 100% !important;
+    max-width: 18rem;
+  }
+
+  header > :last-child {
+    display: flex !important;
+    min-width: max-content;
+  }
+
+  header > :last-child > :first-child {
+    display: none !important;
+  }
+
+  header > :last-child > button {
+    display: inline-flex !important;
+  }
+
+  header > :last-child > button:first-of-type {
+    display: none !important;
+  }
+
+  main [class*="overflow-x-auto"] {
+    scrollbar-width: none;
+  }
+
+  main [class*="overflow-x-auto"]::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  header {
+    grid-template-columns: auto 1fr;
+  }
+
+  header > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  header > :last-child {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+
+  main > div {
+    padding: 0.75rem !important;
+  }
+
+  main > div > :first-child {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  main [class*="grid-cols-2"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  header > :last-child > button:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.6rem 0.75rem !important;
+  }
+
+  header > :first-child {
+    display: none !important;
+  }
+
+  header > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  header > :last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  header > :last-child > button {
+    padding: 0.45rem !important;
+  }
+
+  aside {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    width: 100% !important;
+    height: 4.25rem;
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: center;
+    border-right: 0 !important;
+    border-top: 1px solid var(--border);
+    background: oklch(0.11 0.025 265 / 96%);
+    backdrop-filter: blur(18px);
+  }
+
+  aside > div:first-child {
+    display: contents;
+  }
+
+  aside > div:last-child {
+    display: none;
+  }
+
+  aside nav {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-around;
+    overflow-x: auto;
+  }
+
+  aside nav button {
+    min-width: 3.25rem;
+    flex: 0 0 3.25rem;
+  }
+
+  main {
+    padding-bottom: 4.5rem;
+  }
+
+  main > div {
+    padding: 0.75rem !important;
+  }
+
+  main > div > :first-child {
+    padding: 0.85rem !important;
+  }
+
+  [data-tv-overlay="true"] {
+    align-items: flex-start !important;
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+  }
+
+  [data-tv-overlay="true"] > div {
+    max-height: calc(100dvh - 1.5rem) !important;
+    margin-top: 0 !important;
+  }
+}
