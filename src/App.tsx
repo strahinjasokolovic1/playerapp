@@ -1225,23 +1225,25 @@ export default function App() {
             <p className="text-sm font-bold text-white text-center">
               {fullscreenUi.blockedByExtension
                 ? 'A browser security extension is blocking scripted fullscreen.'
-                : 'Phone requested fullscreen. Chrome cannot start it from the remote.'}
+                : 'Phone cannot start fullscreen. Chrome blocks remote OK.'}
             </p>
             <p className="mt-1 text-center text-xs text-gray-400">
-              Click the button below on this TV, or press F11 on the keyboard.
+              On this TV, press F11 on the keyboard, or click the blue button with a mouse. The phone OK key will not work.
             </p>
             <div className="mt-3 flex justify-center gap-2">
               <button
                 type="button"
-                data-tv-primary="true"
-                data-tv-autofocus="true"
-                onClick={(event) => confirmArmedFullscreen(event.nativeEvent)}
+                data-tv-skip="true"
+                onPointerUp={(event) => confirmArmedFullscreen(event.nativeEvent)}
                 className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
               >
                 Enter fullscreen
               </button>
               <button
                 type="button"
+                data-tv-primary="true"
+                data-tv-autofocus="true"
+                data-tv-initial-focus="true"
                 onClick={() => dismissArmedFullscreen()}
                 className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 text-xs font-bold"
               >

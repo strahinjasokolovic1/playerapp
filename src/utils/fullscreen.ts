@@ -97,7 +97,8 @@ export const armRemoteFullscreenToggle = () => {
 };
 
 export const confirmArmedFullscreen = (event?: Event) => {
-  if (event && !event.isTrusted) return;
+  if (!event?.isTrusted) return;
+  if (!(event instanceof MouseEvent) && !(event instanceof PointerEvent)) return;
   emitUi({ armed: false, blockedByExtension: false });
   void requestDocumentFullscreen().catch((err) => {
     emitUi({
