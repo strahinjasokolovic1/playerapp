@@ -17,6 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import { Playlist, AppSettings, UserProfile } from '../types';
+import { toggleDocumentFullscreen } from '../utils/fullscreen';
 
 interface NavbarProps {
   playlists: Playlist[];
@@ -57,17 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch((err) => {
-        console.warn('Fullscreen request failed:', err);
-      });
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch((err) => {
-          console.warn('Exit fullscreen failed:', err);
-        });
-      }
-    }
+    toggleDocumentFullscreen();
   };
 
   useEffect(() => {

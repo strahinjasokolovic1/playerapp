@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Circle,
   Volume2,
   VolumeX,
   Play,
@@ -536,18 +535,12 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
       </div>
 
       <div className="flex-1 flex flex-col justify-center my-2 space-y-4">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <button
             onClick={() => sendDpad('Back')}
             className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
           >
             <RotateCcw className="w-4 h-4 text-amber-400" /> BACK
-          </button>
-          <button
-            onClick={() => sendDpad('Enter')}
-            className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
-          >
-            <Circle className="w-3.5 h-3.5 text-blue-400 fill-blue-400" /> OK
           </button>
           <button
             onClick={openPhoneSearch}

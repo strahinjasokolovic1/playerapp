@@ -17,6 +17,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
 import { loadAndParseM3u } from './utils/m3uLoader';
+import { clickAppFullscreenButton } from './utils/fullscreen';
 
 import {
   Playlist,
@@ -246,6 +247,23 @@ export default function App() {
   const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
 
+  const navigationRef = useRef({
+    activePlayingItem,
+    activeTab,
+    showSearchModal,
+    showAddPlaylistModal,
+    selectedSeriesForView,
+  });
+  navigationRef.current = {
+    activePlayingItem,
+    activeTab,
+    showSearchModal,
+    showAddPlaylistModal,
+    selectedSeriesForView,
+  };
+  const goBackInAppRef = useRef(() => {});
+  const skipPlaybackRef = useRef((_direction: 'NEXT' | 'PREV') => {});
+
   // Save changes to localStorage safely
   useEffect(() => {
     if (remoteParam || !isSupabaseConfigured || !supabase) return;
@@ -469,7 +487,6 @@ export default function App() {
   useEffect(() => {
     registerTizenKeys();
 
-    // Trap history so pressing Back on smart TV browser doesn't exit the app
     try {
       window.history.pushState({ app: 'iptv' }, '', window.location.href);
     } catch (e) {}
@@ -478,49 +495,14 @@ export default function App() {
       try {
         window.history.pushState({ app: 'iptv' }, '', window.location.href);
       } catch (e) {}
-
-      if (activePlayingItem) {
-        setActivePlayingItem(null);
-      } else if (showSearchModal) {
-        setShowSearchModal(false);
-      } else if (showAddPlaylistModal) {
-        setShowAddPlaylistModal(false);
-      } else if (selectedSeriesForView) {
-        setSelectedSeriesForView(null);
-      } else if (activeTab !== 'live') {
-        setActiveTab('live');
-      }
+      goBackInAppRef.current();
     };
 
     const handleGlobalTvBack = (e: KeyboardEvent) => {
       if (isBackKey(e)) {
         e.preventDefault();
         e.stopPropagation();
-
-        // Priority 1: Video Player modal
-        if (activePlayingItem) {
-          setActivePlayingItem(null);
-          return;
-        }
-        // Priority 2: Modals
-        if (showSearchModal) {
-          setShowSearchModal(false);
-          return;
-        }
-        if (showAddPlaylistModal) {
-          setShowAddPlaylistModal(false);
-          return;
-        }
-        // Priority 3: Series selected detail view
-        if (selectedSeriesForView) {
-          setSelectedSeriesForView(null);
-          return;
-        }
-        // Priority 4: Return to Live TV tab if on another view tab
-        if (activeTab !== 'live') {
-          setActiveTab('live');
-          return;
-        }
+        goBackInAppRef.current();
       }
     };
 
@@ -530,13 +512,7 @@ export default function App() {
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('keydown', handleGlobalTvBack);
     };
-  }, [
-    activePlayingItem,
-    showSearchModal,
-    showAddPlaylistModal,
-    selectedSeriesForView,
-    activeTab,
-  ]);
+  }, []);
 
   // Handler: Select Playlist Profile
   const handleSelectPlaylist = (playlistId: string) => {
@@ -604,7 +580,11 @@ export default function App() {
       itemData,
     };
 
-    setHistory((prev) => [newEntry, ...prev.filter((h) => h.title !== title)].slice(0, 30));
+    try {
+      setHistory((prev) => [newEntry, ...prev.filter((h) => h.title !== title)].slice(0, 30));
+    } catch (e) {
+      console.warn('Could not save watch history:', e);
+    }
   };
 
   // Play Actions
@@ -739,6 +719,48 @@ export default function App() {
     handlePlayEpisode(activeEpisodeSeries, prevEpisode);
   };
 
+  const skipPlayback = (direction: 'NEXT' | 'PREV') => {
+    const playing = navigationRef.current.activePlayingItem;
+    if (!playing) return;
+
+    if (playing.playbackKind === 'episode') {
+      if (direction === 'NEXT') handleNextEpisode();
+      else handlePrevEpisode();
+      return;
+    }
+
+    if (playing.isLive) {
+      if (direction === 'NEXT') handleNextChannel();
+      else handlePrevChannel();
+    }
+  };
+
+  const goBackInApp = () => {
+    const nav = navigationRef.current;
+    if (nav.activePlayingItem) {
+      setActivePlayingItem(null);
+      setActiveEpisodeSeries(null);
+      return;
+    }
+    if (nav.showSearchModal) {
+      setShowSearchModal(false);
+      return;
+    }
+    if (nav.showAddPlaylistModal) {
+      setShowAddPlaylistModal(false);
+      return;
+    }
+    if (nav.selectedSeriesForView) {
+      setSelectedSeriesForView(null);
+      return;
+    }
+    if (nav.activeTab !== 'live') {
+      setActiveTab('live');
+    }
+  };
+  goBackInAppRef.current = goBackInApp;
+  skipPlaybackRef.current = skipPlayback;
+
   // Fetch Series Details for Xtream
   const handleFetchSeriesDetails = async (seriesId: string) => {
     const activePl = playlists.find((p) => p.id === activePlaylistId);
@@ -779,32 +801,6 @@ export default function App() {
         handleSelectPlaylist(newPl.id);
       }
     }
-  };
-
-  const toggleAppFullscreen = () => {
-    const root = document.documentElement;
-    const immersive = document.body.classList.contains('ibo-app-fullscreen');
-
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => undefined);
-      document.body.classList.remove('ibo-app-fullscreen');
-      return;
-    }
-
-    if (immersive) {
-      document.body.classList.remove('ibo-app-fullscreen');
-      return;
-    }
-
-    const request = root.requestFullscreen?.bind(root);
-    if (request) {
-      void request().catch(() => {
-        document.body.classList.add('ibo-app-fullscreen');
-      });
-      return;
-    }
-
-    document.body.classList.add('ibo-app-fullscreen');
   };
 
   const handleLogout = () => {
@@ -852,22 +848,14 @@ export default function App() {
         };
 
         if (key === 'Back') {
-          if (activePlayingItem) {
-            setActivePlayingItem(null);
-          } else {
-            window.history.back();
-          }
+          goBackInAppRef.current();
         } else if (key === 'Enter' || key === 'OK') {
           if (activePlayingItem) sendPlayerRemote('REVEAL');
           ensureFocusableInContext();
           window.requestAnimationFrame(() => {
             const focused = document.activeElement;
             if (focused instanceof HTMLElement && 'click' in focused) {
-              if (focused.dataset.tvAction === 'app-fullscreen') {
-                toggleAppFullscreen();
-              } else {
-                focused.click();
-              }
+              focused.click();
               window.setTimeout(() => ensureFocusableInContext(), 80);
             } else if (!activePlayingItem) {
               moveFocusInDirection('Down');
@@ -897,10 +885,8 @@ export default function App() {
           }
         }
       } else if (cmd.type === 'CHANNEL_CHANGE') {
-        if (cmd.payload?.action === 'NEXT') {
-          handleNextChannel();
-        } else if (cmd.payload?.action === 'PREV') {
-          handlePrevChannel();
+        if (cmd.payload?.action === 'NEXT' || cmd.payload?.action === 'PREV') {
+          skipPlaybackRef.current(cmd.payload.action);
         }
       } else if (cmd.type === 'VOLUME_CHANGE') {
         const action = cmd.payload?.action;
@@ -920,7 +906,7 @@ export default function App() {
         } else if (action === 'SEEK_BACK') {
           window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'SEEK_BACK' } }));
         } else if (action === 'TOGGLE_FULLSCREEN') {
-          toggleAppFullscreen();
+          clickAppFullscreenButton();
         }
       } else if (cmd.type === 'SEARCH_QUERY') {
         const query = String(cmd.payload?.query || '')

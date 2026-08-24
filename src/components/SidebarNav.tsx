@@ -55,7 +55,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   ];
 
   return (
-    <aside data-app-sidebar="true" className="w-20 md:w-64 bg-[#0a0b14] border-r border-white/5 flex flex-col justify-between py-6 px-3 select-none shrink-0">
+    <aside className="w-20 md:w-64 bg-[#0a0b14] border-r border-white/5 flex flex-col justify-between py-6 px-3 select-none shrink-0">
       <div className="space-y-6">
         <div className="px-3 hidden md:flex items-center justify-between">
           <p className="text-[10px] font-bold uppercase tracking-widest text-blue-500/80">Navigation Menu</p>
