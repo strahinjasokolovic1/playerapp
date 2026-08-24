@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Tv,
   Mail,
@@ -26,6 +26,7 @@ import {
   AlertCircle,
   Power,
   X,
+  Maximize2,
 } from 'lucide-react';
 import { UserProfile, XtreamCredentials, ContentTab } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
@@ -40,6 +41,13 @@ import {
 
 interface MobileRemoteViewProps {
   sessionId: string;
+}
+
+interface SearchHit {
+  kind: 'live' | 'movie' | 'series';
+  id: string;
+  name: string;
+  meta?: string;
 }
 
 export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId }) => {
@@ -68,6 +76,11 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   const [playingTitle, setPlayingTitle] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [activeFeedback, setActiveFeedback] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     remoteSync.onCommand((cmd) => {
@@ -75,6 +88,10 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         if (cmd.payload.activeTab) setTvTab(cmd.payload.activeTab);
         setPlayingTitle(cmd.payload.playingItemTitle || null);
         setIsPlaying(!!cmd.payload.isPlaying);
+      }
+      if (cmd.type === 'SEARCH_RESULTS' && Array.isArray(cmd.payload?.results)) {
+        setSearchResults(cmd.payload.results as SearchHit[]);
+        setSearchLoading(false);
       }
     });
 
@@ -275,6 +292,39 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
     remoteSync.sendCommand('PLAYER_CONTROL', { action });
   };
 
+  useEffect(() => {
+    if (!searchOpen) return;
+    window.setTimeout(() => searchInputRef.current?.focus(), 50);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const query = searchQuery.trim();
+    if (query.length < 2) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      return;
+    }
+    setSearchLoading(true);
+    const timer = window.setTimeout(() => {
+      remoteSync.sendCommand('SEARCH_QUERY', { query });
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchOpen, searchQuery, remoteSync]);
+
+  const openPhoneSearch = () => {
+    showHapticFeedback('SEARCH');
+    setSearchOpen(true);
+    setSearchQuery('');
+    setSearchResults([]);
+  };
+
+  const playSearchHit = (hit: SearchHit) => {
+    showHapticFeedback(hit.name);
+    remoteSync.sendCommand('PLAY_SEARCH_ITEM', hit);
+    setSearchOpen(false);
+  };
+
   if (!user) {
     return (
       <div className="min-h-screen bg-[#07080e] text-gray-100 flex flex-col justify-center p-4">
@@ -457,13 +507,22 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           </div>
         </div>
 
-        <button
-          onClick={handleLogout}
-          className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 transition"
-          title="Log out"
-        >
-          <Power className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => sendPlayerControl('TOGGLE_FULLSCREEN')}
+            className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition"
+            title="TV fullscreen"
+          >
+            <Maximize2 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={handleLogout}
+            className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 transition"
+            title="Log out"
+          >
+            <Power className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       <div className="h-6 flex items-center justify-center">
@@ -491,7 +550,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
             <Circle className="w-3.5 h-3.5 text-blue-400 fill-blue-400" /> OK
           </button>
           <button
-            onClick={() => sendDpad('Search')}
+            onClick={openPhoneSearch}
             className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
           >
             <Search className="w-4 h-4 text-blue-400" /> SEARCH
@@ -604,6 +663,13 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
             >
               <X className="w-5 h-5" />
             </button>
+            <button
+              onClick={() => sendPlayerControl('TOGGLE_FULLSCREEN')}
+              className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-emerald-300 transition flex items-center justify-center"
+              title="TV fullscreen"
+            >
+              <Maximize2 className="w-5 h-5" />
+            </button>
           </div>
         </div>
       </div>
@@ -659,6 +725,53 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           <span className="text-[9px]">FAV</span>
         </button>
       </div>
+      {searchOpen && (
+        <div className="fixed inset-0 z-50 bg-[#07080e] flex flex-col p-4 max-w-md mx-auto">
+          <div className="flex items-center gap-2 mb-3">
+            <button
+              onClick={() => setSearchOpen(false)}
+              className="p-2 rounded-xl bg-white/5 border border-white/10 text-gray-300"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#121422] border border-blue-500/40">
+              <Search className="w-4 h-4 text-blue-400 shrink-0" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                inputMode="search"
+                autoFocus
+                autoComplete="off"
+                placeholder="Search live, movies, series..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-transparent text-white text-sm outline-none placeholder:text-gray-500"
+              />
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto space-y-2">
+            {searchQuery.trim().length < 2 ? (
+              <p className="text-center text-xs text-gray-500 pt-10">Type at least 2 characters. Keyboard stays on the phone.</p>
+            ) : searchLoading && searchResults.length === 0 ? (
+              <p className="text-center text-xs text-gray-400 pt-10">Searching TV library...</p>
+            ) : searchResults.length === 0 ? (
+              <p className="text-center text-xs text-gray-400 pt-10">No matches for “{searchQuery.trim()}”.</p>
+            ) : (
+              searchResults.map((hit) => (
+                <button
+                  key={`${hit.kind}-${hit.id}`}
+                  onClick={() => playSearchHit(hit)}
+                  className="w-full text-left px-3 py-3 rounded-2xl bg-[#121422] border border-white/10 active:border-blue-500/60"
+                >
+                  <div className="text-[10px] uppercase tracking-widest text-blue-400 font-bold">{hit.kind}</div>
+                  <div className="text-sm font-bold text-white truncate">{hit.name}</div>
+                  {hit.meta ? <div className="text-[10px] text-gray-500 truncate">{hit.meta}</div> : null}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -32,3 +32,18 @@ create policy ibo_remote_sessions_by_id on public.ibo_remote_sessions
 revoke all on table public.ibo_profiles from anon;
 grant select, insert, update, delete on table public.ibo_profiles to authenticated;
 grant select, insert, update, delete on table public.ibo_remote_sessions to anon, authenticated;
+
+alter table public.ibo_remote_sessions replica identity full;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'ibo_remote_sessions'
+  ) then
+    alter publication supabase_realtime add table public.ibo_remote_sessions;
+  end if;
+end $$;

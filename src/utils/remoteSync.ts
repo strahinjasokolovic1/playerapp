@@ -13,7 +13,10 @@ export interface RemoteCommand {
     | 'CHANNEL_CHANGE'
     | 'VOLUME_CHANGE'
     | 'PLAYER_CONTROL'
-    | 'TV_STATE_UPDATE';
+    | 'TV_STATE_UPDATE'
+    | 'SEARCH_QUERY'
+    | 'SEARCH_RESULTS'
+    | 'PLAY_SEARCH_ITEM';
   sessionId: string;
   payload?: any;
   timestamp: number;

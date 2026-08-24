@@ -239,6 +239,8 @@ export default function App() {
   const [activeEpisodeSeries, setActiveEpisodeSeries] = useState<Series | null>(null);
   const playlistLoadRequestIdRef = useRef(0);
   const activePlaylistIdRef = useRef(activePlaylistId);
+  const catalogRef = useRef({ channels, movies, seriesList });
+  catalogRef.current = { channels, movies, seriesList };
 
   // Modals Visibility
   const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
@@ -779,6 +781,32 @@ export default function App() {
     }
   };
 
+  const toggleAppFullscreen = () => {
+    const root = document.documentElement;
+    const immersive = document.body.classList.contains('ibo-app-fullscreen');
+
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+      document.body.classList.remove('ibo-app-fullscreen');
+      return;
+    }
+
+    if (immersive) {
+      document.body.classList.remove('ibo-app-fullscreen');
+      return;
+    }
+
+    const request = root.requestFullscreen?.bind(root);
+    if (request) {
+      void request().catch(() => {
+        document.body.classList.add('ibo-app-fullscreen');
+      });
+      return;
+    }
+
+    document.body.classList.add('ibo-app-fullscreen');
+  };
+
   const handleLogout = () => {
     if (supabase) {
       void supabase.auth.signOut();
@@ -835,7 +863,11 @@ export default function App() {
           window.requestAnimationFrame(() => {
             const focused = document.activeElement;
             if (focused instanceof HTMLElement && 'click' in focused) {
-              focused.click();
+              if (focused.dataset.tvAction === 'app-fullscreen') {
+                toggleAppFullscreen();
+              } else {
+                focused.click();
+              }
               window.setTimeout(() => ensureFocusableInContext(), 80);
             } else if (!activePlayingItem) {
               moveFocusInDirection('Down');
@@ -888,7 +920,53 @@ export default function App() {
         } else if (action === 'SEEK_BACK') {
           window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'SEEK_BACK' } }));
         } else if (action === 'TOGGLE_FULLSCREEN') {
-          window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'REVEAL' } }));
+          toggleAppFullscreen();
+        }
+      } else if (cmd.type === 'SEARCH_QUERY') {
+        const query = String(cmd.payload?.query || '')
+          .trim()
+          .toLowerCase();
+        const catalog = catalogRef.current;
+        const results: Array<{ kind: 'live' | 'movie' | 'series'; id: string; name: string; meta?: string }> = [];
+
+        if (query.length >= 2) {
+          for (const channel of catalog.channels) {
+            if (channel.name.toLowerCase().includes(query)) {
+              results.push({ kind: 'live', id: channel.id, name: channel.name, meta: channel.categoryName });
+              if (results.filter((hit) => hit.kind === 'live').length >= 8) break;
+            }
+          }
+          for (const movie of catalog.movies) {
+            if (movie.name.toLowerCase().includes(query)) {
+              results.push({ kind: 'movie', id: movie.id, name: movie.name, meta: String(movie.year || '') });
+              if (results.filter((hit) => hit.kind === 'movie').length >= 8) break;
+            }
+          }
+          for (const series of catalog.seriesList) {
+            if (series.name.toLowerCase().includes(query)) {
+              results.push({ kind: 'series', id: series.id, name: series.name, meta: String(series.year || '') });
+              if (results.filter((hit) => hit.kind === 'series').length >= 8) break;
+            }
+          }
+        }
+
+        sync.sendCommand('SEARCH_RESULTS', { query, results });
+      } else if (cmd.type === 'PLAY_SEARCH_ITEM' && cmd.payload?.id) {
+        const catalog = catalogRef.current;
+        const kind = cmd.payload.kind;
+        if (kind === 'live') {
+          const channel = catalog.channels.find((item) => item.id === cmd.payload.id);
+          if (channel) handlePlayChannel(channel);
+        } else if (kind === 'movie') {
+          const movie = catalog.movies.find((item) => item.id === cmd.payload.id);
+          if (movie) void handlePlayMovie(movie);
+        } else if (kind === 'series') {
+          const series = catalog.seriesList.find((item) => item.id === cmd.payload.id);
+          if (series) {
+            setShowSearchModal(false);
+            setActiveTab('series');
+            setSelectedSeriesForView(series);
+          }
         }
       } else if (cmd.type === 'LOGOUT') {
         handleLogout();

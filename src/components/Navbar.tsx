@@ -239,6 +239,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={toggleFullscreen}
           data-tv-primary="true"
           data-tv-zone="header-controls"
+          data-tv-action="app-fullscreen"
           className={`p-2.5 rounded-xl border transition flex items-center gap-1.5 text-xs font-medium ${
             isFullscreen
               ? 'bg-blue-600/30 border-blue-500/60 text-blue-400'

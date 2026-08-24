@@ -82,8 +82,11 @@ const getDirectionalMetrics = (activeRect: DOMRect, candidateRect: DOMRect, dire
 };
 
 const shouldSkipForTvNavigation = (element: HTMLElement) => element.dataset.tvSkip === 'true';
-const getZone = (element: HTMLElement | null): ZoneName =>
-  (element?.dataset.tvZone as ZoneName | undefined) || 'unknown';
+const getZone = (element: HTMLElement | null): ZoneName => {
+  const zone = element?.dataset.tvZone as string | undefined;
+  if (zone === 'episode-list') return 'episode-list';
+  return (zone as ZoneName | undefined) || 'unknown';
+};
 const isDocumentShell = (element: HTMLElement | null) =>
   element === document.body || element === document.documentElement;
 
@@ -170,7 +173,7 @@ const moveWithinLinearZone = (
   zone: ZoneName,
   candidates: HTMLElement[]
 ) => {
-  const verticalZones: ZoneName[] = ['sidebar'];
+  const verticalZones: ZoneName[] = ['sidebar', 'episode-list'];
   const horizontalZones: ZoneName[] = [
     'categories',
     'pagination',
@@ -342,6 +345,20 @@ export const moveFocusInDirection = (direction: Direction) => {
   const activeZone = getZone(active);
   if (moveWithinLinearZone(active, direction, activeZone, candidates)) {
     return true;
+  }
+
+  const linearFallbacks = zoneDirectionFallbacks[activeZone]?.[direction];
+  const linearVertical = ['sidebar', 'episode-list'].includes(activeZone);
+  const linearHorizontal = ['categories', 'pagination', 'season-tabs', 'header-controls', 'player-controls'].includes(
+    activeZone
+  );
+  const leftLinearAxis =
+    (linearHorizontal && (direction === 'Up' || direction === 'Down')) ||
+    (linearVertical && (direction === 'Left' || direction === 'Right'));
+  if (leftLinearAxis && linearFallbacks && linearFallbacks.length > 0) {
+    if (focusFirstInZones(linearFallbacks, candidates.filter((candidate) => candidate !== active), activeRect)) {
+      return true;
+    }
   }
 
   const scored = candidates

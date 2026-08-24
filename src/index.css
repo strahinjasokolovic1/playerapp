@@ -55,3 +55,12 @@
   transform: scale(1.04);
   z-index: 30;
 }
+
+body.ibo-app-fullscreen header,
+body.ibo-app-fullscreen [data-app-sidebar="true"] {
+  display: none !important;
+}
+
+body.ibo-app-fullscreen {
+  overflow: hidden;
+}
