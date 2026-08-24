@@ -26,10 +26,11 @@ import {
   Power,
   X,
   Maximize2,
+  MessageSquareText,
 } from 'lucide-react';
 import { UserProfile, XtreamCredentials, ContentTab } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
-import { RemoteSync } from '../utils/remoteSync';
+import { RemoteSync, type RemoteSubtitleOption } from '../utils/remoteSync';
 import {
   isSupabaseConfigured,
   mapSupabaseAuthError,
@@ -74,6 +75,11 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   const [tvTab, setTvTab] = useState<ContentTab>('live');
   const [playingTitle, setPlayingTitle] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [playbackKind, setPlaybackKind] = useState<'live' | 'movie' | 'episode' | null>(null);
+  const [subtitlesEnabled, setSubtitlesEnabled] = useState(false);
+  const [subtitleTracks, setSubtitleTracks] = useState<RemoteSubtitleOption[]>([]);
+  const [selectedSubtitleId, setSelectedSubtitleId] = useState('off');
+  const [subtitleInspecting, setSubtitleInspecting] = useState(false);
   const [activeFeedback, setActiveFeedback] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -87,6 +93,11 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         if (cmd.payload.activeTab) setTvTab(cmd.payload.activeTab);
         setPlayingTitle(cmd.payload.playingItemTitle || null);
         setIsPlaying(!!cmd.payload.isPlaying);
+        setPlaybackKind(cmd.payload.playbackKind || null);
+        setSubtitlesEnabled(!!cmd.payload.subtitlesEnabled);
+        setSubtitleTracks(Array.isArray(cmd.payload.subtitleTracks) ? cmd.payload.subtitleTracks : []);
+        setSelectedSubtitleId(cmd.payload.selectedSubtitleId || 'off');
+        setSubtitleInspecting(!!cmd.payload.subtitleInspecting);
       }
       if (cmd.type === 'SEARCH_RESULTS' && Array.isArray(cmd.payload?.results)) {
         setSearchResults(cmd.payload.results as SearchHit[]);
@@ -285,10 +296,16 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   };
 
   const sendPlayerControl = (
-    action: 'TOGGLE_PLAY' | 'TOGGLE_FULLSCREEN' | 'CLOSE' | 'SEEK_FORWARD' | 'SEEK_BACK'
+    action: 'TOGGLE_PLAY' | 'TOGGLE_FULLSCREEN' | 'CLOSE' | 'SEEK_FORWARD' | 'SEEK_BACK' | 'SET_SUBTITLE',
+    extra?: Record<string, string>
   ) => {
-    showHapticFeedback(action);
-    remoteSync.sendCommand('PLAYER_CONTROL', { action });
+    showHapticFeedback(action === 'SET_SUBTITLE' ? extra?.subtitleId || 'OFF' : action);
+    remoteSync.sendCommand('PLAYER_CONTROL', { action, ...extra });
+  };
+
+  const selectSubtitle = (subtitleId: string) => {
+    setSelectedSubtitleId(subtitleId);
+    sendPlayerControl('SET_SUBTITLE', { subtitleId });
   };
 
   useEffect(() => {
@@ -656,15 +673,47 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
             >
               <X className="w-5 h-5" />
             </button>
-            <button
-              onClick={() => sendPlayerControl('TOGGLE_FULLSCREEN')}
-              className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-emerald-300 transition flex items-center justify-center"
-              title="TV fullscreen"
-            >
-              <Maximize2 className="w-5 h-5" />
-            </button>
           </div>
         </div>
+        {isPlaying && subtitlesEnabled && playbackKind !== 'live' && (subtitleInspecting || subtitleTracks.length > 0) && (
+          <div className="bg-[#121422] border border-white/10 rounded-2xl p-3 shadow-lg">
+            <div className="flex items-center justify-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-widest text-blue-300">
+              <MessageSquareText className="w-3.5 h-3.5" />
+              Subtitles
+            </div>
+            {subtitleInspecting && subtitleTracks.length === 0 ? (
+              <p className="text-center text-[11px] text-gray-400">Looking for subtitles on TV...</p>
+            ) : subtitleTracks.length === 0 ? (
+              <p className="text-center text-[11px] text-gray-500">No subtitles for this title.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2 justify-center">
+                <button
+                  onClick={() => selectSubtitle('off')}
+                  className={`px-3 py-2 rounded-xl text-[11px] font-bold border transition ${
+                    selectedSubtitleId === 'off'
+                      ? 'bg-blue-600 border-blue-400 text-white'
+                      : 'bg-white/5 border-white/10 text-gray-300'
+                  }`}
+                >
+                  Off
+                </button>
+                {subtitleTracks.map((track) => (
+                  <button
+                    key={track.id}
+                    onClick={() => selectSubtitle(track.id)}
+                    className={`px-3 py-2 rounded-xl text-[11px] font-bold border transition max-w-[140px] truncate ${
+                      selectedSubtitleId === track.id
+                        ? 'bg-blue-600 border-blue-400 text-white'
+                        : 'bg-white/5 border-white/10 text-gray-300'
+                    }`}
+                  >
+                    {track.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="bg-[#121422] border border-white/10 rounded-2xl p-2 grid grid-cols-5 gap-1 text-center shadow-xl">

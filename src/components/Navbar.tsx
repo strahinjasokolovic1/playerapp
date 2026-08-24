@@ -17,7 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import { Playlist, AppSettings, UserProfile } from '../types';
-import { toggleDocumentFullscreen } from '../utils/fullscreen';
+import { getFullscreenElement, toggleDocumentFullscreen } from '../utils/fullscreen';
 
 interface NavbarProps {
   playlists: Playlist[];
@@ -51,10 +51,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   useEffect(() => {
     const handleFsChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      setIsFullscreen(!!getFullscreenElement());
     };
+    handleFsChange();
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
   }, []);
 
   const toggleFullscreen = () => {
@@ -230,7 +235,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={toggleFullscreen}
           data-tv-primary="true"
           data-tv-zone="header-controls"
-          data-tv-action="app-fullscreen"
           className={`p-2.5 rounded-xl border transition flex items-center gap-1.5 text-xs font-medium ${
             isFullscreen
               ? 'bg-blue-600/30 border-blue-500/60 text-blue-400'

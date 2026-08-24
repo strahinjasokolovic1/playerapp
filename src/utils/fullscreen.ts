@@ -1,23 +1,43 @@
-export const toggleDocumentFullscreen = () => {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch((err) => {
-      console.warn('Fullscreen request failed:', err);
-    });
-    return;
-  }
-
-  if (document.exitFullscreen) {
-    document.exitFullscreen().catch((err) => {
-      console.warn('Exit fullscreen failed:', err);
-    });
-  }
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+  webkitCancelFullScreen?: () => void;
 };
 
-export const clickAppFullscreenButton = () => {
-  const button = document.querySelector<HTMLElement>('[data-tv-action="app-fullscreen"]');
-  if (button) {
-    button.click();
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: (options?: FullscreenOptions) => Promise<void> | void;
+  webkitRequestFullScreen?: () => void;
+};
+
+export const getFullscreenElement = () => {
+  const doc = document as FullscreenDocument;
+  return document.fullscreenElement || doc.webkitFullscreenElement || null;
+};
+
+export const toggleDocumentFullscreen = () => {
+  document.body.classList.remove('ibo-app-fullscreen');
+
+  const doc = document as FullscreenDocument;
+  if (getFullscreenElement()) {
+    const exit =
+      document.exitFullscreen?.bind(document) ||
+      doc.webkitExitFullscreen?.bind(doc) ||
+      doc.webkitCancelFullScreen?.bind(doc);
+    if (!exit) return;
+    Promise.resolve(exit()).catch((err) => {
+      console.warn('Exit fullscreen failed:', err);
+    });
     return;
   }
-  toggleDocumentFullscreen();
+
+  const root = document.documentElement as FullscreenElement;
+  const request =
+    root.requestFullscreen?.bind(root) ||
+    root.webkitRequestFullscreen?.bind(root) ||
+    root.webkitRequestFullScreen?.bind(root);
+  if (!request) return;
+
+  Promise.resolve(request.call(root)).catch((err) => {
+    console.warn('Fullscreen request failed:', err);
+  });
 };

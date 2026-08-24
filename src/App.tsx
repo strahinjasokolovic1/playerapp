@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured, upsertSupabaseProfile } from './lib/supabase';
 import { Navbar } from './components/Navbar';
 import { SidebarNav } from './components/SidebarNav';
@@ -12,12 +12,12 @@ import { PlaylistsView } from './components/PlaylistsView';
 import { SettingsView } from './components/SettingsView';
 import { PlaylistModal } from './components/PlaylistModal';
 import { SearchModal } from './components/SearchModal';
-import { DirectFullscreenPlayer, PLAYER_REMOTE_EVENT, type PlayerRemoteAction } from './components/DirectFullscreenPlayer';
+import { DirectFullscreenPlayer, PLAYER_REMOTE_EVENT, type PlayerRemoteAction, type PlayerSubtitleState } from './components/DirectFullscreenPlayer';
 import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
 import { loadAndParseM3u } from './utils/m3uLoader';
-import { clickAppFullscreenButton } from './utils/fullscreen';
+import { toggleDocumentFullscreen } from './utils/fullscreen';
 
 import {
   Playlist,
@@ -242,6 +242,15 @@ export default function App() {
   const activePlaylistIdRef = useRef(activePlaylistId);
   const catalogRef = useRef({ channels, movies, seriesList });
   catalogRef.current = { channels, movies, seriesList };
+  const subtitleRemoteRef = useRef<PlayerSubtitleState>({
+    enabled: false,
+    inspecting: false,
+    selectedId: 'off',
+    tracks: [],
+  });
+  const handleSubtitleState = useCallback((state: PlayerSubtitleState) => {
+    subtitleRemoteRef.current = state;
+  }, []);
 
   // Modals Visibility
   const [showAddPlaylistModal, setShowAddPlaylistModal] = useState(false);
@@ -819,11 +828,17 @@ export default function App() {
 
     // Periodically broadcast TV state to connected mobile remote
     const broadcastState = () => {
+      const subtitles = subtitleRemoteRef.current;
       sync.sendCommand('TV_STATE_UPDATE', {
         userProfile,
         activeTab,
         playingItemTitle: activePlayingItem?.item.name,
         isPlaying: !!activePlayingItem,
+        playbackKind: activePlayingItem?.playbackKind || null,
+        subtitlesEnabled: subtitles.enabled,
+        subtitleTracks: subtitles.tracks,
+        selectedSubtitleId: subtitles.selectedId,
+        subtitleInspecting: subtitles.inspecting,
       });
     };
 
@@ -906,7 +921,13 @@ export default function App() {
         } else if (action === 'SEEK_BACK') {
           window.dispatchEvent(new CustomEvent(PLAYER_REMOTE_EVENT, { detail: { action: 'SEEK_BACK' } }));
         } else if (action === 'TOGGLE_FULLSCREEN') {
-          clickAppFullscreenButton();
+          toggleDocumentFullscreen();
+        } else if (action === 'SET_SUBTITLE') {
+          window.dispatchEvent(
+            new CustomEvent(PLAYER_REMOTE_EVENT, {
+              detail: { action: 'SET_SUBTITLE', subtitleId: String(cmd.payload?.subtitleId || 'off') },
+            })
+          );
         }
       } else if (cmd.type === 'SEARCH_QUERY') {
         const query = String(cmd.payload?.query || '')
@@ -1174,6 +1195,7 @@ export default function App() {
                 : undefined
           }
           playbackKind={activePlayingItem.playbackKind}
+          onSubtitleState={handleSubtitleState}
         />
       )}
     </div>

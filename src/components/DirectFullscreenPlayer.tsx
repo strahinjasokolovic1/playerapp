@@ -24,7 +24,15 @@ export type PlayerRemoteAction =
   | 'SEEK_BACK'
   | 'VOLUME_UP'
   | 'VOLUME_DOWN'
-  | 'MUTE';
+  | 'MUTE'
+  | 'SET_SUBTITLE';
+
+export interface PlayerSubtitleState {
+  enabled: boolean;
+  inspecting: boolean;
+  selectedId: string;
+  tracks: Array<{ id: string; label: string }>;
+}
 
 interface NativeSubtitleOption {
   id: string;
@@ -50,6 +58,7 @@ interface DirectFullscreenPlayerProps {
   onClose: () => void;
   onNextChannel?: () => void;
   onPrevChannel?: () => void;
+  onSubtitleState?: (state: PlayerSubtitleState) => void;
 }
 
 const CHROME_IDLE_MS = 3500;
@@ -80,6 +89,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   onClose,
   onNextChannel,
   onPrevChannel,
+  onSubtitleState,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -229,7 +239,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     }
 
     const onRemote = (event: Event) => {
-      const action = (event as CustomEvent<{ action?: PlayerRemoteAction }>).detail?.action;
+      const detail = (event as CustomEvent<{ action?: PlayerRemoteAction; subtitleId?: string }>).detail;
+      const action = detail?.action;
       if (!action) return;
       revealChrome();
       const video = videoRef.current;
@@ -272,6 +283,11 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         if (!video) return;
         video.muted = !video.muted;
         setIsMuted(video.muted);
+        return;
+      }
+      if (action === 'SET_SUBTITLE') {
+        setSelectedSubtitleId(detail?.subtitleId || 'off');
+        setShowSubtitleMenu(false);
       }
     };
 
@@ -530,7 +546,6 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       setExtractedSubtitleTracks([]);
       return;
     }
-    if (!showSubtitleMenu) return;
     if (subtitleTracks.length > 0) return;
     if (inspectedUrlRef.current === item.streamUrl) return;
     if (item.streamUrl.toLowerCase().includes('.m3u8')) return;
@@ -574,7 +589,27 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       });
 
     return () => controller.abort();
-  }, [item.streamUrl, isLive, playbackKind, showSubtitleMenu, subtitleTracks.length]);
+  }, [item.streamUrl, isLive, playbackKind, subtitleTracks.length]);
+
+  useEffect(() => {
+    onSubtitleState?.({
+      enabled: showSubtitleControls,
+      inspecting: isInspectingSubtitles,
+      selectedId: selectedSubtitleId,
+      tracks: subtitleOptions.map((track) => ({ id: track.id, label: track.label })),
+    });
+  }, [isInspectingSubtitles, onSubtitleState, selectedSubtitleId, showSubtitleControls, subtitleOptions]);
+
+  useEffect(() => {
+    return () => {
+      onSubtitleState?.({
+        enabled: false,
+        inspecting: false,
+        selectedId: 'off',
+        tracks: [],
+      });
+    };
+  }, [onSubtitleState]);
 
   useEffect(() => {
     setShowSubtitleMenu(false);

@@ -22,11 +22,21 @@ export interface RemoteCommand {
   timestamp: number;
 }
 
+export interface RemoteSubtitleOption {
+  id: string;
+  label: string;
+}
+
 export interface TvStatePayload {
   userProfile: UserProfile | null;
   activeTab: ContentTab;
   playingItemTitle?: string;
   isPlaying?: boolean;
+  playbackKind?: 'live' | 'movie' | 'episode' | null;
+  subtitlesEnabled?: boolean;
+  subtitleTracks?: RemoteSubtitleOption[];
+  selectedSubtitleId?: string;
+  subtitleInspecting?: boolean;
 }
 
 const BROADCAST_CHANNEL_NAME = 'dino_iptv_remote_sync';
