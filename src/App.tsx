@@ -892,7 +892,12 @@ export default function App() {
           goBackInAppRef.current();
         } else if (key === 'Enter' || key === 'OK') {
           const playing = navigationRef.current.activePlayingItem;
-          if (playing) sendPlayerRemote('REVEAL');
+          if (playing) {
+            const player = document.querySelector('[data-player-root="true"]');
+            const chromeWasHidden = player?.getAttribute('data-player-chrome') === 'hidden';
+            sendPlayerRemote('REVEAL');
+            if (chromeWasHidden) return;
+          }
           ensureFocusableInContext();
           window.requestAnimationFrame(() => {
             const focused = document.activeElement;
@@ -915,7 +920,10 @@ export default function App() {
           const direction = directionMap[key];
           if (direction) {
             if (navigationRef.current.activePlayingItem) {
+              const player = document.querySelector('[data-player-root="true"]');
+              const chromeWasHidden = player?.getAttribute('data-player-chrome') === 'hidden';
               sendPlayerRemote('REVEAL');
+              if (chromeWasHidden) return;
               window.setTimeout(() => {
                 ensureFocusableInContext();
                 moveFocusInDirection(direction);

@@ -61,7 +61,7 @@ interface DirectFullscreenPlayerProps {
   onSubtitleState?: (state: PlayerSubtitleState) => void;
 }
 
-const CHROME_IDLE_MS = 3500;
+const CHROME_IDLE_MS = 10000;
 const INITIAL_LOAD_MS = 45000;
 
 const formatClock = (secs: number) => {
@@ -157,7 +157,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   const showSubtitleControls = !isLive && playbackKind !== 'live';
   const showChannelSwitch = playbackKind !== 'movie' && !!(onPrevChannel || onNextChannel);
   const showSeekBar = !isLive && playbackKind !== 'live' && Number.isFinite(duration) && duration > 0;
-  const keepChromeVisible = showSubtitleMenu || !isPlaying;
+  const keepChromeVisible = showSubtitleMenu;
 
   const getSubtitleProxyUrl = (track: SubtitleTrack) =>
     buildApiUrl(`/api/proxy/subtitle?url=${encodeURIComponent(track.url)}`);
@@ -206,16 +206,12 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
   const scheduleChromeHide = useCallback(() => {
     clearIdleTimer();
-    if (showSubtitleMenu || !isPlaying) return;
+    if (showSubtitleMenu) return;
     idleTimerRef.current = window.setTimeout(() => {
-      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      if (active && containerRef.current?.contains(active) && active.tagName !== 'VIDEO') {
-        scheduleChromeHide();
-        return;
-      }
+      setShowSubtitleMenu(false);
       setChromeVisible(false);
     }, CHROME_IDLE_MS);
-  }, [isPlaying, showSubtitleMenu]);
+  }, [showSubtitleMenu]);
 
   const revealChrome = useCallback(() => {
     setChromeVisible(true);
@@ -748,6 +744,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     <div
       ref={containerRef}
       data-player-root="true"
+      data-player-chrome={chromeVisible ? 'visible' : 'hidden'}
       className={`fixed inset-0 z-[80] bg-black ${chromeVisible ? 'cursor-auto' : 'cursor-none'}`}
     >
       <video
@@ -767,7 +764,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         data-tv-always-focus="true"
         data-tv-autofocus="true"
         onClick={onClose}
-        className="absolute right-6 top-6 z-[90] rounded-2xl border border-white/30 bg-black/70 p-3 text-white shadow-2xl transition hover:bg-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400"
+        className={`absolute right-6 top-6 z-[90] rounded-2xl border border-white/30 bg-black/70 p-3 text-white shadow-2xl transition hover:bg-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400 ${chromeClass}`}
         title="Close stream"
       >
         <X className="h-6 w-6" />

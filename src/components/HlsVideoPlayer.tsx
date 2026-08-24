@@ -443,7 +443,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       if (isPlaying && !showChannelDrawer && !showSettingsMenu) {
         setShowControls(false);
       }
-    }, 4000);
+    }, 10000);
   };
 
   // Keyboard navigation shortcuts for Smart TV Remote (Tizen / webOS)
