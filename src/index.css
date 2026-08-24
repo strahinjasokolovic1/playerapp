@@ -404,3 +404,9 @@
     margin-top: 0 !important;
   }
 }
+
+@media (max-width: 900px) and (orientation: landscape) {
+  [data-player-root="true"] video {
+    object-fit: cover !important;
+  }
+}
