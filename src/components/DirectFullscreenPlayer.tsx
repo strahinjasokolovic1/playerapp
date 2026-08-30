@@ -413,12 +413,17 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
     const loadFailed = () => {
       if (disposed) return;
+      const usedHlsProxy = playbackCandidates.some((url) => url.includes('/api/proxy/hls'));
       const blockedHttp = playbackCandidates.some(isBlockedMixedContentUrl);
-      reportFatalIfIdle(
-        blockedHttp && !allowLocalStreamProxy
-          ? 'This HTTP stream cannot play on an HTTPS site (mixed content / CORS). It works on localhost because the local server can proxy it.'
-          : 'This stream could not be loaded.'
-      );
+      let message = 'This stream could not be loaded.';
+      if (usedHlsProxy) {
+        message =
+          'The IPTV server blocked the stream (HTTP 511) from Vercel. Catalog works; live video IPs are often denied. Use localhost or a VPS for playback.';
+      } else if (blockedHttp && !allowLocalStreamProxy) {
+        message =
+          'This HTTP stream cannot play on an HTTPS site (mixed content / CORS). It works on localhost because the local server can proxy it.';
+      }
+      reportFatalIfIdle(message);
     };
 
     const initialLoadTimer = window.setTimeout(() => {

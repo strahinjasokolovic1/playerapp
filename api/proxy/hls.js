@@ -1,4 +1,8 @@
-const IPTV_USER_AGENT = 'IPTVSmarters/1.0.0 (VLC/3.0.0)';
+const IPTV_USER_AGENTS = [
+  'IPTVSmarters/1.0.0 (VLC/3.0.0)',
+  'VLC/3.0.18 LibVLC/3.0.18',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+];
 
 const applyCors = (res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -13,6 +17,25 @@ const asString = (value) => {
 };
 
 const proxyPath = (targetUrl) => `/api/proxy/hls?url=${encodeURIComponent(targetUrl)}`;
+
+const panelHeaders = (targetUrl, userAgent) => {
+  let origin = '';
+  try {
+    origin = new URL(targetUrl).origin;
+  } catch {
+    origin = '';
+  }
+  const headers = {
+    'User-Agent': userAgent,
+    Accept: '*/*',
+    'Accept-Language': 'en-US,en;q=0.9',
+  };
+  if (origin) {
+    headers.Referer = `${origin}/`;
+    headers.Origin = origin;
+  }
+  return headers;
+};
 
 const rewritePlaylist = (body, baseUrl) =>
   body
@@ -36,6 +59,19 @@ const rewritePlaylist = (body, baseUrl) =>
       }
     })
     .join('\n');
+
+async function fetchUpstream(targetUrl) {
+  let last = null;
+  for (const userAgent of IPTV_USER_AGENTS) {
+    last = await fetch(targetUrl, {
+      headers: panelHeaders(targetUrl, userAgent),
+      redirect: 'follow',
+    });
+    if (last.ok) return last;
+    if (![401, 403, 407, 511].includes(last.status)) return last;
+  }
+  return last;
+}
 
 export default async function handler(req, res) {
   applyCors(res);
@@ -61,16 +97,18 @@ export default async function handler(req, res) {
   }
 
   try {
-    const upstream = await fetch(targetUrl, {
-      headers: {
-        'User-Agent': IPTV_USER_AGENT,
-        Accept: '*/*',
-      },
-      redirect: 'follow',
-    });
+    const upstream = await fetchUpstream(targetUrl);
+    if (!upstream) {
+      res.status(502).json({ error: 'Upstream request failed' });
+      return;
+    }
 
     if (!upstream.ok) {
-      res.status(502).json({ error: `Upstream returned HTTP ${upstream.status}` });
+      const hint =
+        upstream.status === 511
+          ? 'IPTV server blocked this cloud IP (HTTP 511). Streams work on localhost; Vercel IPs are often denied.'
+          : `Upstream returned HTTP ${upstream.status}`;
+      res.status(502).json({ error: hint });
       return;
     }
 
