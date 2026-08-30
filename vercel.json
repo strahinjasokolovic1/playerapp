@@ -1,5 +1,11 @@
 {
   "framework": "vite",
   "buildCommand": "vite build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "functions": {
+    "api/xtream.ts": { "maxDuration": 10 },
+    "api/proxy/m3u.ts": { "maxDuration": 10 },
+    "api/proxy/subtitle.ts": { "maxDuration": 10 },
+    "api/health.ts": { "maxDuration": 10 }
+  }
 }

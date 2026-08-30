@@ -1203,6 +1203,7 @@ export default function App() {
           }
           playbackKind={activePlayingItem.playbackKind}
           onSubtitleState={handleSubtitleState}
+          useServerProxy={settings.useServerProxy}
         />
       )}
 

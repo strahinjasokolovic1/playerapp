@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Settings, ShieldCheck, Lock, Monitor, Cpu, Check, AlertCircle, LogOut } from 'lucide-react';
 import { AppSettings, AspectRatioOption } from '../types';
+import { isLocalDevApi } from '../lib/api';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
@@ -37,7 +38,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
       </div>
 
       <div className="flex-1 overflow-y-auto space-y-5 max-w-3xl pr-1 scrollbar-thin scrollbar-thumb-white/10">
-        {/* Stream Proxy Settings */}
+        {isLocalDevApi() && (
         <Card>
           <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
@@ -45,6 +46,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
               <Cpu className="w-5 h-5 text-blue-400" />
               <div>
                 <h3 className="font-bold text-white text-sm">Server Stream Proxying</h3>
+                <p className="text-xs text-gray-400 mt-1">Local Express only. Playback still tries the direct URL first.</p>
               </div>
             </div>
             <Switch
@@ -56,6 +58,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
           </CardHeader>
           <CardContent className="pt-0" />
         </Card>
+        )}
 
         {/* Default Aspect Ratio */}
         <div className="bg-[#1a1c2a] border border-white/5 rounded-2xl p-5 space-y-3 shadow-xl">

@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import http from "http";
@@ -6,9 +7,12 @@ import https from "https";
 import { spawn } from "child_process";
 import ffmpegPath from "ffmpeg-static";
 import ffprobeStatic from "ffprobe-static";
+import { applyCachedHeaders, getCachedResponse, setCachedResponse } from "./api/_lib/responseCache";
+import { buildXtreamTargetUrl, fetchXtreamBody } from "./api/_lib/xtreamFetch";
 
 async function startServer() {
   const app = express();
+  app.use(compression());
   const PORT = Number(process.env.PORT || 3000);
   const HOST = process.env.HOST || "0.0.0.0";
   const IPTV_USER_AGENT = "IPTVSmarters/1.0.0 (VLC/3.0.0)";
@@ -195,12 +199,19 @@ async function startServer() {
     }
 
     try {
+      const cacheKey = `m3u:${url}`;
+      const cached = getCachedResponse(cacheKey);
+      if (cached) {
+        applyCachedHeaders(res, cached.contentType);
+        return res.status(200).send(cached.body);
+      }
+
       const remote = await fetchRemotePlaylist(url);
       if (remote.status >= 400) {
         return res.status(remote.status).json({ error: `Upstream M3U returned HTTP ${remote.status}` });
       }
-      res.setHeader("Content-Type", remote.contentType);
-      res.setHeader("Access-Control-Allow-Origin", "*");
+      setCachedResponse(cacheKey, remote.contentType, remote.body);
+      applyCachedHeaders(res, remote.contentType);
       res.status(200).send(remote.body);
     } catch (err: any) {
       console.error("M3U Proxy Error:", err);
@@ -212,67 +223,38 @@ async function startServer() {
 
   // Proxy Xtream Codes API requests
   app.get("/api/xtream", async (req, res) => {
-    const { serverUrl, username, password, action, category_id, series_id, vod_id } = req.query;
-
-    if (!serverUrl || !username || !password) {
-      return res.status(400).json({ error: "Missing serverUrl, username, or password" });
+    const built = buildXtreamTargetUrl(req.query as Record<string, unknown>);
+    if ("error" in built) {
+      return res.status(400).json({ error: built.error });
     }
 
-    let cleanServer = (serverUrl as string).trim();
-    if (!cleanServer.startsWith("http://") && !cleanServer.startsWith("https://")) {
-      cleanServer = "http://" + cleanServer;
-    }
-    cleanServer = cleanServer.replace(/\/+$/, "");
-
-    let targetUrl = `${cleanServer}/player_api.php?username=${encodeURIComponent(
-      username as string
-    )}&password=${encodeURIComponent(password as string)}`;
-
-    if (action) {
-      targetUrl += `&action=${encodeURIComponent(action as string)}`;
-    }
-    if (category_id) {
-      targetUrl += `&category_id=${encodeURIComponent(category_id as string)}`;
-    }
-    if (series_id) {
-      targetUrl += `&series_id=${encodeURIComponent(series_id as string)}`;
-    }
-    if (vod_id) {
-      targetUrl += `&vod_id=${encodeURIComponent(vod_id as string)}`;
+    const cacheKey = `xtream:${built.targetUrl}`;
+    const cached = getCachedResponse(cacheKey);
+    if (cached) {
+      applyCachedHeaders(res, cached.contentType);
+      return res.status(200).send(cached.body);
     }
 
     try {
-      const client = targetUrl.startsWith("https") ? https : http;
-      const proxyReq = client.get(
-        targetUrl,
-        {
-          headers: {
-            "User-Agent": IPTV_USER_AGENT,
-            Accept: "application/json, text/plain, */*",
-          },
-          timeout: 10000,
-        },
-        (proxyRes) => {
-          let body = "";
-          proxyRes.on("data", (chunk) => (body += chunk));
-          proxyRes.on("end", () => {
-            res.setHeader("Content-Type", "application/json");
-            res.setHeader("Access-Control-Allow-Origin", "*");
-            try {
-              const parsed = JSON.parse(body);
-              res.json(parsed);
-            } catch {
-              res.send(body);
-            }
-          });
-        }
-      );
+      const remote = await fetchXtreamBody(built.targetUrl);
+      if (remote.status >= 400) {
+        return res.status(remote.status).json({ error: `Xtream API returned HTTP ${remote.status}` });
+      }
 
-      proxyReq.on("error", (err) => {
-        res.status(500).json({ error: "Xtream API request failed: " + err.message });
-      });
+      let payload: string = remote.body;
+      let contentType = "application/json; charset=utf-8";
+      try {
+        payload = JSON.stringify(JSON.parse(remote.body));
+      } catch {
+        contentType = "text/plain; charset=utf-8";
+      }
+
+      setCachedResponse(cacheKey, contentType, payload);
+      applyCachedHeaders(res, contentType);
+      return res.status(200).send(payload);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      const message = err?.name === "AbortError" ? "Xtream API request timed out" : err.message;
+      return res.status(500).json({ error: "Xtream API request failed: " + message });
     }
   });
 
@@ -352,7 +334,7 @@ async function startServer() {
       const output = format === "srt" ? convertSrtToVtt(body) : body.replace(/^\uFEFF/, "");
       res.setHeader("Content-Type", "text/vtt; charset=utf-8");
       res.setHeader("Access-Control-Allow-Origin", "*");
-      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Cache-Control", "public, max-age=300");
       return res.status(200).send(output);
     } catch (err: any) {
       console.error("Subtitle Proxy Error:", err);

@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Channel, Episode, Movie, SubtitleTrack } from '../types';
-import { buildApiUrl } from '../lib/api';
+import { buildApiUrl, isLocalDevApi } from '../lib/api';
 import { applyTvFocus } from '../utils/focusNavigation';
 
 export const PLAYER_REMOTE_EVENT = 'ibo-player-remote';
@@ -59,6 +59,7 @@ interface DirectFullscreenPlayerProps {
   onNextChannel?: () => void;
   onPrevChannel?: () => void;
   onSubtitleState?: (state: PlayerSubtitleState) => void;
+  useServerProxy?: boolean;
 }
 
 const CHROME_IDLE_MS = 10000;
@@ -90,6 +91,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   onNextChannel,
   onPrevChannel,
   onSubtitleState,
+  useServerProxy = false,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -165,14 +167,17 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   const getSubtitleTrackSrc = (track: ExternalSubtitleOption) =>
     track.source === 'extracted' ? buildApiUrl(track.url) : getSubtitleProxyUrl(track);
 
+  const allowLocalStreamProxy = isLocalDevApi() && useServerProxy;
+
   const proxiedPlaybackUrl = useMemo(() => {
+    if (!allowLocalStreamProxy) return '';
     const url = item.streamUrl;
     if (!url || !/^https?:\/\//i.test(url)) return '';
     return buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(url)}`);
-  }, [item.streamUrl]);
+  }, [allowLocalStreamProxy, item.streamUrl]);
 
   const playbackCandidates = useMemo(() => {
-    const candidates = [proxiedPlaybackUrl, item.streamUrl].filter(Boolean);
+    const candidates = [item.streamUrl, proxiedPlaybackUrl].filter(Boolean);
     return candidates.filter((candidate, index) => candidates.indexOf(candidate) === index);
   }, [proxiedPlaybackUrl, item.streamUrl]);
 
@@ -539,6 +544,10 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
   useEffect(() => {
     if (isLive || playbackKind === 'live') {
+      setExtractedSubtitleTracks([]);
+      return;
+    }
+    if (!isLocalDevApi()) {
       setExtractedSubtitleTracks([]);
       return;
     }
