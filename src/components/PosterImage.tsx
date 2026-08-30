@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Film, Clapperboard } from 'lucide-react';
+import { withHttpsUrl } from '../lib/streamUrl';
 
 interface PosterImageProps {
   src?: string;
@@ -36,7 +37,10 @@ export const PosterImage: React.FC<PosterImageProps> = ({
 
   const hasValidUrl = src && typeof src === 'string' && src.trim().length > 5;
 
-  if (!hasValidUrl || errorCount >= 2) {
+  const hasHttpsAlt = Boolean(src && /^http:\/\//i.test(src));
+  const httpsSrc = hasHttpsAlt && src ? withHttpsUrl(src) : '';
+
+  if (!hasValidUrl || errorCount >= (hasHttpsAlt ? 3 : 2)) {
     return (
       <div className={`w-full h-full bg-gradient-to-br from-slate-900 via-[#181a29] to-slate-950 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden select-none ${className}`}>
         {/* Background glow circle */}
@@ -53,7 +57,12 @@ export const PosterImage: React.FC<PosterImageProps> = ({
     );
   }
 
-  const currentSrc = errorCount === 0 ? src : getFallbackUrl();
+  const currentSrc =
+    errorCount === 0
+      ? src
+      : errorCount === 1 && hasHttpsAlt
+        ? httpsSrc
+        : getFallbackUrl();
 
   return (
     <img

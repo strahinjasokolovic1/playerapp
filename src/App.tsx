@@ -394,9 +394,6 @@ export default function App() {
 
     if (playlist.type === 'xtream' && playlist.credentials) {
       const client = new XtreamClient(playlist.credentials);
-      setChannels([]);
-      setMovies([]);
-      setSeriesList([]);
 
       try {
         const [liveCats, liveStreams] = await Promise.all([

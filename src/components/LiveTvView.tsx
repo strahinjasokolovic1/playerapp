@@ -95,7 +95,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/5 border border-white/10 p-5 rounded-2xl backdrop-blur-xl shrink-0">
         <div className="flex items-center gap-3">
           <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-blue-400">
-            <Radio className="w-6 h-6 animate-pulse" />
+            <Radio className="w-6 h-6" />
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Live Channels</h2>
@@ -274,7 +274,13 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                         loading="lazy"
                         className="w-full h-full object-contain rounded-lg"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src =
+                          const img = e.currentTarget;
+                          if (img.dataset.httpsTried !== '1' && /^http:\/\//i.test(img.src)) {
+                            img.dataset.httpsTried = '1';
+                            img.src = img.src.replace(/^http:\/\//i, 'https://');
+                            return;
+                          }
+                          img.src =
                             'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&q=80';
                         }}
                       />
@@ -284,7 +290,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                         {channel.name}
                       </h3>
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-400 uppercase tracking-widest mt-0.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping" /> LIVE TV
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" /> LIVE TV
                       </span>
                     </div>
                   </div>
@@ -358,6 +364,15 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                     alt=""
                     loading="lazy"
                     className="w-10 h-10 object-contain rounded-xl bg-black/60 border border-white/10 p-1 shrink-0"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.dataset.httpsTried !== '1' && /^http:\/\//i.test(img.src)) {
+                        img.dataset.httpsTried = '1';
+                        img.src = img.src.replace(/^http:\/\//i, 'https://');
+                        return;
+                      }
+                      img.style.visibility = 'hidden';
+                    }}
                   />
                   <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-white text-sm truncate group-hover:text-blue-400 transition">

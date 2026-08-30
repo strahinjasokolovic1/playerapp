@@ -13,6 +13,7 @@ import {
 import { Channel, Episode, Movie, SubtitleTrack } from '../types';
 import { buildApiUrl, isLocalDevApi } from '../lib/api';
 import { applyTvFocus } from '../utils/focusNavigation';
+import { buildPlaybackCandidates, isBlockedMixedContentUrl } from '../lib/streamUrl';
 
 export const PLAYER_REMOTE_EVENT = 'ibo-player-remote';
 
@@ -176,10 +177,10 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     return buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(url)}`);
   }, [allowLocalStreamProxy, item.streamUrl]);
 
-  const playbackCandidates = useMemo(() => {
-    const candidates = [item.streamUrl, proxiedPlaybackUrl].filter(Boolean);
-    return candidates.filter((candidate, index) => candidates.indexOf(candidate) === index);
-  }, [proxiedPlaybackUrl, item.streamUrl]);
+  const playbackCandidates = useMemo(
+    () => buildPlaybackCandidates(item.streamUrl, proxiedPlaybackUrl),
+    [proxiedPlaybackUrl, item.streamUrl]
+  );
 
   const safePlay = (video: HTMLVideoElement) => {
     const playPromise = video.play();
@@ -322,7 +323,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     const isHlsStream =
       lowerUrl.includes('.m3u8') ||
       (item as Channel).streamType === 'hls' ||
-      isLive;
+      (isLive && lowerUrl.includes('.m3u8'));
 
     let disposed = false;
     let playbackStarted = false;
@@ -404,7 +405,12 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
     const loadFailed = () => {
       if (disposed) return;
-      reportFatalIfIdle('This stream could not be loaded.');
+      const blockedHttp = playbackCandidates.some(isBlockedMixedContentUrl);
+      reportFatalIfIdle(
+        blockedHttp && !allowLocalStreamProxy
+          ? 'This HTTP stream cannot play on an HTTPS site (mixed content / CORS). It works on localhost because the local server can proxy it.'
+          : 'This stream could not be loaded.'
+      );
     };
 
     const initialLoadTimer = window.setTimeout(() => {
@@ -459,12 +465,12 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           backBufferLength: 90,
           maxBufferLength: isLive ? 30 : 60,
           maxMaxBufferLength: isLive ? 120 : 180,
-          manifestLoadingTimeOut: 45000,
-          levelLoadingTimeOut: 45000,
-          fragLoadingTimeOut: 60000,
-          manifestLoadingMaxRetry: 6,
-          levelLoadingMaxRetry: 6,
-          fragLoadingMaxRetry: 8,
+          manifestLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 45000,
+          levelLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 45000,
+          fragLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 60000,
+          manifestLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 6,
+          levelLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 6,
+          fragLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 8,
         });
 
         hlsRef.current = hls;
@@ -481,6 +487,10 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           if (!data.fatal) return;
 
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR && hlsRetryCount < 8) {
+            if (isBlockedMixedContentUrl(sourceUrl)) {
+              tryNextSource();
+              return;
+            }
             hlsRetryCount += 1;
             hls.startLoad();
             return;
@@ -540,7 +550,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         hlsRef.current = null;
       }
     };
-  }, [item.streamUrl, proxiedPlaybackUrl, playbackCandidates, isLive, reportFatalIfIdle]);
+  }, [item.streamUrl, proxiedPlaybackUrl, playbackCandidates, isLive, reportFatalIfIdle, allowLocalStreamProxy]);
 
   useEffect(() => {
     if (isLive || playbackKind === 'live') {
