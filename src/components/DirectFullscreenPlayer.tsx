@@ -170,6 +170,14 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
   const allowLocalStreamProxy = isLocalDevApi() && useServerProxy;
 
+  const hlsProxyPlaybackUrl = useMemo(() => {
+    const url = item.streamUrl;
+    if (!url || !/^https?:\/\//i.test(url)) return '';
+    const looksHls = /\.m3u8(\?|$)/i.test(url) || isLive;
+    if (!looksHls) return '';
+    return buildApiUrl(`/api/proxy/hls?url=${encodeURIComponent(url)}`);
+  }, [item.streamUrl, isLive]);
+
   const proxiedPlaybackUrl = useMemo(() => {
     if (!allowLocalStreamProxy) return '';
     const url = item.streamUrl;
@@ -178,8 +186,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   }, [allowLocalStreamProxy, item.streamUrl]);
 
   const playbackCandidates = useMemo(
-    () => buildPlaybackCandidates(item.streamUrl, proxiedPlaybackUrl),
-    [proxiedPlaybackUrl, item.streamUrl]
+    () => buildPlaybackCandidates(item.streamUrl, proxiedPlaybackUrl, hlsProxyPlaybackUrl),
+    [proxiedPlaybackUrl, hlsProxyPlaybackUrl, item.streamUrl]
   );
 
   const safePlay = (video: HTMLVideoElement) => {
@@ -319,11 +327,11 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     const video = videoRef.current;
     if (!video || playbackCandidates.length === 0) return;
 
-    const lowerUrl = `${item.streamUrl} ${proxiedPlaybackUrl}`.toLowerCase();
+    const lowerUrl = `${item.streamUrl} ${proxiedPlaybackUrl} ${hlsProxyPlaybackUrl}`.toLowerCase();
     const isHlsStream =
       lowerUrl.includes('.m3u8') ||
       (item as Channel).streamType === 'hls' ||
-      (isLive && lowerUrl.includes('.m3u8'));
+      Boolean(hlsProxyPlaybackUrl);
 
     let disposed = false;
     let playbackStarted = false;
@@ -550,7 +558,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         hlsRef.current = null;
       }
     };
-  }, [item.streamUrl, proxiedPlaybackUrl, playbackCandidates, isLive, reportFatalIfIdle, allowLocalStreamProxy]);
+  }, [item.streamUrl, proxiedPlaybackUrl, hlsProxyPlaybackUrl, playbackCandidates, isLive, reportFatalIfIdle, allowLocalStreamProxy]);
 
   useEffect(() => {
     if (isLive || playbackKind === 'live') {

@@ -9,6 +9,7 @@ import ffmpegPath from "ffmpeg-static";
 import ffprobeStatic from "ffprobe-static";
 import { applyCachedHeaders, getCachedResponse, setCachedResponse } from "./api/_lib/responseCache";
 import xtreamHandler from "./api/xtream.js";
+import hlsProxyHandler from "./api/proxy/hls.js";
 
 async function startServer() {
   const app = express();
@@ -224,6 +225,10 @@ async function startServer() {
 
   app.all("/api/xtream", (req, res) => {
     void xtreamHandler(req, res);
+  });
+
+  app.all("/api/proxy/hls", (req, res) => {
+    void hlsProxyHandler(req, res);
   });
 
   app.get("/api/proxy/subtitle", async (req, res) => {

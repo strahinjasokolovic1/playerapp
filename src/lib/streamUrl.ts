@@ -9,12 +9,17 @@ export const isHttpsPage = () =>
 export const isBlockedMixedContentUrl = (url: string) =>
   isHttpsPage() && /^http:\/\//i.test(url);
 
-export const buildPlaybackCandidates = (directUrl: string, proxiedUrl = '') => {
+export const buildPlaybackCandidates = (
+  directUrl: string,
+  proxiedUrl = '',
+  hlsProxyUrl = ''
+) => {
   const candidates: string[] = [];
+  if (hlsProxyUrl) candidates.push(hlsProxyUrl);
   if (/^http:\/\//i.test(directUrl)) {
     candidates.push(withHttpsUrl(directUrl));
   }
   if (directUrl) candidates.push(directUrl);
-  if (proxiedUrl) candidates.push(proxiedUrl);
+  if (proxiedUrl && proxiedUrl !== hlsProxyUrl) candidates.push(proxiedUrl);
   return candidates.filter((url, index) => url && candidates.indexOf(url) === index);
 };
