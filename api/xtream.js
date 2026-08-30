@@ -1,49 +1,47 @@
-import { applyCachedHeaders, getCachedResponse, setCachedResponse } from './_lib/responseCache';
-
 const IPTV_USER_AGENT = 'IPTVSmarters/1.0.0 (VLC/3.0.0)';
+const CACHE_TTL_MS = 20 * 60 * 1000;
+const cache = new Map();
 
-const applyCors = (res: { setHeader: (name: string, value: string) => void }) => {
+const applyCors = (res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
 };
 
-const asString = (value: unknown): string | undefined => {
+const asString = (value) => {
   if (Array.isArray(value)) return value[0] == null ? undefined : String(value[0]);
   if (value == null || value === '') return undefined;
   return String(value);
 };
 
-const cleanServerUrl = (serverUrl: string) => {
-  let cleanServer = serverUrl.trim();
+const cleanServerUrl = (serverUrl) => {
+  let cleanServer = String(serverUrl).trim();
   if (!cleanServer.startsWith('http://') && !cleanServer.startsWith('https://')) {
     cleanServer = `http://${cleanServer}`;
   }
   return cleanServer.replace(/\/+$/, '');
 };
 
-const mergeInput = (req: { query?: unknown; body?: unknown }): Record<string, unknown> => {
-  const query = req.query && typeof req.query === 'object' ? (req.query as Record<string, unknown>) : {};
-  let rawBody: unknown = req.body;
-  if (typeof Buffer !== 'undefined' && Buffer.isBuffer(rawBody)) {
-    rawBody = rawBody.toString('utf8');
-  }
-
-  let body: Record<string, unknown> = {};
+const decodeBody = (rawBody) => {
+  if (rawBody == null) return {};
   if (typeof rawBody === 'string') {
     try {
       const parsed = JSON.parse(rawBody);
-      if (parsed && typeof parsed === 'object') body = parsed as Record<string, unknown>;
+      return parsed && typeof parsed === 'object' ? parsed : {};
     } catch {
-      body = {};
+      return {};
     }
-  } else if (rawBody && typeof rawBody === 'object') {
-    body = rawBody as Record<string, unknown>;
   }
-  return { ...query, ...body };
+  if (typeof rawBody === 'object') return rawBody;
+  return {};
 };
 
-const buildXtreamTargetUrl = (input: Record<string, unknown>) => {
+const mergeInput = (req) => {
+  const query = req.query && typeof req.query === 'object' ? req.query : {};
+  return { ...query, ...decodeBody(req.body) };
+};
+
+const buildXtreamTargetUrl = (input) => {
   const serverUrl = asString(input.serverUrl);
   const username = asString(input.username);
   const password = asString(input.password);
@@ -53,7 +51,7 @@ const buildXtreamTargetUrl = (input: Record<string, unknown>) => {
   const vodId = asString(input.vod_id);
 
   if (!serverUrl || !username || !password) {
-    return { error: 'Missing serverUrl, username, or password' as const };
+    return { error: 'Missing serverUrl, username, or password' };
   }
 
   let targetUrl = `${cleanServerUrl(serverUrl)}/player_api.php?username=${encodeURIComponent(
@@ -68,36 +66,29 @@ const buildXtreamTargetUrl = (input: Record<string, unknown>) => {
   return { targetUrl };
 };
 
-const describeFetchError = (err: any) => {
+const describeFetchError = (err) => {
   const parts = [err?.message, err?.code, err?.cause?.message, err?.cause?.code].filter(
     (value, index, all) => Boolean(value) && all.indexOf(value) === index
   );
   return parts.join(' | ') || 'Unknown Xtream fetch error';
 };
 
-async function ensureJsonBody(req: any) {
+async function ensureJsonBody(req) {
   if (req.body !== undefined || req.method !== 'POST') return;
   if (req.readableEnded) {
     req.body = {};
     return;
   }
-  const chunks: Buffer[] = [];
+
+  const chunks = [];
   for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    chunks.push(typeof chunk === 'string' ? chunk : new TextDecoder().decode(chunk));
   }
-  const raw = Buffer.concat(chunks).toString('utf8');
-  if (!raw) {
-    req.body = {};
-    return;
-  }
-  try {
-    req.body = JSON.parse(raw);
-  } catch {
-    req.body = {};
-  }
+  const raw = chunks.join('');
+  req.body = raw ? raw : {};
 }
 
-async function fetchXtreamBody(targetUrl: string) {
+async function fetchXtreamBody(targetUrl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 55000);
   try {
@@ -115,7 +106,7 @@ async function fetchXtreamBody(targetUrl: string) {
   }
 }
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req, res) {
   try {
     applyCors(res);
 
@@ -131,15 +122,15 @@ export default async function handler(req: any, res: any) {
 
     await ensureJsonBody(req);
     const built = buildXtreamTargetUrl(mergeInput(req));
-    if ('error' in built) {
+    if (built.error) {
       res.status(400).json({ error: built.error });
       return;
     }
 
-    const cacheKey = `xtream:${built.targetUrl}`;
-    const cached = getCachedResponse(cacheKey);
-    if (cached) {
-      applyCachedHeaders(res, cached.contentType);
+    const cached = cache.get(built.targetUrl);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=900');
       res.status(200).send(cached.body);
       return;
     }
@@ -150,10 +141,14 @@ export default async function handler(req: any, res: any) {
       return;
     }
 
-    setCachedResponse(cacheKey, 'application/json; charset=utf-8', remote.body);
-    applyCachedHeaders(res, 'application/json; charset=utf-8');
+    cache.set(built.targetUrl, {
+      expiresAt: Date.now() + CACHE_TTL_MS,
+      body: remote.body,
+    });
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=900');
     res.status(200).send(remote.body);
-  } catch (err: any) {
+  } catch (err) {
     if (res.headersSent) return;
     applyCors(res);
     const message = err?.name === 'AbortError' ? 'Xtream API request timed out' : describeFetchError(err);

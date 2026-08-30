@@ -8,7 +8,7 @@ import { spawn } from "child_process";
 import ffmpegPath from "ffmpeg-static";
 import ffprobeStatic from "ffprobe-static";
 import { applyCachedHeaders, getCachedResponse, setCachedResponse } from "./api/_lib/responseCache";
-import xtreamHandler from "./api/xtream";
+import xtreamHandler from "./api/xtream.js";
 
 async function startServer() {
   const app = express();
