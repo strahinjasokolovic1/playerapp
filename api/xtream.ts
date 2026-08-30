@@ -1,4 +1,4 @@
-import { buildXtreamTargetUrl, fetchXtreamBody, mergeXtreamInput } from './_lib/xtreamFetch';
+import { buildXtreamTargetUrl, describeFetchError, fetchXtreamBody, mergeXtreamInput } from './_lib/xtreamFetch';
 import { applyCachedHeaders, getCachedResponse, setCachedResponse } from './_lib/responseCache';
 
 const applyCors = (res: { setHeader: (name: string, value: string) => void }) => {
@@ -68,7 +68,7 @@ export default async function handler(req: any, res: any) {
     applyCachedHeaders(res, 'application/json; charset=utf-8');
     res.status(200).send(remote.body);
   } catch (err: any) {
-    const message = err?.name === 'AbortError' ? 'Xtream API request timed out' : err.message;
+    const message = err?.name === 'AbortError' ? 'Xtream API request timed out' : describeFetchError(err);
     res.status(500).json({ error: `Xtream API request failed: ${message}` });
   }
 }
