@@ -1,9 +1,13 @@
-import dns from 'node:dns';
-import http from 'node:http';
-import https from 'node:https';
+import dns from 'dns';
 import { IPTV_USER_AGENT, cleanServerUrl, normalizeQueryValue } from './iptv';
 
-dns.setDefaultResultOrder('ipv4first');
+const preferIpv4 = () => {
+  try {
+    dns.setDefaultResultOrder('ipv4first');
+  } catch {
+    // Some runtimes reject this; fetching can still succeed.
+  }
+};
 
 export const buildXtreamTargetUrl = (query: Record<string, unknown>) => {
   const serverUrl = normalizeQueryValue(query.serverUrl);
@@ -33,7 +37,7 @@ export const buildXtreamTargetUrl = (query: Record<string, unknown>) => {
 export const mergeXtreamInput = (req: { query?: unknown; body?: unknown }): Record<string, unknown> => {
   const query = req.query && typeof req.query === 'object' ? (req.query as Record<string, unknown>) : {};
   let rawBody = req.body;
-  if (Buffer.isBuffer(rawBody)) {
+  if (typeof Buffer !== 'undefined' && Buffer.isBuffer(rawBody)) {
     rawBody = rawBody.toString('utf8');
   }
 
@@ -58,62 +62,24 @@ export const describeFetchError = (err: any) => {
   return parts.join(' | ') || 'Unknown Xtream fetch error';
 };
 
-const lookupIpv4 = (hostname: string) =>
-  new Promise<string>((resolve, reject) => {
-    dns.lookup(hostname, { family: 4 }, (error, address) => {
-      if (error) reject(error);
-      else resolve(address);
-    });
-  });
-
 export async function fetchXtreamBody(targetUrl: string, timeoutMs = 120000) {
-  const parsed = new URL(targetUrl);
-  const ipv4 = await lookupIpv4(parsed.hostname);
-  const isHttps = parsed.protocol === 'https:';
-  const port = Number(parsed.port) || (isHttps ? 443 : 80);
+  preferIpv4();
 
-  return new Promise<{ status: number; body: string }>((resolve, reject) => {
-    const lib = isHttps ? https : http;
-    const req = lib.request(
-      {
-        protocol: parsed.protocol,
-        hostname: ipv4,
-        port,
-        path: `${parsed.pathname}${parsed.search}`,
-        method: 'GET',
-        family: 4,
-        timeout: timeoutMs,
-        servername: isHttps ? parsed.hostname : undefined,
-        headers: {
-          Host: parsed.hostname,
-          'User-Agent': IPTV_USER_AGENT,
-          Accept: 'application/json, text/plain, */*',
-          Connection: 'close',
-        },
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(targetUrl, {
+      headers: {
+        'User-Agent': IPTV_USER_AGENT,
+        Accept: 'application/json, text/plain, */*',
+        Connection: 'close',
       },
-      (res) => {
-        const status = res.statusCode || 0;
-        if (status >= 300 && status < 400 && res.headers.location) {
-          res.resume();
-          const nextUrl = new URL(res.headers.location, targetUrl).href;
-          fetchXtreamBody(nextUrl, timeoutMs).then(resolve, reject);
-          return;
-        }
-
-        const chunks: Buffer[] = [];
-        res.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-        res.on('end', () => {
-          resolve({ status, body: Buffer.concat(chunks).toString('utf8') });
-        });
-        res.on('error', reject);
-      }
-    );
-
-    req.on('timeout', () => {
-      req.destroy();
-      reject(Object.assign(new Error('Xtream API request timed out'), { name: 'AbortError' }));
+      redirect: 'follow',
+      signal: controller.signal,
     });
-    req.on('error', reject);
-    req.end();
-  });
+    const body = await res.text();
+    return { status: res.status, body };
+  } finally {
+    clearTimeout(timer);
+  }
 }

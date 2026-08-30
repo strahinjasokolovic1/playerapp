@@ -29,7 +29,7 @@ async function ensureJsonBody(req: any) {
   }
 }
 
-export default async function handler(req: any, res: any) {
+async function handleXtream(req: any, res: any) {
   applyCors(res);
 
   if (req.method === 'OPTIONS') {
@@ -57,17 +57,23 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  try {
-    const remote = await fetchXtreamBody(built.targetUrl);
-    if (remote.status >= 400) {
-      res.status(502).json({ error: `Xtream API returned HTTP ${remote.status}` });
-      return;
-    }
+  const remote = await fetchXtreamBody(built.targetUrl);
+  if (remote.status >= 400) {
+    res.status(502).json({ error: `Xtream API returned HTTP ${remote.status}` });
+    return;
+  }
 
-    setCachedResponse(cacheKey, 'application/json; charset=utf-8', remote.body);
-    applyCachedHeaders(res, 'application/json; charset=utf-8');
-    res.status(200).send(remote.body);
+  setCachedResponse(cacheKey, 'application/json; charset=utf-8', remote.body);
+  applyCachedHeaders(res, 'application/json; charset=utf-8');
+  res.status(200).send(remote.body);
+}
+
+export default async function handler(req: any, res: any) {
+  try {
+    await handleXtream(req, res);
   } catch (err: any) {
+    if (res.headersSent) return;
+    applyCors(res);
     const message = err?.name === 'AbortError' ? 'Xtream API request timed out' : describeFetchError(err);
     res.status(500).json({ error: `Xtream API request failed: ${message}` });
   }
