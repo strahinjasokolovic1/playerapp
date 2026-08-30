@@ -1,10 +1,5 @@
 import { applyCachedHeaders, getCachedResponse, setCachedResponse } from './_lib/responseCache';
 
-export const config = {
-  runtime: 'nodejs',
-  maxDuration: 60,
-};
-
 const IPTV_USER_AGENT = 'IPTVSmarters/1.0.0 (VLC/3.0.0)';
 
 const applyCors = (res: { setHeader: (name: string, value: string) => void }) => {
