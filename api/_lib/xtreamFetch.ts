@@ -1,13 +1,4 @@
-import dns from 'dns';
 import { IPTV_USER_AGENT, cleanServerUrl, normalizeQueryValue } from './iptv';
-
-const preferIpv4 = () => {
-  try {
-    dns.setDefaultResultOrder('ipv4first');
-  } catch {
-    // Some runtimes reject this; fetching can still succeed.
-  }
-};
 
 export const buildXtreamTargetUrl = (query: Record<string, unknown>) => {
   const serverUrl = normalizeQueryValue(query.serverUrl);
@@ -63,8 +54,6 @@ export const describeFetchError = (err: any) => {
 };
 
 export async function fetchXtreamBody(targetUrl: string, timeoutMs = 120000) {
-  preferIpv4();
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
