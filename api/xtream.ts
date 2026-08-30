@@ -1,6 +1,12 @@
 import { buildXtreamTargetUrl, fetchXtreamBody, mergeXtreamInput } from './_lib/xtreamFetch';
 import { applyCachedHeaders, getCachedResponse, setCachedResponse } from './_lib/responseCache';
 
+const applyCors = (res: { setHeader: (name: string, value: string) => void }) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+};
+
 async function ensureJsonBody(req: any) {
   if (req.body !== undefined || req.method !== 'POST') return;
   if (req.readableEnded) {
@@ -24,10 +30,9 @@ async function ensureJsonBody(req: any) {
 }
 
 export default async function handler(req: any, res: any) {
+  applyCors(res);
+
   if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
     res.status(204).end();
     return;
   }

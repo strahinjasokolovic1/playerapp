@@ -1,6 +1,6 @@
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '');
 
-const configuredBackendUrl = import.meta.env.VITE_BACKEND_URL?.trim();
+const configuredBackendUrl = import.meta.env.DEV ? import.meta.env.VITE_BACKEND_URL?.trim() : '';
 
 export const API_BASE_URL = configuredBackendUrl ? trimTrailingSlash(configuredBackendUrl) : '';
 

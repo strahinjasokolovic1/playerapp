@@ -12,10 +12,8 @@ export class XtreamClient {
   private async requestXtream(action?: string, extraParams: Record<string, string> = {}): Promise<Response> {
     return fetch(buildApiUrl('/api/xtream'), {
       method: 'POST',
-      headers: {
-        Accept: 'application/json, text/plain, */*',
-        'Content-Type': 'application/json',
-      },
+      // text/plain keeps this a CORS "simple" request so browsers skip OPTIONS preflight.
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify({
         serverUrl: this.credentials.serverUrl,
         username: this.credentials.username,

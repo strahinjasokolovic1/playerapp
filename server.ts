@@ -150,6 +150,7 @@ async function startServer() {
   };
 
   app.use(express.json());
+  app.use(express.text({ type: "text/plain" }));
   app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,POST,OPTIONS");
