@@ -1,5 +1,5 @@
-import { fetchRemoteText, normalizeQueryValue } from '../_lib/iptv.js';
-import { applyCachedHeaders, getCachedResponse, setCachedResponse } from '../_lib/responseCache.js';
+import { fetchRemoteText, normalizeQueryValue } from '../_lib/iptv';
+import { applyCachedHeaders, getCachedResponse, setCachedResponse } from '../_lib/responseCache';
 
 export default async function handler(req: any, res: any) {
   const url = normalizeQueryValue(req.query?.url);

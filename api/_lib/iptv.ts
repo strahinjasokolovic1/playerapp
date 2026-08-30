@@ -7,9 +7,12 @@ export const BROWSER_USER_AGENT =
 
 export const pickClient = (url: string) => (url.startsWith('https') ? https : http);
 
-export const normalizeQueryValue = (value: string | string[] | undefined): string | undefined => {
-  if (Array.isArray(value)) return value[0];
-  return value;
+export const normalizeQueryValue = (value: unknown): string | undefined => {
+  if (Array.isArray(value)) {
+    return value[0] == null ? undefined : String(value[0]);
+  }
+  if (value == null || value === '') return undefined;
+  return String(value);
 };
 
 export const cleanServerUrl = (serverUrl: string) => {

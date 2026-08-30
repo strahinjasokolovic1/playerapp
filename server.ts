@@ -8,7 +8,7 @@ import { spawn } from "child_process";
 import ffmpegPath from "ffmpeg-static";
 import ffprobeStatic from "ffprobe-static";
 import { applyCachedHeaders, getCachedResponse, setCachedResponse } from "./api/_lib/responseCache";
-import { buildXtreamTargetUrl, fetchXtreamBody } from "./api/_lib/xtreamFetch";
+import xtreamHandler from "./api/xtream";
 
 async function startServer() {
   const app = express();
@@ -152,7 +152,7 @@ async function startServer() {
   app.use(express.json());
   app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,POST,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Range, Origin, Referer, Accept");
 
     if (req.method === "OPTIONS") {
@@ -221,33 +221,8 @@ async function startServer() {
 
   app.get("/api/proxy/m3u", handleM3uProxy);
 
-  // Proxy Xtream Codes API requests
-  app.get("/api/xtream", async (req, res) => {
-    const built = buildXtreamTargetUrl(req.query as Record<string, unknown>);
-    if ("error" in built) {
-      return res.status(400).json({ error: built.error });
-    }
-
-    const cacheKey = `xtream:${built.targetUrl}`;
-    const cached = getCachedResponse(cacheKey);
-    if (cached) {
-      applyCachedHeaders(res, cached.contentType);
-      return res.status(200).send(cached.body);
-    }
-
-    try {
-      const remote = await fetchXtreamBody(built.targetUrl);
-      if (remote.status >= 400) {
-        return res.status(remote.status).json({ error: `Xtream API returned HTTP ${remote.status}` });
-      }
-
-      setCachedResponse(cacheKey, "application/json; charset=utf-8", remote.body);
-      applyCachedHeaders(res, "application/json; charset=utf-8");
-      return res.status(200).send(remote.body);
-    } catch (err: any) {
-      const message = err?.name === "AbortError" ? "Xtream API request timed out" : err.message;
-      return res.status(500).json({ error: "Xtream API request failed: " + message });
-    }
+  app.all("/api/xtream", (req, res) => {
+    void xtreamHandler(req, res);
   });
 
   app.get("/api/proxy/subtitle", async (req, res) => {

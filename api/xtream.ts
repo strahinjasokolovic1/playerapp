@@ -1,8 +1,44 @@
-import { buildXtreamTargetUrl, fetchXtreamBody } from './_lib/xtreamFetch.js';
-import { applyCachedHeaders, getCachedResponse, setCachedResponse } from './_lib/responseCache.js';
+import { buildXtreamTargetUrl, fetchXtreamBody, mergeXtreamInput } from './_lib/xtreamFetch';
+import { applyCachedHeaders, getCachedResponse, setCachedResponse } from './_lib/responseCache';
+
+async function ensureJsonBody(req: any) {
+  if (req.body !== undefined || req.method !== 'POST') return;
+  if (req.readableEnded) {
+    req.body = {};
+    return;
+  }
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  const raw = Buffer.concat(chunks).toString('utf8');
+  if (!raw) {
+    req.body = {};
+    return;
+  }
+  try {
+    req.body = JSON.parse(raw);
+  } catch {
+    req.body = {};
+  }
+}
 
 export default async function handler(req: any, res: any) {
-  const built = buildXtreamTargetUrl(req.query || {});
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+    res.status(204).end();
+    return;
+  }
+
+  if (req.method && req.method !== 'GET' && req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  await ensureJsonBody(req);
+  const built = buildXtreamTargetUrl(mergeXtreamInput(req));
   if ('error' in built) {
     res.status(400).json({ error: built.error });
     return;
@@ -19,7 +55,7 @@ export default async function handler(req: any, res: any) {
   try {
     const remote = await fetchXtreamBody(built.targetUrl);
     if (remote.status >= 400) {
-      res.status(remote.status).json({ error: `Xtream API returned HTTP ${remote.status}` });
+      res.status(502).json({ error: `Xtream API returned HTTP ${remote.status}` });
       return;
     }
 

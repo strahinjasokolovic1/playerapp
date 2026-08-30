@@ -3,7 +3,7 @@ import {
   fetchRemoteText,
   inferSubtitleFormat,
   normalizeQueryValue,
-} from '../_lib/iptv.js';
+} from '../_lib/iptv';
 
 export default async function handler(req: any, res: any) {
   const rawUrl = normalizeQueryValue(req.query?.url);

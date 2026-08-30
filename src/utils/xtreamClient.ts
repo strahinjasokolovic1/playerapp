@@ -9,22 +9,33 @@ export class XtreamClient {
     this.credentials = credentials;
   }
 
-  private getBaseApiUrl(action?: string, extraParams: Record<string, string> = {}): string {
-    const params = new URLSearchParams({
-      serverUrl: this.credentials.serverUrl,
-      username: this.credentials.username,
-      password: this.credentials.password,
+  private async requestXtream(action?: string, extraParams: Record<string, string> = {}): Promise<Response> {
+    return fetch(buildApiUrl('/api/xtream'), {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json, text/plain, */*',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        serverUrl: this.credentials.serverUrl,
+        username: this.credentials.username,
+        password: this.credentials.password,
+        ...(action ? { action } : {}),
+        ...extraParams,
+      }),
     });
+  }
 
-    if (action) {
-      params.append('action', action);
+  private async readXtreamJson(res: Response): Promise<any> {
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const message =
+        data && typeof data === 'object' && 'error' in data
+          ? String((data as { error: unknown }).error)
+          : `Xtream proxy returned HTTP ${res.status}`;
+      throw new Error(message);
     }
-
-    Object.entries(extraParams).forEach(([k, v]) => {
-      params.append(k, v);
-    });
-
-    return buildApiUrl(`/api/xtream?${params.toString()}`);
+    return data;
   }
 
   private getCleanServerUrl(): string {
@@ -218,11 +229,8 @@ export class XtreamClient {
     error?: string;
   }> {
     try {
-      const res = await fetch(this.getBaseApiUrl());
-      if (!res.ok) {
-        throw new Error(`Server returned HTTP ${res.status}`);
-      }
-      const data = await res.json();
+      const res = await this.requestXtream();
+      const data = await this.readXtreamJson(res);
       if (data.user_info && data.user_info.auth === 1) {
         return {
           success: true,
@@ -245,8 +253,8 @@ export class XtreamClient {
 
   public async getLiveCategories(): Promise<Category[]> {
     try {
-      const res = await fetch(this.getBaseApiUrl('get_live_categories'));
-      const data = await res.json();
+      const res = await this.requestXtream('get_live_categories');
+      const data = await this.readXtreamJson(res);
       if (Array.isArray(data)) {
         return [
           { id: 'all', name: 'All Live Channels', type: 'live', count: 0 },
@@ -267,8 +275,8 @@ export class XtreamClient {
   public async getLiveStreams(categoryId?: string): Promise<Channel[]> {
     try {
       const extra = categoryId && categoryId !== 'all' ? { category_id: categoryId } : {};
-      const res = await fetch(this.getBaseApiUrl('get_live_streams', extra));
-      const data = this.asXtreamArray(await res.json());
+      const res = await this.requestXtream('get_live_streams', extra);
+      const data = this.asXtreamArray(await this.readXtreamJson(res));
       const cleanServer = this.getCleanServerUrl();
       return data.map((stream: any, index: number) => {
         const streamId = stream.stream_id;
@@ -295,8 +303,8 @@ export class XtreamClient {
 
   public async getVodCategories(): Promise<Category[]> {
     try {
-      const res = await fetch(this.getBaseApiUrl('get_vod_categories'));
-      const data = await res.json();
+      const res = await this.requestXtream('get_vod_categories');
+      const data = await this.readXtreamJson(res);
       if (Array.isArray(data)) {
         return [
           { id: 'all-movies', name: 'All Movies', type: 'movie', count: 0 },
@@ -317,8 +325,8 @@ export class XtreamClient {
   public async getVodStreams(categoryId?: string): Promise<Movie[]> {
     try {
       const extra = categoryId && categoryId !== 'all-movies' ? { category_id: categoryId } : {};
-      const res = await fetch(this.getBaseApiUrl('get_vod_streams', extra));
-      const data = this.asXtreamArray(await res.json());
+      const res = await this.requestXtream('get_vod_streams', extra);
+      const data = this.asXtreamArray(await this.readXtreamJson(res));
       return data.map((vod: any) => {
         const streamId = vod.stream_id;
         const ext = vod.container_extension || 'mp4';
@@ -360,8 +368,8 @@ export class XtreamClient {
   public async getVodInfo(vodId: string): Promise<{ subtitles: SubtitleTrack[] }> {
     try {
       const rawId = vodId.replace('xtream-vod-', '');
-      const res = await fetch(this.getBaseApiUrl('get_vod_info', { vod_id: rawId }));
-      const data = await res.json();
+      const res = await this.requestXtream('get_vod_info', { vod_id: rawId });
+      const data = await this.readXtreamJson(res);
       console.debug('Xtream VOD subtitle payload', {
         vodId: rawId,
         subtitles: data?.subtitles,
@@ -394,8 +402,8 @@ export class XtreamClient {
 
   public async getSeriesCategories(): Promise<Category[]> {
     try {
-      const res = await fetch(this.getBaseApiUrl('get_series_categories'));
-      const data = await res.json();
+      const res = await this.requestXtream('get_series_categories');
+      const data = await this.readXtreamJson(res);
       if (Array.isArray(data)) {
         return [
           { id: 'all-series', name: 'All Series', type: 'series', count: 0 },
@@ -416,8 +424,8 @@ export class XtreamClient {
   public async getSeriesList(categoryId?: string): Promise<Series[]> {
     try {
       const extra = categoryId && categoryId !== 'all-series' ? { category_id: categoryId } : {};
-      const res = await fetch(this.getBaseApiUrl('get_series', extra));
-      const data = this.asXtreamArray(await res.json());
+      const res = await this.requestXtream('get_series', extra);
+      const data = this.asXtreamArray(await this.readXtreamJson(res));
       return data.map((ser: any) => ({
         id: `xtream-series-${ser.series_id}`,
         name: pickMediaTitle(ser.name, ser.title, `Series ${ser.series_id}`),
@@ -442,8 +450,8 @@ export class XtreamClient {
   public async getSeriesDetails(seriesId: string): Promise<Season[]> {
     try {
       const rawId = seriesId.replace('xtream-series-', '');
-      const res = await fetch(this.getBaseApiUrl('get_series_info', { series_id: rawId }));
-      const data = await res.json();
+      const res = await this.requestXtream('get_series_info', { series_id: rawId });
+      const data = await this.readXtreamJson(res);
 
       if (data && data.episodes) {
         console.debug('Xtream series subtitle payload', {
