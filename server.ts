@@ -241,17 +241,9 @@ async function startServer() {
         return res.status(remote.status).json({ error: `Xtream API returned HTTP ${remote.status}` });
       }
 
-      let payload: string = remote.body;
-      let contentType = "application/json; charset=utf-8";
-      try {
-        payload = JSON.stringify(JSON.parse(remote.body));
-      } catch {
-        contentType = "text/plain; charset=utf-8";
-      }
-
-      setCachedResponse(cacheKey, contentType, payload);
-      applyCachedHeaders(res, contentType);
-      return res.status(200).send(payload);
+      setCachedResponse(cacheKey, "application/json; charset=utf-8", remote.body);
+      applyCachedHeaders(res, "application/json; charset=utf-8");
+      return res.status(200).send(remote.body);
     } catch (err: any) {
       const message = err?.name === "AbortError" ? "Xtream API request timed out" : err.message;
       return res.status(500).json({ error: "Xtream API request failed: " + message });

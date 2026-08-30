@@ -25,7 +25,7 @@ export const buildXtreamTargetUrl = (query: Record<string, unknown>) => {
   return { targetUrl };
 };
 
-export async function fetchXtreamBody(targetUrl: string, timeoutMs = 10000) {
+export async function fetchXtreamBody(targetUrl: string, timeoutMs = 120000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

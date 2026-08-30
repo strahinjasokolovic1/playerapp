@@ -17,7 +17,7 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const remote = await fetchRemoteText(url, 8000);
+    const remote = await fetchRemoteText(url, 90000);
     if (remote.status >= 400) {
       res.status(remote.status).json({ error: `Upstream M3U returned HTTP ${remote.status}` });
       return;
