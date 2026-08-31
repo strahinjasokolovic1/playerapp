@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Channel, Episode, Movie, SubtitleTrack } from '../types';
-import { buildApiUrl, isLocalDevApi } from '../lib/api';
+import { buildApiUrl, hasExpressApi, isLocalDevApi } from '../lib/api';
 import { applyTvFocus } from '../utils/focusNavigation';
 import { buildPlaybackCandidates, isBlockedMixedContentUrl } from '../lib/streamUrl';
 
@@ -570,7 +570,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       setExtractedSubtitleTracks([]);
       return;
     }
-    if (!isLocalDevApi()) {
+    if (!hasExpressApi()) {
       setExtractedSubtitleTracks([]);
       return;
     }
