@@ -13,7 +13,11 @@ import {
 import { Channel, Episode, Movie, SubtitleTrack } from '../types';
 import { buildApiUrl, hasExpressApi, isLocalDevApi } from '../lib/api';
 import { applyTvFocus } from '../utils/focusNavigation';
-import { buildPlaybackCandidates, isBlockedMixedContentUrl } from '../lib/streamUrl';
+import {
+  buildPlaybackCandidates,
+  isBlockedMixedContentUrl,
+  isHlsProxyUrl,
+} from '../lib/streamUrl';
 
 export const PLAYER_REMOTE_EVENT = 'ibo-player-remote';
 
@@ -64,7 +68,7 @@ interface DirectFullscreenPlayerProps {
 }
 
 const CHROME_IDLE_MS = 10000;
-const INITIAL_LOAD_MS = 45000;
+const INITIAL_LOAD_MS = 25000;
 
 const formatClock = (secs: number) => {
   if (!Number.isFinite(secs) || secs < 0) return '0:00';
@@ -418,7 +422,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       let message = 'This stream could not be loaded.';
       if (usedHlsProxy) {
         message =
-          'The IPTV server blocked the stream (HTTP 511) from Vercel. Catalog works; live video IPs are often denied. Use localhost or a VPS for playback.';
+          'Live video did not start. The catalog loaded, but the IPTV server often blocks cloud IPs (HTTP 511) or the stream has no CORS. Try another channel, or play the direct URL in VLC.';
       } else if (blockedHttp && !allowLocalStreamProxy) {
         message =
           'This HTTP stream cannot play on an HTTPS site (mixed content / CORS). It works on localhost because the local server can proxy it.';
@@ -472,18 +476,20 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       };
 
       const initHlsPlayer = () => {
+        const failFast =
+          isBlockedMixedContentUrl(sourceUrl) || isHlsProxyUrl(sourceUrl);
         const hls = new Hls({
           enableWorker: true,
           lowLatencyMode: false,
           backBufferLength: 90,
           maxBufferLength: isLive ? 30 : 60,
           maxMaxBufferLength: isLive ? 120 : 180,
-          manifestLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 45000,
-          levelLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 45000,
-          fragLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 60000,
-          manifestLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 6,
-          levelLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 6,
-          fragLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 8,
+          manifestLoadingTimeOut: failFast ? 8000 : 20000,
+          levelLoadingTimeOut: failFast ? 8000 : 20000,
+          fragLoadingTimeOut: failFast ? 8000 : 30000,
+          manifestLoadingMaxRetry: failFast ? 1 : 4,
+          levelLoadingMaxRetry: failFast ? 1 : 4,
+          fragLoadingMaxRetry: failFast ? 1 : 6,
         });
 
         hlsRef.current = hls;
@@ -500,7 +506,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           if (!data.fatal) return;
 
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR && hlsRetryCount < 8) {
-            if (isBlockedMixedContentUrl(sourceUrl)) {
+            if (isBlockedMixedContentUrl(sourceUrl) || isHlsProxyUrl(sourceUrl)) {
               tryNextSource();
               return;
             }

@@ -9,17 +9,29 @@ export const isHttpsPage = () =>
 export const isBlockedMixedContentUrl = (url: string) =>
   isHttpsPage() && /^http:\/\//i.test(url);
 
+export const isHlsProxyUrl = (url: string) => url.includes('/api/proxy/hls');
+
 export const buildPlaybackCandidates = (
   directUrl: string,
   proxiedUrl = '',
   hlsProxyUrl = ''
 ) => {
   const candidates: string[] = [];
-  if (hlsProxyUrl) candidates.push(hlsProxyUrl);
-  if (/^http:\/\//i.test(directUrl)) {
-    candidates.push(withHttpsUrl(directUrl));
+  const httpsUpgrade = /^http:\/\//i.test(directUrl) ? withHttpsUrl(directUrl) : '';
+  // HTTPS pages + HTTP streams must use same-origin proxy first (mixed content).
+  // Otherwise try the provider URL from the viewer's IP first — datacenter proxies are often 511'd.
+  const preferDirect = !isBlockedMixedContentUrl(directUrl);
+
+  if (preferDirect) {
+    if (directUrl) candidates.push(directUrl);
+    if (httpsUpgrade && httpsUpgrade !== directUrl) candidates.push(httpsUpgrade);
+    if (hlsProxyUrl) candidates.push(hlsProxyUrl);
+  } else {
+    if (hlsProxyUrl) candidates.push(hlsProxyUrl);
+    if (httpsUpgrade) candidates.push(httpsUpgrade);
+    if (directUrl) candidates.push(directUrl);
   }
-  if (directUrl) candidates.push(directUrl);
+
   if (proxiedUrl && proxiedUrl !== hlsProxyUrl) candidates.push(proxiedUrl);
   return candidates.filter((url, index) => url && candidates.indexOf(url) === index);
 };
