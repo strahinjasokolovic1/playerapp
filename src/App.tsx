@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured, upsertSupabaseProfile } from './lib/supabase';
 import { Navbar } from './components/Navbar';
 import { SidebarNav } from './components/SidebarNav';
@@ -46,6 +46,7 @@ import {
 } from './data/demoPlaylist';
 
 import { XtreamClient } from './utils/xtreamClient';
+import { isChannelDead, markStreamHealth, useChannelHealth } from './utils/channelHealth';
 import { registerTizenKeys, isBackKey } from './utils/tizen';
 import { buildApiUrl } from './lib/api';
 import { ensureFocusableInContext, moveFocusInDirection } from './utils/focusNavigation';
@@ -120,6 +121,7 @@ export default function App() {
       tvNavigationMode: false,
       userLanguage: 'en',
       streamUserAgent: 'IPTVSmarters/1.0.0',
+      hideOfflineChannels: true,
     };
   });
 
@@ -670,30 +672,27 @@ export default function App() {
     });
   };
 
-  // Channel Next/Prev in Player
-  const handleNextChannel = () => {
-    if (!activePlayingItem || !activePlayingItem.isLive || channels.length === 0) return;
+  // Channel Next/Prev in Player (skips channels hidden as offline)
+  const stepChannel = (direction: 1 | -1) => {
+    if (!activePlayingItem || !activePlayingItem.isLive || visibleChannels.length === 0) return;
     const curId = activePlayingItem.item.id;
+    const visibleIds = new Set(visibleChannels.map((c) => c.id));
     const idx = channels.findIndex((c) => c.id === curId);
-    if (idx !== -1) {
-      const nextIdx = (idx + 1) % channels.length;
-      handlePlayChannel(channels[nextIdx]);
-    } else {
-      handlePlayChannel(channels[0]);
+    if (idx === -1) {
+      handlePlayChannel(direction === 1 ? visibleChannels[0] : visibleChannels[visibleChannels.length - 1]);
+      return;
+    }
+    for (let step = 1; step <= channels.length; step += 1) {
+      const candidate = channels[(idx + direction * step + channels.length * step) % channels.length];
+      if (visibleIds.has(candidate.id)) {
+        handlePlayChannel(candidate);
+        return;
+      }
     }
   };
 
-  const handlePrevChannel = () => {
-    if (!activePlayingItem || !activePlayingItem.isLive || channels.length === 0) return;
-    const curId = activePlayingItem.item.id;
-    const idx = channels.findIndex((c) => c.id === curId);
-    if (idx !== -1) {
-      const prevIdx = (idx - 1 + channels.length) % channels.length;
-      handlePlayChannel(channels[prevIdx]);
-    } else {
-      handlePlayChannel(channels[channels.length - 1]);
-    }
-  };
+  const handleNextChannel = () => stepChannel(1);
+  const handlePrevChannel = () => stepChannel(-1);
 
   const handleNextEpisode = () => {
     if (!activePlayingItem || activePlayingItem.isLive || !activeEpisodeSeries) return;
@@ -1034,6 +1033,27 @@ export default function App() {
     return <MobileRemoteView sessionId={remoteParam} />;
   }
 
+  // Hide channels whose stream is offline (public M3U playlists only – probing a paid
+  // Xtream line would use up its connection limit).
+  const activePlaylistType = playlists.find((p) => p.id === activePlaylistId)?.type;
+  const offlineFilterEnabled = settings.hideOfflineChannels !== false && activePlaylistType === 'm3u';
+  const { version: healthVersion, checking: checkingChannels } = useChannelHealth(channels, offlineFilterEnabled);
+
+  const visibleChannels = useMemo(
+    () => (offlineFilterEnabled ? channels.filter((c) => !isChannelDead(c.streamUrl)) : channels),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [channels, offlineFilterEnabled, healthVersion]
+  );
+
+  const visibleLiveCategories = useMemo(() => {
+    if (!offlineFilterEnabled) return categories.live;
+    const counts = new Map<string, number>();
+    for (const c of visibleChannels) counts.set(c.categoryId, (counts.get(c.categoryId) || 0) + 1);
+    return categories.live
+      .map((cat) => (cat.id === 'all' ? { ...cat, count: visibleChannels.length } : { ...cat, count: counts.get(cat.id) || 0 }))
+      .filter((cat) => cat.id === 'all' || cat.count > 0);
+  }, [categories.live, visibleChannels, offlineFilterEnabled]);
+
   if (!userProfile) {
     return <LoginScreen onLogin={handleLogin} sessionId={tvSessionId} />;
   }
@@ -1073,8 +1093,9 @@ export default function App() {
         <main className="relative flex-1 overflow-hidden bg-background">
           {activeTab === 'live' && (
             <LiveTvView
-              channels={channels}
-              categories={categories.live}
+              channels={visibleChannels}
+              categories={visibleLiveCategories}
+              checkingChannels={offlineFilterEnabled && checkingChannels}
               onPlayChannel={handlePlayChannel}
               favorites={favorites}
               onToggleFavorite={handleToggleFavorite}
@@ -1108,7 +1129,7 @@ export default function App() {
           )}
 
           {activeTab === 'epg' && (
-            <EpgGuideView channels={channels} onPlayChannel={handlePlayChannel} />
+            <EpgGuideView channels={visibleChannels} onPlayChannel={handlePlayChannel} />
           )}
 
           {activeTab === 'favorites' && (
@@ -1177,7 +1198,7 @@ export default function App() {
       {/* Global Search Modal */}
       {showSearchModal && (
         <SearchModal
-          channels={channels}
+          channels={visibleChannels}
           movies={movies}
           seriesList={seriesList}
           onClose={() => setShowSearchModal(false)}
@@ -1219,6 +1240,11 @@ export default function App() {
           playbackKind={activePlayingItem.playbackKind}
           onSubtitleState={handleSubtitleState}
           useServerProxy={settings.useServerProxy}
+          onStreamFailed={
+            activePlayingItem.playbackKind === 'live' && offlineFilterEnabled
+              ? (url) => markStreamHealth(url, false)
+              : undefined
+          }
         />
       )}
 

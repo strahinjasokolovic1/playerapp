@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react';
+import { Channel } from '../types';
+import { buildApiUrl } from '../lib/api';
+
+// Remembers which stream URLs are dead/alive so offline channels can be hidden.
+// Results are cached in localStorage so the check does not rerun on every app start.
+
+const STORAGE_KEY = 'iptv_channel_health_v1';
+const DEAD_TTL_MS = 6 * 60 * 60 * 1000; // re-test dead channels after 6h
+const ALIVE_TTL_MS = 12 * 60 * 60 * 1000;
+const BATCH_SIZE = 40;
+const PARALLEL_BATCHES = 3;
+
+type HealthEntry = { ok: boolean; at: number };
+type HealthMap = Record<string, HealthEntry>;
+
+const readCache = (): HealthMap => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as HealthMap) : {};
+  } catch {
+    return {};
+  }
+};
+
+let cache: HealthMap = readCache();
+let persistTimer: number | null = null;
+const listeners = new Set<() => void>();
+
+const persist = () => {
+  if (persistTimer) return;
+  persistTimer = window.setTimeout(() => {
+    persistTimer = null;
+    const now = Date.now();
+    for (const [url, entry] of Object.entries(cache)) {
+      if (now - entry.at > (entry.ok ? ALIVE_TTL_MS : DEAD_TTL_MS)) delete cache[url];
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+    } catch {
+      // storage full or unavailable – keep in memory only
+    }
+  }, 1000);
+};
+
+const notify = () => listeners.forEach((fn) => fn());
+
+const isFresh = (entry: HealthEntry | undefined) =>
+  !!entry && Date.now() - entry.at < (entry.ok ? ALIVE_TTL_MS : DEAD_TTL_MS);
+
+export const isChannelDead = (streamUrl: string) => {
+  const entry = cache[streamUrl];
+  return isFresh(entry) && entry.ok === false;
+};
+
+export const markStreamHealth = (streamUrl: string, ok: boolean) => {
+  if (!streamUrl) return;
+  cache[streamUrl] = { ok, at: Date.now() };
+  persist();
+  notify();
+};
+
+export const clearChannelHealthCache = () => {
+  cache = {};
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+  notify();
+};
+
+async function checkBatch(urls: string[], signal: AbortSignal) {
+  const res = await fetch(buildApiUrl('/api/proxy/check'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ urls }),
+    signal,
+  });
+  if (!res.ok) throw new Error(`Health check HTTP ${res.status}`);
+  const payload = (await res.json()) as { results?: Record<string, boolean> };
+  const now = Date.now();
+  for (const url of urls) {
+    const ok = payload.results?.[url];
+    if (typeof ok === 'boolean') cache[url] = { ok, at: now };
+  }
+  persist();
+  notify();
+}
+
+/**
+ * Probes the given channels in the background (via the server, to avoid CORS)
+ * and returns a version counter that changes whenever new results arrive.
+ */
+export function useChannelHealth(channels: Channel[], enabled: boolean) {
+  const [version, setVersion] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const runIdRef = useRef(0);
+
+  useEffect(() => {
+    const onChange = () => setVersion((v) => v + 1);
+    listeners.add(onChange);
+    return () => {
+      listeners.delete(onChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || channels.length === 0) {
+      setChecking(false);
+      return;
+    }
+
+    const runId = ++runIdRef.current;
+    const controller = new AbortController();
+    const pending = [...new Set(channels.map((c) => c.streamUrl).filter((u) => u && !isFresh(cache[u])))];
+    if (pending.length === 0) {
+      setChecking(false);
+      return;
+    }
+
+    setChecking(true);
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < pending.length && !controller.signal.aborted) {
+        const batch = pending.slice(cursor, cursor + BATCH_SIZE);
+        cursor += BATCH_SIZE;
+        try {
+          await checkBatch(batch, controller.signal);
+        } catch {
+          if (controller.signal.aborted) return;
+          // endpoint unavailable (e.g. static hosting) – stop quietly, show everything
+          cursor = pending.length;
+        }
+      }
+    };
+
+    void Promise.all(Array.from({ length: PARALLEL_BATCHES }, worker)).finally(() => {
+      if (runIdRef.current === runId) setChecking(false);
+    });
+
+    return () => controller.abort();
+  }, [channels, enabled]);
+
+  return { version, checking };
+}

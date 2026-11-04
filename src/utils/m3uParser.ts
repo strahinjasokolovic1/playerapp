@@ -19,6 +19,18 @@ const readAttr = (line: string, key: string): string => {
   return unquoted?.[1]?.trim() || '';
 };
 
+// The display title follows the first comma that is *outside* quoted attributes
+// (attributes such as http-user-agent="Mozilla/5.0 (..., like Gecko)" contain commas).
+const readExtInfTitle = (line: string): string => {
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (ch === ',' && !inQuotes) return line.slice(i + 1).trim();
+  }
+  return '';
+};
+
 const isMovieEntry = (group: string, url: string, name: string) => {
   const haystack = `${group} ${url} ${name}`.toLowerCase();
   return (
@@ -64,7 +76,7 @@ export function parseM3uContent(m3uText: string, playlistId: string): ParsedM3uR
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (line.startsWith('#EXTINF:')) {
-      const commaTitle = line.match(/,(.+)$/)?.[1]?.trim() || '';
+      const commaTitle = readExtInfTitle(line);
       const tvgName = readAttr(line, 'tvg-name');
       const name = pickMediaTitle(commaTitle, tvgName, readAttr(line, 'tvg-id')) || `Channel ${channelNumber}`;
       currentExtInf = {

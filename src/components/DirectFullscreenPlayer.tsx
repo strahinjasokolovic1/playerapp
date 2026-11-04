@@ -60,6 +60,8 @@ interface DirectFullscreenPlayerProps {
   onPrevChannel?: () => void;
   onSubtitleState?: (state: PlayerSubtitleState) => void;
   useServerProxy?: boolean;
+  /** Called with the stream URL when the stream definitively fails to load. */
+  onStreamFailed?: (streamUrl: string) => void;
 }
 
 const CHROME_IDLE_MS = 10000;
@@ -92,10 +94,13 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   onPrevChannel,
   onSubtitleState,
   useServerProxy = false,
+  onStreamFailed,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const onStreamFailedRef = useRef(onStreamFailed);
+  onStreamFailedRef.current = onStreamFailed;
   const subtitleTrackRef = useRef<HTMLTrackElement | null>(null);
   const idleTimerRef = useRef<number | null>(null);
   const inspectedUrlRef = useRef('');
@@ -402,7 +407,10 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
     const loadFailed = () => {
       if (disposed) return;
+      const video = videoRef.current;
+      const neverPlayed = !(isVideoHealthy(video) && (video?.currentTime || 0) > 0.25);
       reportFatalIfIdle('This stream could not be loaded. Close other players on this line if needed, then tap Retry.');
+      if (neverPlayed) onStreamFailedRef.current?.(item.streamUrl);
     };
 
     const initialLoadTimer = window.setTimeout(() => {

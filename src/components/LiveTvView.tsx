@@ -10,6 +10,8 @@ interface LiveTvViewProps {
   favorites: string[];
   onToggleFavorite: (channelId: string) => void;
   settings: AppSettings;
+  /** True while offline channels are still being detected in the background. */
+  checkingChannels?: boolean;
 }
 
 const ITEMS_PER_PAGE = 48;
@@ -21,6 +23,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
   favorites,
   onToggleFavorite,
   settings,
+  checkingChannels = false,
 }) => {
   const [selectedCatId, setSelectedCatId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -96,6 +99,12 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
         <div className="flex items-center gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white tracking-tight">Live TV</h2>
+            {checkingChannels && (
+              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/50" role="status">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/60" />
+                Checking channels, offline ones will be hidden…
+              </p>
+            )}
           </div>
         </div>
 

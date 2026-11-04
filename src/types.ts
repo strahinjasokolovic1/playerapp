@@ -155,6 +155,7 @@ export interface AppSettings {
   tvNavigationMode: boolean; // enables keyboard directional focus highlighting
   userLanguage: string;
   streamUserAgent: string;
+  hideOfflineChannels?: boolean; // hide M3U channels whose stream does not respond (default on)
 }
 
 export interface RecentlyWatched {

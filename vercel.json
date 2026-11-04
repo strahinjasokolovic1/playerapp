@@ -16,6 +16,7 @@
   "functions": {
     "api/xtream.js": { "maxDuration": 60 },
     "api/proxy/hls.js": { "maxDuration": 30 },
+    "api/proxy/check.ts": { "maxDuration": 30 },
     "api/proxy/m3u.ts": { "maxDuration": 60 },
     "api/proxy/subtitle.ts": { "maxDuration": 15 },
     "api/health.ts": { "maxDuration": 10 }

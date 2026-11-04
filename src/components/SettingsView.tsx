@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Settings, Lock, Monitor, Cpu } from 'lucide-react';
+import { Settings, Lock, Monitor, Cpu, WifiOff } from 'lucide-react';
+import { clearChannelHealthCache } from '../utils/channelHealth';
 import { AppSettings, AspectRatioOption } from '../types';
 import { isLocalDevApi } from '../lib/api';
 import { Switch } from '@/components/ui/switch';
@@ -55,6 +56,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
           </CardHeader>
         </Card>
         )}
+
+        {/* Offline channel filter */}
+        <div className="border border-white/15 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <WifiOff className="w-5 h-5 text-white shrink-0" />
+              <div>
+                <h3 className="font-semibold text-white text-sm">Hide offline channels</h3>
+                <p className="text-xs text-white/60 mt-1">
+                  M3U playlists only. Channels whose stream does not respond are hidden; they are re-checked every few hours.
+                </p>
+              </div>
+            </div>
+            <Switch
+              checked={settings.hideOfflineChannels !== false}
+              onCheckedChange={(checked) => onUpdateSettings({ hideOfflineChannels: checked })}
+              aria-label="Hide offline channels"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={clearChannelHealthCache}
+            data-tv-primary="true"
+            className="px-3.5 py-2 rounded-xl text-xs font-medium border border-white/20 text-white/80 hover:bg-white/10 transition"
+          >
+            Re-check all channels now
+          </button>
+        </div>
 
         {/* Default Aspect Ratio */}
         <div className="border border-white/15 rounded-2xl p-5 space-y-3">
