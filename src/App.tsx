@@ -1034,6 +1034,7 @@ export default function App() {
         onOpenSearch={() => setShowSearchModal(true)}
         settings={settings}
         onUpdateSettings={(newVal) => setSettings((prev) => ({ ...prev, ...newVal }))}
+        onLogout={handleLogout}
         hidden={Boolean(activePlayingItem) || contentOverlayOpen}
       />
 

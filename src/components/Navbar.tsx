@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, LayoutGrid, List, ChevronDown, Check, Maximize, Minimize } from 'lucide-react';
+import { Search, LayoutGrid, List, ChevronDown, Check, Maximize, Minimize, LogOut } from 'lucide-react';
 import { Playlist, AppSettings } from '../types';
 import { getFullscreenElement, toggleDocumentFullscreen } from '../utils/fullscreen';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ interface NavbarProps {
   onOpenSearch: () => void;
   settings: AppSettings;
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
+  onLogout?: () => void;
   hidden?: boolean;
 }
 
@@ -22,6 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenSearch,
   settings,
   onUpdateSettings,
+  onLogout,
   hidden = false,
 }) => {
   const [timeStr, setTimeStr] = useState('');
@@ -183,6 +185,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           </TooltipTrigger>
           <TooltipContent>{isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}</TooltipContent>
         </Tooltip>
+
+        {onLogout && (
+          <Button onClick={onLogout} data-tv-primary="true" data-tv-zone="header-controls" variant="outline" title="Log out">
+            <LogOut data-icon="inline-start" />
+            <span className="hidden md:inline">Log out</span>
+          </Button>
+        )}
       </div>
     </header>
   );
