@@ -1059,6 +1059,11 @@ export default function App() {
       .filter((cat) => cat.id === 'all' || cat.count > 0);
   }, [categories.live, visibleChannels, offlineFilterEnabled]);
 
+  const activeLibrary = useMemo(
+    () => ({ channels: visibleChannels, movies, series: seriesList }),
+    [visibleChannels, movies, seriesList]
+  );
+
   if (!userProfile) {
     return <LoginScreen onLogin={handleLogin} sessionId={tvSessionId} />;
   }
@@ -1204,13 +1209,24 @@ export default function App() {
       {/* Global Search Modal */}
       {showSearchModal && (
         <SearchModal
-          channels={visibleChannels}
-          movies={movies}
-          seriesList={seriesList}
+          playlists={playlists}
+          activePlaylistId={activePlaylistId}
+          activeLibrary={activeLibrary}
+          hideOfflineChannels={settings.hideOfflineChannels !== false}
           onClose={() => setShowSearchModal(false)}
-          onPlayChannel={handlePlayChannel}
-          onPlayMovie={handlePlayMovie}
-          onSelectSeries={(s) => {
+          // Live channels play directly; the active playlist stays as it is.
+          onPlayChannel={(ch) => handlePlayChannel(ch)}
+          onPlayMovie={(movie, playlistId) => {
+            if (playlistId !== activePlaylistId) {
+              handleSelectPlaylist(playlistId);
+              // Skip the subtitle lookup: it would still go to the previously active Xtream server.
+              void handlePlayMovie({ ...movie, subtitles: movie.subtitles ?? [] });
+              return;
+            }
+            void handlePlayMovie(movie);
+          }}
+          onSelectSeries={(s, playlistId) => {
+            if (playlistId !== activePlaylistId) handleSelectPlaylist(playlistId);
             setSelectedSeriesForView(s);
             setActiveTab('series');
           }}

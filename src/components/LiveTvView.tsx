@@ -138,7 +138,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
               type="text"
               data-tv-primary="true"
               data-tv-zone="header-controls"
-              placeholder="Filter channels..."
+              placeholder="Filter this playlist..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-transparent border border-white/20 focus:border-white rounded-xl pl-9 pr-3 py-2 text-xs text-white/90 placeholder-white/40 outline-none transition"

@@ -1,31 +1,43 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, X, Tv, Film, Clapperboard, Play } from 'lucide-react';
-import { Channel, Movie, Series } from '../types';
+import { Channel, Movie, Playlist, Series } from '../types';
 import { PosterImage } from './PosterImage';
 import { isBackKey } from '../utils/tizen';
+import { loadPlaylistLibrary, PlaylistLibrary } from '../utils/playlistLibrary';
+import { isChannelDead, requestHealthCheck, useHealthVersion } from '../utils/channelHealth';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 
 interface SearchModalProps {
-  channels: Channel[];
-  movies: Movie[];
-  seriesList: Series[];
+  playlists: Playlist[];
+  activePlaylistId: string;
+  /** Content already loaded for the active playlist (used directly instead of reloading it). */
+  activeLibrary: PlaylistLibrary;
+  /** Hide (and check) offline channels from M3U playlists. */
+  hideOfflineChannels?: boolean;
   onClose: () => void;
-  onPlayChannel: (channel: Channel) => void;
-  onPlayMovie: (movie: Movie) => void;
-  onSelectSeries: (series: Series) => void;
+  onPlayChannel: (channel: Channel, playlistId: string) => void;
+  onPlayMovie: (movie: Movie, playlistId: string) => void;
+  onSelectSeries: (series: Series, playlistId: string) => void;
 }
 
+type Tagged<T> = { item: T; playlistId: string; playlistName: string };
+
+const MAX_PER_SECTION = 30;
+
 export const SearchModal: React.FC<SearchModalProps> = ({
-  channels,
-  movies,
-  seriesList,
+  playlists,
+  activePlaylistId,
+  activeLibrary,
+  hideOfflineChannels = true,
   onClose,
   onPlayChannel,
   onPlayMovie,
   onSelectSeries,
 }) => {
   const [query, setQuery] = useState('');
+  const [libraries, setLibraries] = useState<Record<string, PlaylistLibrary>>({});
+  const [failed, setFailed] = useState<Record<string, true>>({});
 
   useEffect(() => {
     const handleTvBack = (e: KeyboardEvent) => {
@@ -38,44 +50,96 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     return () => window.removeEventListener('keydown', handleTvBack);
   }, [onClose]);
 
-  const matchingChannels = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q || q.length < 2) return [];
-    const res: Channel[] = [];
-    for (let i = 0; i < channels.length; i++) {
-      if (channels[i].name.toLowerCase().includes(q)) {
-        res.push(channels[i]);
-        if (res.length >= 6) break;
-      }
+  // Load every other playlist in the background (cached for 30 min).
+  useEffect(() => {
+    let cancelled = false;
+    for (const pl of playlists) {
+      if (pl.id === activePlaylistId) continue;
+      loadPlaylistLibrary(pl)
+        .then((lib) => {
+          if (!cancelled) setLibraries((prev) => ({ ...prev, [pl.id]: lib }));
+        })
+        .catch(() => {
+          if (!cancelled) setFailed((prev) => ({ ...prev, [pl.id]: true }));
+        });
     }
-    return res;
-  }, [query, channels]);
+    return () => {
+      cancelled = true;
+    };
+  }, [playlists, activePlaylistId]);
 
-  const matchingMovies = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q || q.length < 2) return [];
-    const res: Movie[] = [];
-    for (let i = 0; i < movies.length; i++) {
-      if (movies[i].name.toLowerCase().includes(q)) {
-        res.push(movies[i]);
-        if (res.length >= 6) break;
-      }
-    }
-    return res;
-  }, [query, movies]);
+  const otherPlaylistCount = playlists.filter((p) => p.id !== activePlaylistId).length;
+  const loadedCount = Object.keys(libraries).length + Object.keys(failed).length;
+  const stillLoading = loadedCount < otherPlaylistCount;
 
-  const matchingSeries = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q || q.length < 2) return [];
-    const res: Series[] = [];
-    for (let i = 0; i < seriesList.length; i++) {
-      if (seriesList[i].name.toLowerCase().includes(q)) {
-        res.push(seriesList[i]);
-        if (res.length >= 6) break;
+  // Active playlist first, then the rest in their list order.
+  const sources = useMemo(() => {
+    const ordered = [
+      ...playlists.filter((p) => p.id === activePlaylistId),
+      ...playlists.filter((p) => p.id !== activePlaylistId),
+    ];
+    return ordered
+      .map((pl) => ({ pl, lib: pl.id === activePlaylistId ? activeLibrary : libraries[pl.id] }))
+      .filter((entry): entry is { pl: Playlist; lib: PlaylistLibrary } => Boolean(entry.lib));
+  }, [playlists, activePlaylistId, activeLibrary, libraries]);
+
+  const q = query.trim().toLowerCase();
+  const healthVersion = useHealthVersion();
+
+  const collect = <T extends { name: string }>(
+    pick: (lib: PlaylistLibrary) => T[],
+    dedupeKey: (item: T) => string,
+    skip?: (item: T) => boolean
+  ): Tagged<T>[] => {
+    if (q.length < 2) return [];
+    const seen = new Set<string>();
+    const res: Tagged<T>[] = [];
+    for (const { pl, lib } of sources) {
+      for (const item of pick(lib)) {
+        if (!item.name.toLowerCase().includes(q)) continue;
+        if (skip?.(item)) continue;
+        const key = dedupeKey(item);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        res.push({ item, playlistId: pl.id, playlistName: pl.name });
+        if (res.length >= MAX_PER_SECTION) return res;
       }
     }
     return res;
-  }, [query, seriesList]);
+  };
+
+  const matchingChannels = useMemo(
+    () =>
+      collect(
+        (lib) => lib.channels,
+        (c) => c.streamUrl || c.id,
+        (c) => hideOfflineChannels && isChannelDead(c.streamUrl)
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, sources, hideOfflineChannels, healthVersion]
+  );
+
+  // Check the channels shown in the results (M3U only – never probe paid Xtream lines).
+  const m3uPlaylistIds = useMemo(
+    () => new Set(playlists.filter((p) => p.type === 'm3u').map((p) => p.id)),
+    [playlists]
+  );
+  useEffect(() => {
+    if (!hideOfflineChannels) return;
+    requestHealthCheck(
+      matchingChannels.filter((r) => m3uPlaylistIds.has(r.playlistId)).map((r) => r.item.streamUrl)
+    );
+  }, [matchingChannels, m3uPlaylistIds, hideOfflineChannels]);
+  const matchingMovies = useMemo(
+    () => collect((lib) => lib.movies, (m) => m.streamUrl || m.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, sources]
+  );
+  const matchingSeries = useMemo(
+    () => collect((lib) => lib.series, (s) => `${s.name.toLowerCase()}|${s.id}`),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, sources]
+  );
 
   const totalResults = matchingChannels.length + matchingMovies.length + matchingSeries.length;
 
@@ -89,7 +153,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           <Input
             type="text"
             autoFocus
-            placeholder="Search..."
+            placeholder="Search all playlists..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full border-0 bg-transparent focus-visible:ring-0"
@@ -99,11 +163,18 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           </button>
         </div>
 
+        {stillLoading && (
+          <div className="px-4 py-2 border-b border-white/10 text-[11px] text-white/50 flex items-center gap-1.5" role="status">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/60" />
+            Loading playlists for search… {loadedCount}/{otherPlaylistCount}
+          </div>
+        )}
+
         {/* Results Body */}
         <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
           {!query || query.trim().length < 2 ? (
             <div className="text-center py-12 text-white/50 text-xs">
-              Start typing to search.
+              Start typing to search across all {playlists.length} playlists.
             </div>
           ) : totalResults === 0 ? (
             <div className="text-center py-12 text-white/60 text-xs">
@@ -118,12 +189,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                     <Tv className="w-4 h-4" /> Live Channels ({matchingChannels.length})
                   </h4>
                   <div className="space-y-1.5">
-                    {matchingChannels.map((ch) => (
+                    {matchingChannels.map(({ item: ch, playlistId, playlistName }) => (
                       <div
-                        key={ch.id}
+                        key={`${playlistId}:${ch.id}`}
                         onClick={() => {
                           onClose();
-                          onPlayChannel(ch);
+                          onPlayChannel(ch, playlistId);
                         }}
                         className="p-2.5 rounded-2xl bg-transparent border border-white/20 hover:border-white text-white flex items-center justify-between cursor-pointer transition"
                       >
@@ -131,7 +202,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           <img src={ch.logo} alt="" className="w-8 h-8 object-contain rounded-xl bg-black/60 p-1" />
                           <div>
                             <div className="font-semibold text-xs">{ch.name}</div>
-                            <div className="text-[11px] text-white/60">{ch.categoryName}</div>
+                            <div className="text-[11px] text-white/60">
+                              {ch.categoryName} · <span className="text-white/45">{playlistName}</span>
+                            </div>
                           </div>
                         </div>
                         <Play className="w-4 h-4 text-white fill-current" />
@@ -147,13 +220,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   <h4 className="text-xs font-medium uppercase text-white/60 tracking-wider mb-2 flex items-center gap-1.5">
                     <Film className="w-4 h-4" /> Movies ({matchingMovies.length})
                   </h4>
-                  <div className="grid grid-cols-3 gap-3">
-                    {matchingMovies.map((m) => (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {matchingMovies.map(({ item: m, playlistId, playlistName }) => (
                       <div
-                        key={m.id}
+                        key={`${playlistId}:${m.id}`}
                         onClick={() => {
                           onClose();
-                          onPlayMovie(m);
+                          onPlayMovie(m, playlistId);
                         }}
                         className="p-2.5 rounded-2xl bg-transparent border border-white/20 hover:border-white text-white cursor-pointer transition text-xs flex flex-col justify-between"
                       >
@@ -161,7 +234,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           <PosterImage src={m.poster} title={m.name} type="movie" />
                         </div>
                         <div className="font-semibold truncate">{m.name}</div>
-                        <div className="text-[11px] text-white/60">{m.year}</div>
+                        <div className="text-[11px] text-white/60 truncate">{[m.year, playlistName].filter(Boolean).join(' · ')}</div>
                       </div>
                     ))}
                   </div>
@@ -174,13 +247,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   <h4 className="text-xs font-medium uppercase text-white/60 tracking-wider mb-2 flex items-center gap-1.5">
                     <Clapperboard className="w-4 h-4" /> TV Series ({matchingSeries.length})
                   </h4>
-                  <div className="grid grid-cols-3 gap-3">
-                    {matchingSeries.map((s) => (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {matchingSeries.map(({ item: s, playlistId, playlistName }) => (
                       <div
-                        key={s.id}
+                        key={`${playlistId}:${s.id}`}
                         onClick={() => {
                           onClose();
-                          onSelectSeries(s);
+                          onSelectSeries(s, playlistId);
                         }}
                         className="p-2.5 rounded-2xl bg-transparent border border-white/20 hover:border-white text-white cursor-pointer transition text-xs flex flex-col justify-between"
                       >
@@ -188,7 +261,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           <PosterImage src={s.cover} title={s.name} type="series" />
                         </div>
                         <div className="font-semibold truncate">{s.name}</div>
-                        <div className="text-[11px] text-white/60">{s.year}</div>
+                        <div className="text-[11px] text-white/60 truncate">{[s.year, playlistName].filter(Boolean).join(' · ')}</div>
                       </div>
                     ))}
                   </div>

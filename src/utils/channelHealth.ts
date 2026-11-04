@@ -5,7 +5,7 @@ import { buildApiUrl } from '../lib/api';
 // Remembers which stream URLs are dead/alive so offline channels can be hidden.
 // Results are cached in localStorage so the check does not rerun on every app start.
 
-const STORAGE_KEY = 'iptv_channel_health_v2';
+const STORAGE_KEY = 'iptv_channel_health_v3';
 const DEAD_TTL_MS = 6 * 60 * 60 * 1000; // re-test dead channels after 6h
 const ALIVE_TTL_MS = 12 * 60 * 60 * 1000;
 const BATCH_SIZE = 40;
@@ -165,4 +165,25 @@ export function useChannelHealth(channels: Channel[], enabled: boolean, priority
   }, [priorityKey, enabled]);
 
   return { version, checking };
+}
+
+/** Checks the given stream URLs right away (skipping ones already known or in flight). */
+export function requestHealthCheck(urls: string[]) {
+  const pending = [...new Set(urls)].filter((u) => u && !isFresh(cache[u]) && !inFlight.has(u));
+  for (let i = 0; i < pending.length; i += BATCH_SIZE) {
+    void checkBatch(pending.slice(i, i + BATCH_SIZE)).catch(() => {});
+  }
+}
+
+/** Re-renders the caller whenever new health results arrive. */
+export function useHealthVersion() {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const onChange = () => setVersion((v) => v + 1);
+    listeners.add(onChange);
+    return () => {
+      listeners.delete(onChange);
+    };
+  }, []);
+  return version;
 }

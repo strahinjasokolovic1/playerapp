@@ -19,24 +19,41 @@ type ProbeResult = 'alive' | 'dead' | 'inconclusive';
 const isHttpUrl = (value: unknown): value is string =>
   typeof value === 'string' && /^https?:\/\//i.test(value) && value.length < 4096;
 
-async function readHead(res: Response, maxBytes: number): Promise<{ bytes: number; text: string }> {
+async function readHead(
+  res: Response,
+  maxBytes: number
+): Promise<{ bytes: number; text: string; first: Uint8Array }> {
   const reader = res.body?.getReader();
-  if (!reader) return { bytes: 0, text: '' };
+  if (!reader) return { bytes: 0, text: '', first: new Uint8Array() };
   const decoder = new TextDecoder();
   let bytes = 0;
   let text = '';
+  const firstChunks: Uint8Array[] = [];
   try {
     while (bytes < maxBytes) {
       const { done, value } = await reader.read();
       if (done || !value) break;
+      if (bytes < 1024) firstChunks.push(value);
       bytes += value.length;
       text += decoder.decode(value, { stream: true });
     }
   } finally {
     reader.cancel().catch(() => {});
   }
-  return { bytes, text };
+  const first = new Uint8Array(Math.min(1024, firstChunks.reduce((n, c) => n + c.length, 0)));
+  let offset = 0;
+  for (const chunk of firstChunks) {
+    const part = chunk.subarray(0, first.length - offset);
+    first.set(part, offset);
+    offset += part.length;
+    if (offset >= first.length) break;
+  }
+  return { bytes, text, first };
 }
+
+// MPEG-TS packets are 188 bytes and start with sync byte 0x47.
+const looksLikeMpegTs = (head: Uint8Array) =>
+  head.length >= 189 && head[0] === 0x47 && head[188] === 0x47;
 
 const resolveUri = (uri: string, base: string) => {
   try {
@@ -54,7 +71,9 @@ async function probeUrl(url: string, signal: AbortSignal, depth: number): Promis
   });
   if (INCONCLUSIVE_STATUSES.has(res.status)) {
     res.body?.cancel().catch(() => {});
-    return 'inconclusive';
+    // An http:// stream can't be played directly from an https page, so the phone also has to go
+    // through the server – if the server is blocked, the viewer is too.
+    return url.startsWith('http://') ? 'dead' : 'inconclusive';
   }
   if (res.status >= 400) {
     res.body?.cancel().catch(() => {});
@@ -63,7 +82,7 @@ async function probeUrl(url: string, signal: AbortSignal, depth: number): Promis
 
   const finalUrl = res.url || url;
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
-  const { bytes, text } = await readHead(res, MAX_TEXT_BYTES);
+  const { bytes, text, first } = await readHead(res, MAX_TEXT_BYTES);
   if (bytes === 0) return 'dead';
 
   const trimmed = text.replace(/^﻿/, '').trimStart();
@@ -76,7 +95,9 @@ async function probeUrl(url: string, signal: AbortSignal, depth: number): Promis
     if (contentType.includes('text/html') || /^<(!doctype|html)/i.test(trimmed)) return 'dead';
     // Some servers label media segments text/plain; only the top-level URL must not be text.
     if (depth === 0 && (contentType.startsWith('text/') || contentType.includes('json'))) return 'dead';
-    return 'alive'; // binary media (TS/MP4/...) is flowing
+    // A bare MPEG-TS stream (no HLS playlist) can't be played by browsers – hls.js needs a playlist.
+    if (depth === 0 && (contentType.includes('mp2t') || looksLikeMpegTs(first))) return 'dead';
+    return 'alive'; // binary media (MP4 / HLS segment) is flowing
   }
 
   if (depth >= MAX_PLAYLIST_DEPTH) return 'alive';

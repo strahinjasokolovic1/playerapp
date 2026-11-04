@@ -132,7 +132,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           className="flex h-9 items-center rounded-xl border border-white/20 px-3 w-64 md:w-96 text-xs text-white/60 hover:bg-white/10 hover:text-white transition"
         >
           <Search className="w-4 h-4 mr-2.5 shrink-0" />
-          <span className="truncate">Search channels, movies, or series...</span>
+          <span className="truncate">Search all playlists...</span>
           <span className="ml-auto hidden sm:inline-block font-mono text-[11px] text-white/50">⌘K</span>
         </button>
       </div>
