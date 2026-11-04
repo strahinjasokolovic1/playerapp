@@ -991,7 +991,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
               step={0.05}
               value={isMuted ? 0 : volume}
               onChange={onVolumeInput}
-              className="h-1.5 w-24 cursor-pointer appearance-none rounded-lg bg-white/25 accent-white"
+              className="hidden h-1.5 w-24 cursor-pointer appearance-none rounded-lg bg-white/25 accent-white sm:block"
               aria-label="Volume"
             />
           </div>

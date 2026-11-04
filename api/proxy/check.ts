@@ -1,4 +1,4 @@
-import { checkStreamUrls } from '../_lib/streamCheck';
+import { checkStreamUrls } from '../_lib/streamCheck.js';
 
 export default async function handler(req: any, res: any) {
   if (req.method === 'OPTIONS') {

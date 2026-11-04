@@ -1,4 +1,4 @@
-import { IPTV_USER_AGENT, cleanServerUrl, normalizeQueryValue } from './iptv';
+import { IPTV_USER_AGENT, cleanServerUrl, normalizeQueryValue } from './iptv.js';
 
 export const buildXtreamTargetUrl = (query: Record<string, unknown>) => {
   const serverUrl = normalizeQueryValue(query.serverUrl);
