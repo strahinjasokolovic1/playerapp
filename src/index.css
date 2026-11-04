@@ -374,13 +374,15 @@
   aside nav {
     width: 100%;
     flex-direction: row;
-    justify-content: space-around;
-    overflow-x: auto;
+    justify-content: space-between;
+    gap: 0.125rem !important;
   }
 
+  /* All 8 tabs (incl. Playlists and Settings) must fit on screen without horizontal scrolling */
   aside nav button {
-    min-width: 3.25rem;
-    flex: 0 0 3.25rem;
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: 0 !important;
   }
 
   main {
