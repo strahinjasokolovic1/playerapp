@@ -102,6 +102,7 @@ export const M3U8_XTREAM_PLAYLISTS: Playlist[] = [
   M3U8_XTREAM_TRENDING_SERIES_PLAYLIST,
   M3U8_XTREAM_MOVIES_PLAYLIST,
   createPublicM3uPlaylist('public-m3u-free-tv-serbia', 'Srbija (Free-TV)', 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_serbia.m3u8'),
+  createPublicM3uPlaylist('public-m3u-iptv-org-serbia', 'Srbija (IPTV-org)', 'https://iptv-org.github.io/iptv/countries/rs.m3u'),
   createPublicM3uPlaylist('public-m3u-iptv-org','IPTV-org (All Channels)', 'https://iptv-org.github.io/iptv/index.m3u'),
   createPublicM3uPlaylist('public-m3u-samsung-usa', 'Samsung TV Plus USA', 'https://apsattv.com/ssungusa.m3u'),
   createPublicM3uPlaylist('public-m3u-xumo', 'Xumo', 'https://www.apsattv.com/xumo.m3u'),
