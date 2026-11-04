@@ -66,6 +66,8 @@ interface DirectFullscreenPlayerProps {
 
 const CHROME_IDLE_MS = 10000;
 const INITIAL_LOAD_MS = 45000;
+const DEAD_STREAM_MS = 20000;
+const CLOSED_WHILE_LOADING_MS = 10000;
 
 const formatClock = (secs: number) => {
   if (!Number.isFinite(secs) || secs < 0) return '0:00';
@@ -175,14 +177,22 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
   const proxiedPlaybackUrl = useMemo(() => {
     const url = item.streamUrl;
-    if (!url || !/^https?:\/\//i.test(url)) return '';
+    if (!url || !/^https?:\/\//i.test(url) || !hasExpressApi()) return '';
     return buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(url)}`);
   }, [item.streamUrl]);
 
+  // Without the Express stream proxy (e.g. Vercel), fall back to the serverless HLS proxy
+  // after the direct URL: it fixes http:// streams on an https page and streams without CORS.
+  const serverlessHlsProxyUrl = useMemo(() => {
+    const url = item.streamUrl;
+    if (!url || !/^https?:\/\//i.test(url) || hasExpressApi()) return '';
+    return buildApiUrl(`/api/proxy/hls?url=${encodeURIComponent(url)}`);
+  }, [item.streamUrl]);
+
   const playbackCandidates = useMemo(() => {
-    const candidates = [proxiedPlaybackUrl, item.streamUrl].filter(Boolean);
+    const candidates = [proxiedPlaybackUrl, item.streamUrl, serverlessHlsProxyUrl].filter(Boolean);
     return candidates.filter((candidate, index) => candidates.indexOf(candidate) === index);
-  }, [proxiedPlaybackUrl, item.streamUrl]);
+  }, [proxiedPlaybackUrl, item.streamUrl, serverlessHlsProxyUrl]);
 
   const safePlay = (video: HTMLVideoElement) => {
     const playPromise = video.play();
@@ -329,6 +339,15 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
     let disposed = false;
     let playbackStarted = false;
+    // playbackStarted flips as soon as the manifest parses; framesPlayed only once video actually moves.
+    let framesPlayed = false;
+    let reportedDead = false;
+    const attemptStartedAt = Date.now();
+    const reportDead = () => {
+      if (reportedDead || framesPlayed) return;
+      reportedDead = true;
+      onStreamFailedRef.current?.(item.streamUrl);
+    };
     mediaErrorRecoveriesRef.current = 0;
 
     setIsLoading(true);
@@ -369,6 +388,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
     const onPlaying = () => {
       playbackStarted = true;
+      if ((video.currentTime || 0) > 0) framesPlayed = true;
       markReady();
       setIsPlaying(true);
     };
@@ -379,6 +399,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     const onTimeUpdate = () => {
       if (disposed) return;
       setCurrentTime(video.currentTime || 0);
+      if ((video.currentTime || 0) > 0.25) framesPlayed = true;
       if (Number.isFinite(video.duration)) setDuration(video.duration);
       if (playbackStarted) setErrorMessage('');
     };
@@ -407,11 +428,15 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
     const loadFailed = () => {
       if (disposed) return;
-      const video = videoRef.current;
-      const neverPlayed = !(isVideoHealthy(video) && (video?.currentTime || 0) > 0.25);
       reportFatalIfIdle('This stream could not be loaded. Close other players on this line if needed, then tap Retry.');
-      if (neverPlayed) onStreamFailedRef.current?.(item.streamUrl);
+      reportDead();
     };
+
+    // A live channel that shows no picture for this long is treated as offline (hidden from the list),
+    // even though the player keeps trying in case it is just slow.
+    const deadTimer = window.setTimeout(() => {
+      if (!disposed && !framesPlayed) reportDead();
+    }, DEAD_STREAM_MS);
 
     const initialLoadTimer = window.setTimeout(() => {
       if (disposed || playbackStarted || isVideoHealthy(video)) return;
@@ -535,6 +560,9 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     return () => {
       disposed = true;
       window.clearTimeout(initialLoadTimer);
+      window.clearTimeout(deadTimer);
+      // Closed or switched away while it was still stuck on "Loading stream…".
+      if (!framesPlayed && Date.now() - attemptStartedAt >= CLOSED_WHILE_LOADING_MS) reportDead();
       video.removeEventListener('loadeddata', markReady);
       video.removeEventListener('canplay', markReady);
       video.removeEventListener('playing', onPlaying);

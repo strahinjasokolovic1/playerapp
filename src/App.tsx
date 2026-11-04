@@ -1037,7 +1037,12 @@ export default function App() {
   // Xtream line would use up its connection limit).
   const activePlaylistType = playlists.find((p) => p.id === activePlaylistId)?.type;
   const offlineFilterEnabled = settings.hideOfflineChannels !== false && activePlaylistType === 'm3u';
-  const { version: healthVersion, checking: checkingChannels } = useChannelHealth(channels, offlineFilterEnabled);
+  const [onScreenChannels, setOnScreenChannels] = useState<Channel[]>([]);
+  const { version: healthVersion, checking: checkingChannels } = useChannelHealth(
+    channels,
+    offlineFilterEnabled,
+    activeTab === 'live' ? onScreenChannels : []
+  );
 
   const visibleChannels = useMemo(
     () => (offlineFilterEnabled ? channels.filter((c) => !isChannelDead(c.streamUrl)) : channels),
@@ -1096,6 +1101,7 @@ export default function App() {
               channels={visibleChannels}
               categories={visibleLiveCategories}
               checkingChannels={offlineFilterEnabled && checkingChannels}
+              onVisibleChannelsChange={setOnScreenChannels}
               onPlayChannel={handlePlayChannel}
               favorites={favorites}
               onToggleFavorite={handleToggleFavorite}

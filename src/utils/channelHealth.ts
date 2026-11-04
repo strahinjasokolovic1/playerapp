@@ -5,11 +5,12 @@ import { buildApiUrl } from '../lib/api';
 // Remembers which stream URLs are dead/alive so offline channels can be hidden.
 // Results are cached in localStorage so the check does not rerun on every app start.
 
-const STORAGE_KEY = 'iptv_channel_health_v1';
+const STORAGE_KEY = 'iptv_channel_health_v2';
 const DEAD_TTL_MS = 6 * 60 * 60 * 1000; // re-test dead channels after 6h
 const ALIVE_TTL_MS = 12 * 60 * 60 * 1000;
 const BATCH_SIZE = 40;
-const PARALLEL_BATCHES = 3;
+const PARALLEL_BATCHES = 4;
+const inFlight = new Set<string>();
 
 type HealthEntry = { ok: boolean; at: number };
 type HealthMap = Record<string, HealthEntry>;
@@ -70,7 +71,18 @@ export const clearChannelHealthCache = () => {
   notify();
 };
 
-async function checkBatch(urls: string[], signal: AbortSignal) {
+async function checkBatch(allUrls: string[], signal?: AbortSignal) {
+  const urls = allUrls.filter((u) => !inFlight.has(u));
+  if (urls.length === 0) return;
+  urls.forEach((u) => inFlight.add(u));
+  try {
+    await runCheck(urls, signal);
+  } finally {
+    urls.forEach((u) => inFlight.delete(u));
+  }
+}
+
+async function runCheck(urls: string[], signal?: AbortSignal) {
   const res = await fetch(buildApiUrl('/api/proxy/check'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -92,7 +104,7 @@ async function checkBatch(urls: string[], signal: AbortSignal) {
  * Probes the given channels in the background (via the server, to avoid CORS)
  * and returns a version counter that changes whenever new results arrive.
  */
-export function useChannelHealth(channels: Channel[], enabled: boolean) {
+export function useChannelHealth(channels: Channel[], enabled: boolean, priorityChannels: Channel[] = []) {
   const [version, setVersion] = useState(0);
   const [checking, setChecking] = useState(false);
   const runIdRef = useRef(0);
@@ -141,6 +153,16 @@ export function useChannelHealth(channels: Channel[], enabled: boolean) {
 
     return () => controller.abort();
   }, [channels, enabled]);
+
+  // Channels currently on screen are checked first, so a big playlist cleans up where you are looking.
+  const priorityKey = priorityChannels.map((c) => c.streamUrl).join('\n');
+  useEffect(() => {
+    if (!enabled || !priorityKey) return;
+    const urls = [...new Set(priorityKey.split('\n'))].filter((u) => u && !isFresh(cache[u]) && !inFlight.has(u));
+    for (let i = 0; i < urls.length; i += BATCH_SIZE) {
+      void checkBatch(urls.slice(i, i + BATCH_SIZE)).catch(() => {});
+    }
+  }, [priorityKey, enabled]);
 
   return { version, checking };
 }

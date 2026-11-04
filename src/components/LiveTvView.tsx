@@ -12,6 +12,8 @@ interface LiveTvViewProps {
   settings: AppSettings;
   /** True while offline channels are still being detected in the background. */
   checkingChannels?: boolean;
+  /** Reports the channels on the current page so they can be health-checked first. */
+  onVisibleChannelsChange?: (channels: Channel[]) => void;
 }
 
 const ITEMS_PER_PAGE = 48;
@@ -24,6 +26,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
   onToggleFavorite,
   settings,
   checkingChannels = false,
+  onVisibleChannelsChange,
 }) => {
   const [selectedCatId, setSelectedCatId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -86,6 +89,10 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
     return filteredChannels.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredChannels, currentPage]);
+
+  useEffect(() => {
+    onVisibleChannelsChange?.(paginatedChannels);
+  }, [paginatedChannels, onVisibleChannelsChange]);
 
   const handleCategorySelect = (catId: string) => {
     setSelectedCatId(catId);
