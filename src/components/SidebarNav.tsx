@@ -1,20 +1,7 @@
 import React from 'react';
-import {
-  Tv,
-  Film,
-  Clapperboard,
-  Calendar,
-  Star,
-  History,
-  FolderSync,
-  Settings,
-  Sparkles,
-  LogOut,
-  User,
-} from 'lucide-react';
+import { Tv, Film, Clapperboard, Calendar, Star, History, FolderSync, Settings } from 'lucide-react';
 import { ContentTab, UserProfile } from '../types';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 
 interface SidebarNavProps {
   activeTab: ContentTab;
@@ -25,7 +12,6 @@ interface SidebarNavProps {
   movieCount: number;
   seriesCount: number;
   userProfile?: UserProfile | null;
-  onLogout?: () => void;
 }
 
 export const SidebarNav: React.FC<SidebarNavProps> = ({
@@ -37,36 +23,26 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   movieCount,
   seriesCount,
   userProfile,
-  onLogout,
 }) => {
   const navItems: {
     id: ContentTab;
     label: string;
     icon: React.ElementType;
     badge?: number;
-    color: string;
   }[] = [
-    { id: 'live', label: 'Live TV', icon: Tv, badge: liveCount, color: 'text-rose-500' },
-    { id: 'movies', label: 'Movies VOD', icon: Film, badge: movieCount, color: 'text-amber-500' },
-    { id: 'series', label: 'TV Series', icon: Clapperboard, badge: seriesCount, color: 'text-indigo-400' },
-    { id: 'epg', label: 'EPG Guide', icon: Calendar, color: 'text-cyan-400' },
-    { id: 'favorites', label: 'Favorites', icon: Star, badge: favoritesCount, color: 'text-amber-400' },
-    { id: 'history', label: 'Catch-up & History', icon: History, badge: historyCount, color: 'text-emerald-400' },
-    { id: 'playlists', label: 'Playlist Manager', icon: FolderSync, color: 'text-purple-400' },
-    { id: 'settings', label: 'Settings & PIN', icon: Settings, color: 'text-slate-400' },
+    { id: 'live', label: 'Live TV', icon: Tv, badge: liveCount },
+    { id: 'movies', label: 'Movies', icon: Film, badge: movieCount },
+    { id: 'series', label: 'Series', icon: Clapperboard, badge: seriesCount },
+    { id: 'epg', label: 'TV Guide', icon: Calendar },
+    { id: 'favorites', label: 'Favorites', icon: Star, badge: favoritesCount },
+    { id: 'history', label: 'History', icon: History, badge: historyCount },
+    { id: 'playlists', label: 'Playlists', icon: FolderSync },
+    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
-    <aside className="w-20 md:w-64 bg-[#0a0b14] border-r border-white/5 flex flex-col justify-between py-6 px-3 select-none shrink-0">
-      <div className="space-y-6">
-        <div className="px-3 hidden md:flex items-center justify-between">
-          {userProfile && (
-            <span className="text-[10px] font-mono font-medium text-gray-400 truncate max-w-[100px]">
-              {userProfile.name}
-            </span>
-          )}
-        </div>
-
+    <aside className="w-20 md:w-56 bg-black border-r border-white/15 flex flex-col justify-between py-4 px-3 select-none shrink-0">
+      <div>
         <nav className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -80,24 +56,21 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 data-tv-initial-focus={item.id === 'live' ? 'true' : undefined}
                 data-tv-zone="sidebar"
                 variant="ghost"
-                className={`h-auto w-full justify-start gap-3.5 rounded-xl border-l-2 px-3.5 py-3 text-xs font-medium transition group relative ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`h-auto w-full justify-start gap-3 rounded-xl border px-3 py-2.5 text-[13px] font-medium ${
                   isActive
-                    ? 'bg-blue-600/10 border-l-2 border-blue-500 text-blue-400 font-bold'
-                    : 'border-l-2 border-transparent text-gray-400 hover:text-white hover:bg-white/5'
+                    ? 'border-white bg-white/10 text-white hover:bg-white/10'
+                    : 'border-transparent text-white/60 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <Icon
-                  className={`w-5 h-5 shrink-0 transition-colors ${
-                    isActive ? 'text-blue-400' : 'text-gray-400 group-hover:text-white'
-                  }`}
-                />
+                <Icon className="w-5 h-5 shrink-0" />
 
                 <span className="hidden md:inline truncate">{item.label}</span>
 
                 {item.badge !== undefined && item.badge > 0 && (
-                  <Badge variant={isActive ? 'default' : 'secondary'} className="ml-auto hidden font-mono text-[10px] md:inline-flex">
+                  <span className="ml-auto hidden font-mono text-[11px] tabular-nums opacity-60 md:inline">
                     {item.badge > 999 ? '999+' : item.badge}
-                  </Badge>
+                  </span>
                 )}
               </Button>
             );
@@ -105,32 +78,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         </nav>
       </div>
 
-      {/* User Info & TV Remote Navigation Badge */}
-      <div className="space-y-3">
+      <div>
         {userProfile && (
-          <div className="p-3 bg-white/5 border border-white/10 rounded-xl hidden md:flex items-center justify-between">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-blue-600/30 border border-blue-500/40 flex items-center justify-center shrink-0">
-                <User className="w-4 h-4 text-blue-400" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-white truncate">{userProfile.name}</p>
-                <p className="text-[10px] text-gray-400 truncate">{userProfile.email}</p>
-              </div>
-            </div>
-            {onLogout && (
-              <button
-                onClick={onLogout}
-                data-tv-skip="true"
-                className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 transition shrink-0"
-                title="Odjavi se"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            )}
+          <div className="hidden md:block border-t border-white/15 px-3 pt-3 min-w-0">
+            <p className="text-xs font-medium text-white truncate">{userProfile.name}</p>
+            <p className="text-[11px] text-white/50 truncate">{userProfile.email}</p>
           </div>
         )}
-
       </div>
     </aside>
   );

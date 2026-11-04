@@ -1,6 +1,6 @@
 {
-  "name": "IBO Player Pro IPTV",
-  "short_name": "IBO Player",
+  "name": "Xtream Player",
+  "short_name": "Xtream Player",
   "description": "Stream Live TV, Movies, and Series with Xtream Codes API or M3U playlists.",
   "start_url": "/",
   "scope": "/",

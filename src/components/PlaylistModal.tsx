@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Tv, Server, Link as LinkIcon, Upload, Check, AlertCircle, RefreshCw } from 'lucide-react';
+import { X, Server, Link as LinkIcon, Upload, Check, AlertCircle, RefreshCw } from 'lucide-react';
 import { Playlist, XtreamCredentials } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
 import { parseM3uContent } from '../utils/m3uParser';
@@ -188,17 +188,14 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-xl overflow-hidden rounded-3xl border-white/10 bg-card p-0 shadow-2xl">
+      <DialogContent showCloseButton={false} className="max-w-xl overflow-hidden rounded-2xl bg-card p-0">
         <DialogTitle className="sr-only">Add IPTV playlist profile</DialogTitle>
         {/* Header */}
-        <div className="p-6 border-b border-white/10 flex items-center justify-between">
+        <div className="p-6 border-b border-white/20 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
-              <Tv className="w-5 h-5" />
-            </div>
             <div>
-              <h2 className="text-lg font-bold text-white">Add IPTV Playlist Profile</h2>
-              <p className="text-xs text-gray-400">Xtream Codes API, M3U URL, or Local File</p>
+              <h2 className="text-lg font-semibold text-white">Add Playlist</h2>
+              <p className="text-xs text-white/60">Xtream Codes API, M3U URL, or Local File</p>
             </div>
           </div>
 
@@ -212,14 +209,14 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
         </div>
 
         {/* Tab Switcher */}
-        <div className="grid grid-cols-3 p-2 bg-black/40 border-b border-white/10 text-xs font-medium text-center">
+        <div className="grid grid-cols-3 gap-1 p-2 border-b border-white/20 text-xs font-medium text-center">
           <button
             onClick={() => {
               setActiveTab('xtream');
               setErrorMessage('');
             }}
-            className={`py-2.5 rounded-2xl transition flex items-center justify-center gap-1.5 ${
-              activeTab === 'xtream' ? 'bg-blue-600 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'
+            className={`py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 ${
+              activeTab === 'xtream' ? 'bg-white/10 text-white ring-1 ring-white' : 'text-white/60 hover:text-white/90'
             }`}
           >
             <Server className="w-3.5 h-3.5" /> Xtream
@@ -229,8 +226,8 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
               setActiveTab('m3u');
               setErrorMessage('');
             }}
-            className={`py-2.5 rounded-2xl transition flex items-center justify-center gap-1.5 ${
-              activeTab === 'm3u' ? 'bg-blue-600 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'
+            className={`py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 ${
+              activeTab === 'm3u' ? 'bg-white/10 text-white ring-1 ring-white' : 'text-white/60 hover:text-white/90'
             }`}
           >
             <LinkIcon className="w-3.5 h-3.5" /> M3U Link
@@ -240,8 +237,8 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
               setActiveTab('file');
               setErrorMessage('');
             }}
-            className={`py-2.5 rounded-2xl transition flex items-center justify-center gap-1.5 ${
-              activeTab === 'file' ? 'bg-blue-600 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'
+            className={`py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 ${
+              activeTab === 'file' ? 'bg-white/10 text-white ring-1 ring-white' : 'text-white/60 hover:text-white/90'
             }`}
           >
             <Upload className="w-3.5 h-3.5" /> File
@@ -251,14 +248,14 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
         {/* Body Form */}
         <div className="p-6 space-y-4">
           {errorMessage && (
-            <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-400 text-xs flex items-center gap-2">
+            <div className="p-3.5 bg-white/10 border border-white/40 rounded-2xl text-white text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-400 text-xs flex items-center gap-2">
+            <div className="p-3.5 bg-white/10 border border-white/40 rounded-2xl text-white text-xs flex items-center gap-2">
               <Check className="w-4 h-4 shrink-0" />
               <span>{successMessage}</span>
             </div>
@@ -268,49 +265,49 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
           {activeTab === 'xtream' && (
             <form onSubmit={handleConnectXtream} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-gray-400 font-medium mb-1">Playlist Name</label>
+                <label className="block text-white/60 font-medium mb-1">Playlist Name</label>
                 <input
                   type="text"
                   placeholder="e.g. My Premium IPTV"
                   value={xtreamName}
                   onChange={(e) => setXtreamName(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-white outline-none focus:border-blue-500/60 transition"
+                  className="w-full bg-transparent border border-white/20 rounded-xl px-4 py-2.5 text-white outline-none focus:border-white transition"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-gray-400 font-medium mb-1">Server URL</label>
+                <label className="block text-white/60 font-medium mb-1">Server URL</label>
                 <input
                   type="text"
                   placeholder="http://iptv-server.com:8080"
                   value={serverUrl}
                   onChange={(e) => setServerUrl(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-white outline-none focus:border-blue-500/60 transition font-mono"
+                  className="w-full bg-transparent border border-white/20 rounded-xl px-4 py-2.5 text-white outline-none focus:border-white transition font-mono"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-gray-400 font-medium mb-1">Username</label>
+                  <label className="block text-white/60 font-medium mb-1">Username</label>
                   <input
                     type="text"
                     placeholder="Username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-white outline-none focus:border-blue-500/60 transition font-mono"
+                    className="w-full bg-transparent border border-white/20 rounded-xl px-4 py-2.5 text-white outline-none focus:border-white transition font-mono"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-gray-400 font-medium mb-1">Password</label>
+                  <label className="block text-white/60 font-medium mb-1">Password</label>
                   <input
                     type="password"
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-white outline-none focus:border-blue-500/60 transition font-mono"
+                    className="w-full bg-transparent border border-white/20 rounded-xl px-4 py-2.5 text-white outline-none focus:border-white transition font-mono"
                     required
                   />
                 </div>
@@ -319,7 +316,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 mt-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition disabled:opacity-50"
+                className="w-full py-3 mt-2 rounded-xl bg-white hover:bg-white/85 text-black font-medium text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
@@ -338,25 +335,25 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
           {activeTab === 'm3u' && (
             <form onSubmit={handleConnectM3uUrl} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-gray-400 font-medium mb-1">Playlist Name</label>
+                <label className="block text-white/60 font-medium mb-1">Playlist Name</label>
                 <input
                   type="text"
                   placeholder="e.g. Sports M3U Playlist"
                   value={m3uName}
                   onChange={(e) => setM3uName(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-white outline-none focus:border-blue-500/60 transition"
+                  className="w-full bg-transparent border border-white/20 rounded-xl px-4 py-2.5 text-white outline-none focus:border-white transition"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-gray-400 font-medium mb-1">M3U / M3U8 Direct URL</label>
+                <label className="block text-white/60 font-medium mb-1">M3U / M3U8 Direct URL</label>
                 <input
                   type="url"
                   placeholder="https://example.com/playlist.m3u"
                   value={m3uUrl}
                   onChange={(e) => setM3uUrl(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-white outline-none focus:border-blue-500/60 transition font-mono"
+                  className="w-full bg-transparent border border-white/20 rounded-xl px-4 py-2.5 text-white outline-none focus:border-white transition font-mono"
                   required
                 />
               </div>
@@ -364,7 +361,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 mt-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition disabled:opacity-50"
+                className="w-full py-3 mt-2 rounded-xl bg-white hover:bg-white/85 text-black font-medium text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
@@ -383,17 +380,17 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
           {activeTab === 'file' && (
             <div className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-gray-400 font-medium mb-1">Playlist Name</label>
+                <label className="block text-white/60 font-medium mb-1">Playlist Name</label>
                 <input
                   type="text"
                   placeholder="e.g. My Saved Channels"
                   value={fileName}
                   onChange={(e) => setFileName(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-white outline-none focus:border-blue-500/60 transition"
+                  className="w-full bg-transparent border border-white/20 rounded-xl px-4 py-2.5 text-white outline-none focus:border-white transition"
                 />
               </div>
 
-              <div className="border-2 border-dashed border-white/10 hover:border-blue-500/50 rounded-2xl p-6 text-center cursor-pointer transition bg-white/5">
+              <div className="border border-dashed border-white/20 hover:border-white rounded-2xl p-6 text-center cursor-pointer transition">
                 <input
                   type="file"
                   accept=".m3u,.m3u8,.txt"
@@ -402,9 +399,9 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
                   id="m3u-file-input"
                 />
                 <label htmlFor="m3u-file-input" className="cursor-pointer block space-y-2">
-                  <Upload className="w-8 h-8 text-blue-400 mx-auto" />
-                  <p className="font-bold text-white">Click to upload .m3u or .m3u8 playlist file</p>
-                  <p className="text-[10px] text-gray-500">
+                  <Upload className="w-8 h-8 text-white mx-auto" />
+                  <p className="font-semibold text-white">Click to upload .m3u or .m3u8 playlist file</p>
+                  <p className="text-[11px] text-white/50">
                     {fileContent ? 'File loaded! Ready to import.' : 'Supports standard IPTV .m3u format'}
                   </p>
                 </label>
@@ -413,7 +410,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({ onClose, onAddPlay
               <button
                 onClick={handleProcessFile}
                 disabled={!fileContent}
-                className="w-full py-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-white hover:bg-white/85 text-black font-medium text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
               >
                 Import Uploaded Playlist
               </button>

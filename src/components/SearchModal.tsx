@@ -1,9 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, X, Tv, Film, Clapperboard, Play, ChevronLeft } from 'lucide-react';
+import { Search, X, Tv, Film, Clapperboard, Play } from 'lucide-react';
 import { Channel, Movie, Series } from '../types';
 import { PosterImage } from './PosterImage';
 import { isBackKey } from '../utils/tizen';
-import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 
@@ -82,49 +81,40 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl overflow-hidden rounded-3xl border-white/10 bg-card p-0 shadow-2xl">
+      <DialogContent showCloseButton={false} className="max-w-2xl overflow-hidden rounded-2xl bg-card p-0">
         <DialogTitle className="sr-only">Search your library</DialogTitle>
         {/* Search Bar Input Header */}
-        <div className="p-4 border-b border-white/10 flex items-center gap-3">
-          <Button
-            onClick={onClose}
-            variant="outline"
-            size="sm"
-            title="Nazad (TV Back / Esc)"
-          >
-            <ChevronLeft data-icon="inline-start" />
-            <span>Back</span>
-          </Button>
-          <Search className="w-5 h-5 text-blue-400 shrink-0" />
+        <div className="p-4 border-b border-white/20 flex items-center gap-3">
+          <Search className="w-5 h-5 text-white shrink-0" />
           <Input
             type="text"
             autoFocus
             placeholder="Search..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full border-0 bg-transparent shadow-none focus-visible:ring-0"
+            className="w-full border-0 bg-transparent focus-visible:ring-0"
           />
-          <button onClick={onClose} className="p-2 rounded-full bg-black/80 border border-white/10 text-gray-400 hover:text-white transition shrink-0">
+          <button onClick={onClose} className="p-2 rounded-xl border border-white/20 text-white/60 hover:text-white transition shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Results Body */}
-        <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6 scrollbar-thin scrollbar-thumb-white/10">
+        <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
           {!query || query.trim().length < 2 ? (
-            <div className="text-center py-12 text-gray-500 text-xs">
+            <div className="text-center py-12 text-white/50 text-xs">
               Start typing to search.
             </div>
           ) : totalResults === 0 ? (
-            <div className="text-center py-12 text-gray-400 text-xs">
-              No content matching "<span className="text-white font-bold">{query}</span>"
+            <div className="text-center py-12 text-white/60 text-xs">
+              No content matching "<span className="text-white font-semibold">{query}</span>"
             </div>
           ) : (
             <>
               {/* Channels */}
               {matchingChannels.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-bold uppercase text-blue-400 tracking-wider mb-2 flex items-center gap-1.5">
+                  <h4 className="text-xs font-medium uppercase text-white/60 tracking-wider mb-2 flex items-center gap-1.5">
                     <Tv className="w-4 h-4" /> Live Channels ({matchingChannels.length})
                   </h4>
                   <div className="space-y-1.5">
@@ -135,16 +125,16 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           onClose();
                           onPlayChannel(ch);
                         }}
-                        className="p-2.5 rounded-2xl bg-white/5 border border-white/10 hover:border-blue-500/50 text-white flex items-center justify-between cursor-pointer transition"
+                        className="p-2.5 rounded-2xl bg-transparent border border-white/20 hover:border-white text-white flex items-center justify-between cursor-pointer transition"
                       >
                         <div className="flex items-center gap-3">
                           <img src={ch.logo} alt="" className="w-8 h-8 object-contain rounded-xl bg-black/60 p-1" />
                           <div>
-                            <div className="font-bold text-xs">{ch.name}</div>
-                            <div className="text-[10px] text-gray-400">{ch.categoryName}</div>
+                            <div className="font-semibold text-xs">{ch.name}</div>
+                            <div className="text-[11px] text-white/60">{ch.categoryName}</div>
                           </div>
                         </div>
-                        <Play className="w-4 h-4 text-blue-400 fill-blue-400" />
+                        <Play className="w-4 h-4 text-white fill-current" />
                       </div>
                     ))}
                   </div>
@@ -154,7 +144,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               {/* Movies */}
               {matchingMovies.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-bold uppercase text-amber-400 tracking-wider mb-2 flex items-center gap-1.5">
+                  <h4 className="text-xs font-medium uppercase text-white/60 tracking-wider mb-2 flex items-center gap-1.5">
                     <Film className="w-4 h-4" /> Movies ({matchingMovies.length})
                   </h4>
                   <div className="grid grid-cols-3 gap-3">
@@ -165,13 +155,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           onClose();
                           onPlayMovie(m);
                         }}
-                        className="p-2.5 rounded-2xl bg-white/5 border border-white/10 hover:border-amber-500/50 text-white cursor-pointer transition text-xs flex flex-col justify-between"
+                        className="p-2.5 rounded-2xl bg-transparent border border-white/20 hover:border-white text-white cursor-pointer transition text-xs flex flex-col justify-between"
                       >
-                        <div className="w-full aspect-[2/3] min-h-[120px] rounded-xl overflow-hidden mb-1.5 shrink-0 bg-slate-900">
+                        <div className="w-full aspect-[2/3] min-h-[120px] rounded-xl overflow-hidden mb-1.5 shrink-0 bg-black">
                           <PosterImage src={m.poster} title={m.name} type="movie" />
                         </div>
-                        <div className="font-bold truncate">{m.name}</div>
-                        <div className="text-[10px] text-gray-400">{m.year}</div>
+                        <div className="font-semibold truncate">{m.name}</div>
+                        <div className="text-[11px] text-white/60">{m.year}</div>
                       </div>
                     ))}
                   </div>
@@ -181,7 +171,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               {/* Series */}
               {matchingSeries.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-bold uppercase text-blue-400 tracking-wider mb-2 flex items-center gap-1.5">
+                  <h4 className="text-xs font-medium uppercase text-white/60 tracking-wider mb-2 flex items-center gap-1.5">
                     <Clapperboard className="w-4 h-4" /> TV Series ({matchingSeries.length})
                   </h4>
                   <div className="grid grid-cols-3 gap-3">
@@ -192,13 +182,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           onClose();
                           onSelectSeries(s);
                         }}
-                        className="p-2.5 rounded-2xl bg-white/5 border border-white/10 hover:border-blue-500/50 text-white cursor-pointer transition text-xs flex flex-col justify-between"
+                        className="p-2.5 rounded-2xl bg-transparent border border-white/20 hover:border-white text-white cursor-pointer transition text-xs flex flex-col justify-between"
                       >
-                        <div className="w-full aspect-[2/3] min-h-[120px] rounded-xl overflow-hidden mb-1.5 shrink-0 bg-slate-900">
+                        <div className="w-full aspect-[2/3] min-h-[120px] rounded-xl overflow-hidden mb-1.5 shrink-0 bg-black">
                           <PosterImage src={s.cover} title={s.name} type="series" />
                         </div>
-                        <div className="font-bold truncate">{s.name}</div>
-                        <div className="text-[10px] text-gray-400">{s.year}</div>
+                        <div className="font-semibold truncate">{s.name}</div>
+                        <div className="text-[11px] text-white/60">{s.year}</div>
                       </div>
                     ))}
                   </div>

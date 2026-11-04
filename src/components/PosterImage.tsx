@@ -42,15 +42,12 @@ export const PosterImage: React.FC<PosterImageProps> = ({
 
   if (!hasValidUrl || errorCount >= (hasHttpsAlt ? 3 : 2)) {
     return (
-      <div className={`w-full h-full bg-gradient-to-br from-slate-900 via-[#181a29] to-slate-950 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden select-none ${className}`}>
-        {/* Background glow circle */}
-        <div className="absolute -top-10 -right-10 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl" />
-        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl" />
+      <div className={`w-full h-full bg-black flex flex-col items-center justify-center p-4 text-center relative overflow-hidden select-none ${className}`}>
 
-        <div className="relative z-10 p-3 bg-white/5 border border-white/10 rounded-2xl mb-2 text-amber-400/80 shadow-inner">
-          {type === 'movie' ? <Film className="w-8 h-8" /> : <Clapperboard className="w-8 h-8 text-blue-400" />}
+        <div className="relative z-10 mb-2 text-white/60">
+          {type === 'movie' ? <Film className="w-8 h-8" /> : <Clapperboard className="w-8 h-8" />}
         </div>
-        <span className="relative z-10 font-bold text-white text-[11px] sm:text-xs line-clamp-3 leading-snug px-1 text-slate-200">
+        <span className="relative z-10 font-medium text-white/90 text-[11px] sm:text-xs line-clamp-3 leading-snug px-1">
           {title}
         </span>
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Tv, Search, Star, Play, Radio, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Tv, Search, Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Channel, Category, AppSettings } from '../types';
 import { isChannelUpKey, isChannelDownKey } from '../utils/tizen';
 
@@ -92,13 +92,10 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden p-6 gap-5">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/5 border border-white/10 p-5 rounded-2xl backdrop-blur-xl shrink-0">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/15 pb-4 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-blue-400">
-            <Radio className="w-6 h-6" />
-          </div>
           <div>
-            <h2 className="text-xl font-bold text-white tracking-tight">Live Channels</h2>
+            <h2 className="text-lg font-semibold text-white tracking-tight">Live TV</h2>
           </div>
         </div>
 
@@ -108,19 +105,19 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
             onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
             data-tv-primary="true"
             data-tv-zone="header-controls"
-            className={`px-3.5 py-2 rounded-full text-xs font-medium border flex items-center gap-2 transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-medium border flex items-center gap-2 transition ${
               showOnlyFavorites
-                ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
-                : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10'
+                ? 'bg-white/10 border-white text-white'
+                : 'bg-transparent border-white/20 text-white/80 hover:bg-white/10'
             }`}
           >
-            <Star className={`w-4 h-4 ${showOnlyFavorites ? 'fill-amber-400' : ''}`} />
+            <Star className={`w-4 h-4 ${showOnlyFavorites ? 'fill-current' : ''}`} />
             <span>Favorites</span>
           </button>
 
           {/* Search Box */}
           <div className="relative flex-1 md:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-500" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-white/50" />
             <input
               type="text"
               data-tv-primary="true"
@@ -128,14 +125,14 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
               placeholder="Filter channels..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 focus:border-blue-500/60 rounded-full pl-9 pr-3 py-2 text-xs text-gray-200 placeholder-gray-500 outline-none transition"
+              className="w-full bg-transparent border border-white/20 focus:border-white rounded-xl pl-9 pr-3 py-2 text-xs text-white/90 placeholder-white/40 outline-none transition"
             />
           </div>
         </div>
       </div>
 
       {/* Categories Horizontal Scroll Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none shrink-0">
+      <div className="flex items-center gap-2 -mx-1.5 overflow-x-auto p-1.5 scrollbar-none shrink-0">
         {categories.map((cat) => {
           const isSelected = selectedCatId === cat.id;
           return (
@@ -144,10 +141,10 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
               onClick={() => handleCategorySelect(cat.id)}
               data-tv-primary="true"
               data-tv-zone="categories"
-              className={`px-4 py-2 rounded-2xl text-xs font-medium whitespace-nowrap transition border ${
+              className={`px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition border ${
                 isSelected
-                  ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20 font-bold'
-                  : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
+                  ? 'bg-white/10 border-white text-white'
+                  : 'bg-transparent border-white/20 text-white/60 hover:text-white hover:bg-white/10'
               }`}
             >
               {cat.name} {cat.count ? `(${cat.count})` : ''}
@@ -158,14 +155,14 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
 
       {/* Pagination Controls Header */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-400 shrink-0 border-b border-white/5 pb-2">
+        <div className="flex items-center justify-between px-2 py-1 text-xs text-white/60 shrink-0 border-b border-white/15 pb-2">
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}
               data-tv-primary="true"
               data-tv-zone="pagination"
               disabled={currentPage === 1}
-              className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
+              className="px-2.5 py-1 rounded-xl bg-transparent border border-white/20 text-[11px] text-white/80 hover:text-white disabled:opacity-30 transition"
             >
               First
             </button>
@@ -174,12 +171,12 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
               data-tv-primary="true"
               data-tv-zone="pagination"
               disabled={currentPage === 1}
-              className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
+              className="px-2.5 py-1 rounded-xl bg-transparent border border-white/20 text-[11px] text-white/80 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
               <ChevronLeft className="w-3.5 h-3.5" /> Prev
             </button>
 
-            <span className="px-3 py-1 font-mono text-[11px] font-bold text-blue-400 bg-blue-600/10 border border-blue-500/30 rounded-xl">
+            <span className="px-3 py-1 font-mono text-[11px] font-semibold text-white bg-white/10 border border-white/40 rounded-xl">
               {currentPage} / {totalPages}
             </span>
 
@@ -189,7 +186,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
               data-tv-zone="pagination"
               data-tv-pagination-next="true"
               disabled={currentPage === totalPages}
-              className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
+              className="px-2.5 py-1 rounded-xl bg-transparent border border-white/20 text-[11px] text-white/80 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
               Next <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -198,7 +195,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
               data-tv-primary="true"
               data-tv-zone="pagination"
               disabled={currentPage === totalPages}
-              className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
+              className="px-2.5 py-1 rounded-xl bg-transparent border border-white/20 text-[11px] text-white/80 hover:text-white disabled:opacity-30 transition"
             >
               Last
             </button>
@@ -208,12 +205,12 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
 
       {/* Channels Display */}
       {filteredChannels.length === 0 ? (
-        <div className="flex-1 bg-white/5 border border-white/10 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
-          <Tv className="w-12 h-12 text-gray-600 mb-3" />
-          <h3 className="text-lg font-bold text-gray-300">No channels found</h3>
+        <div className="flex-1 bg-transparent border border-white/20 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
+          <Tv className="w-12 h-12 text-white/30 mb-3" />
+          <h3 className="text-lg font-semibold text-white/80">No channels found</h3>
         </div>
       ) : settings.layoutMode === 'grid' ? (
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10">
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 -m-1.5 p-1.5">
           {paginatedChannels.map((channel, idx) => {
             const isFav = favorites.includes(channel.id);
             const prog = channel.currentProgram;
@@ -233,41 +230,42 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                     onPlayChannel(channel);
                   }
                 }}
-                className="group relative bg-[#1a1c2a] border border-white/5 hover:border-blue-500/40 rounded-2xl p-4 transition-all duration-200 shadow-xl flex flex-col justify-between focus:outline-none focus:ring-4 focus:ring-blue-500 focus:scale-[1.02] cursor-pointer"
+                className="group relative bg-black border border-white/15 hover:border-white rounded-2xl p-4 transition-all duration-200 flex flex-col justify-between cursor-pointer"
               >
                 <div>
                   {/* Top Bar: Channel Number, Category, Favorite Star */}
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       {channel.num && (
-                        <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 font-mono text-[10px] font-bold text-blue-400">
+                        <span className="px-2 py-0.5 rounded-md bg-transparent border border-white/20 font-mono text-[11px] font-semibold text-white">
                           #{channel.num}
                         </span>
                       )}
-                      <span className="text-[10px] font-medium text-gray-400 truncate max-w-[120px]">
+                      <span className="text-[11px] font-medium text-white/60 truncate max-w-[120px]">
                         {channel.categoryName}
                       </span>
                     </div>
 
                     <button
                       data-tv-skip="true"
+                      aria-label="Toggle favorite"
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleFavorite(channel.id);
                       }}
                       className={`p-1.5 rounded-lg border transition ${
                         isFav
-                          ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
-                          : 'bg-white/5 border-white/10 text-gray-500 hover:text-amber-400'
+                          ? 'bg-white/10 border-white/40 text-white'
+                          : 'bg-transparent border-white/20 text-white/50 hover:text-white'
                       }`}
                     >
-                      <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-400' : ''}`} />
+                      <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
                     </button>
                   </div>
 
                   {/* Channel Main Info: Logo + Name */}
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-12 h-12 rounded-xl bg-black/60 border border-white/10 p-1 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <div className="w-12 h-12 rounded-xl bg-black/60 border border-white/20 p-1 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                       <img
                         src={channel.logo}
                         alt={channel.name}
@@ -286,29 +284,26 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-white text-sm truncate group-hover:text-blue-400 transition" title={channel.name}>
+                      <h3 className="font-semibold text-white text-sm truncate group-hover:text-white transition" title={channel.name}>
                         {channel.name}
                       </h3>
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-400 uppercase tracking-widest mt-0.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" /> LIVE TV
-                      </span>
                     </div>
                   </div>
 
                   {/* EPG Program Info */}
                   {prog && (
-                    <div className="bg-white/5 border border-white/5 rounded-xl p-2.5 mb-3 text-xs">
-                      <div className="flex items-center justify-between text-[10px] text-gray-400 mb-1">
-                        <span className="font-medium truncate text-blue-300">{prog.title}</span>
-                        <span className="font-mono text-gray-500">{prog.startTime}</span>
+                    <div className="bg-transparent border border-white/15 rounded-xl p-2.5 mb-3 text-xs">
+                      <div className="flex items-center justify-between text-[11px] text-white/60 mb-1">
+                        <span className="font-medium truncate text-white">{prog.title}</span>
+                        <span className="font-mono text-white/50">{prog.startTime}</span>
                       </div>
                       {prog.description && (
-                        <p className="text-[10px] text-gray-400 line-clamp-1">{prog.description}</p>
+                        <p className="text-[11px] text-white/60 line-clamp-1">{prog.description}</p>
                       )}
                       {prog.progress !== undefined && (
                         <div className="w-full h-1 bg-white/10 rounded-full mt-2 overflow-hidden">
                           <div
-                            className="h-full bg-blue-500 rounded-full"
+                            className="h-full bg-white rounded-full"
                             style={{ width: `${prog.progress}%` }}
                           />
                         </div>
@@ -316,22 +311,13 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                     </div>
                   )}
                 </div>
-
-                {/* Play Button */}
-                <button
-                  data-tv-skip="true"
-                  onClick={() => onPlayChannel(channel)}
-                  className="w-full py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition"
-                >
-                  <Play className="w-4 h-4 fill-white" /> Watch Channel
-                </button>
               </div>
             );
           })}
         </div>
       ) : (
         /* List View */
-        <div className="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin scrollbar-thumb-white/10">
+        <div className="flex-1 overflow-y-auto space-y-2 -m-1.5 p-1.5">
           {paginatedChannels.map((channel, idx) => {
             const isFav = favorites.includes(channel.id);
             const prog = channel.currentProgram;
@@ -351,11 +337,11 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                     onPlayChannel(channel);
                   }
                 }}
-                className="group bg-[#1a1c2a] border border-white/5 hover:border-blue-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-4 cursor-pointer transition shadow-xl"
+                className="group bg-black border border-white/15 hover:border-white rounded-2xl p-3.5 flex items-center justify-between gap-4 cursor-pointer transition"
               >
                 <div className="flex items-center gap-3.5 flex-1 min-w-0">
                   {channel.num && (
-                    <span className="font-mono text-xs font-bold text-blue-400 w-8 text-center shrink-0">
+                    <span className="font-mono text-xs font-semibold text-white w-8 text-center shrink-0">
                       #{channel.num}
                     </span>
                   )}
@@ -363,7 +349,7 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                     src={channel.logo}
                     alt=""
                     loading="lazy"
-                    className="w-10 h-10 object-contain rounded-xl bg-black/60 border border-white/10 p-1 shrink-0"
+                    className="w-10 h-10 object-contain rounded-xl bg-black/60 border border-white/20 p-1 shrink-0"
                     onError={(e) => {
                       const img = e.currentTarget;
                       if (img.dataset.httpsTried !== '1' && /^http:\/\//i.test(img.src)) {
@@ -375,10 +361,10 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                     }}
                   />
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-white text-sm truncate group-hover:text-blue-400 transition">
+                    <h3 className="font-semibold text-white text-sm truncate group-hover:text-white transition">
                       {channel.name}
                     </h3>
-                    <p className="text-xs text-gray-400 truncate">
+                    <p className="text-xs text-white/60 truncate">
                       {prog?.title ? `NOW: ${prog.title}` : channel.categoryName}
                     </p>
                   </div>
@@ -387,21 +373,18 @@ export const LiveTvView: React.FC<LiveTvViewProps> = ({
                 <div className="flex items-center gap-3 shrink-0">
                   <button
                     data-tv-skip="true"
+                    aria-label="Toggle favorite"
                     onClick={(e) => {
                       e.stopPropagation();
                       onToggleFavorite(channel.id);
                     }}
                     className={`p-2 rounded-xl border transition ${
                       isFav
-                        ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
-                        : 'bg-white/5 border-white/10 text-gray-500 hover:text-amber-400'
+                        ? 'bg-white/10 border-white/40 text-white'
+                        : 'bg-transparent border-white/20 text-white/50 hover:text-white'
                     }`}
                   >
-                    <Star className={`w-4 h-4 ${isFav ? 'fill-amber-400' : ''}`} />
-                  </button>
-
-                  <button data-tv-skip="true" className="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-blue-600/20">
-                    <Play className="w-3.5 h-3.5 fill-white" /> Watch
+                    <Star className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
                   </button>
                 </div>
               </div>

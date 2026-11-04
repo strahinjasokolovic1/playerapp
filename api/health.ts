@@ -1,3 +1,3 @@
 export default function handler(_req: any, res: any) {
-  res.status(200).json({ status: 'ok', app: 'IBO Player Pro IPTV' });
+  res.status(200).json({ status: 'ok', app: 'Xtream Player' });
 }

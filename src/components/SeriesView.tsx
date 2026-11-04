@@ -154,18 +154,15 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden p-6 gap-5">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/5 border border-white/10 p-5 rounded-2xl backdrop-blur-xl shrink-0">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/15 pb-4 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-blue-400">
-            <Clapperboard className="w-6 h-6" />
-          </div>
           <div>
-            <h2 className="text-xl font-bold text-white tracking-tight">TV Series & Shows</h2>
+            <h2 className="text-lg font-semibold text-white tracking-tight">Series</h2>
           </div>
         </div>
 
         <div className="relative md:w-72">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-500" />
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-white/50" />
           <input
             type="text"
             data-tv-primary="true"
@@ -173,12 +170,12 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
             placeholder="Search TV series title, genre..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white/5 border border-white/10 focus:border-blue-500/60 rounded-full pl-9 pr-3 py-2 text-xs text-gray-200 placeholder-gray-500 outline-none transition"
+            className="w-full bg-transparent border border-white/20 focus:border-white rounded-xl pl-9 pr-3 py-2 text-xs text-white/90 placeholder-white/40 outline-none transition"
           />
         </div>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none shrink-0">
+      <div className="flex items-center gap-2 -mx-1.5 overflow-x-auto p-1.5 scrollbar-none shrink-0">
         {categories.map((cat) => {
           const isSelected = selectedCatId === cat.id;
           return (
@@ -187,10 +184,10 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
               onClick={() => setSelectedCatId(cat.id)}
               data-tv-primary="true"
               data-tv-zone="categories"
-              className={`px-4 py-2 rounded-2xl text-xs font-medium whitespace-nowrap transition border ${
+              className={`px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition border ${
                 isSelected
-                  ? 'bg-blue-600 border-blue-500 text-white font-bold shadow-lg shadow-blue-600/20'
-                  : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
+                  ? 'bg-white/10 border-white text-white'
+                  : 'bg-transparent border-white/20 text-white/60 hover:text-white hover:bg-white/10'
               }`}
             >
               {cat.name} {cat.count ? `(${cat.count})` : ''}
@@ -200,14 +197,14 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-400 shrink-0 border-b border-white/5 pb-2">
+        <div className="flex items-center justify-between px-2 py-1 text-xs text-white/60 shrink-0 border-b border-white/15 pb-2">
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setPage(1)}
               data-tv-primary="true"
               data-tv-zone="pagination"
               disabled={currentPage === 1}
-              className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
+              className="px-2.5 py-1 rounded-xl bg-transparent border border-white/20 text-[11px] text-white/80 hover:text-white disabled:opacity-30 transition"
             >
               First
             </button>
@@ -216,11 +213,11 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
               data-tv-primary="true"
               data-tv-zone="pagination"
               disabled={currentPage === 1}
-              className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
+              className="px-2.5 py-1 rounded-xl bg-transparent border border-white/20 text-[11px] text-white/80 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
               <ChevronLeft className="w-3.5 h-3.5" /> Prev
             </button>
-            <span className="px-3 py-1 font-mono text-[11px] font-bold text-blue-400 bg-blue-600/10 border border-blue-500/30 rounded-xl">
+            <span className="px-3 py-1 font-mono text-[11px] font-semibold text-white bg-white/10 border border-white/40 rounded-xl">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -229,7 +226,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
               data-tv-zone="pagination"
               data-tv-pagination-next="true"
               disabled={currentPage === totalPages}
-              className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
+              className="px-2.5 py-1 rounded-xl bg-transparent border border-white/20 text-[11px] text-white/80 hover:text-white disabled:opacity-30 transition flex items-center gap-1"
             >
               Next <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -238,7 +235,7 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
               data-tv-primary="true"
               data-tv-zone="pagination"
               disabled={currentPage === totalPages}
-              className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 hover:text-white disabled:opacity-30 transition"
+              className="px-2.5 py-1 rounded-xl bg-transparent border border-white/20 text-[11px] text-white/80 hover:text-white disabled:opacity-30 transition"
             >
               Last
             </button>
@@ -247,12 +244,12 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
       )}
 
       {filteredSeries.length === 0 ? (
-        <div className="flex-1 bg-white/5 border border-white/10 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
-          <Clapperboard className="w-12 h-12 text-gray-600 mb-3" />
-          <h3 className="text-lg font-bold text-gray-300">No series found</h3>
+        <div className="flex-1 bg-transparent border border-white/20 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
+          <Clapperboard className="w-12 h-12 text-white/30 mb-3" />
+          <h3 className="text-lg font-semibold text-white/80">No series found</h3>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 items-start gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10 content-start">
+        <div className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 items-start gap-4 -m-1.5 p-1.5 content-start">
           {paginatedSeries.map((series, idx) => {
             const isFav = favorites.includes(series.id);
 
@@ -271,41 +268,42 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                     void handleOpenSeries(series);
                   }
                 }}
-                className="group relative h-[300px] sm:h-[320px] lg:h-[340px] shrink-0 bg-[#141726] border border-white/10 hover:border-blue-500/50 rounded-2xl overflow-hidden transition-all duration-200 shadow-xl focus:outline-none focus:ring-4 focus:ring-blue-500 focus:scale-[1.02] cursor-pointer"
+                className="group relative h-[300px] sm:h-[320px] lg:h-[340px] shrink-0 bg-black border border-white/20 hover:border-white rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer"
               >
                 <div className="absolute inset-0 bg-black/40">
                   <PosterImage src={series.cover} title={series.name} type="series" className="w-full h-full" />
                   <div className="absolute inset-x-0 top-0 p-2 flex items-start justify-between gap-2">
-                    <span className="px-2 py-1 rounded-lg bg-black/70 border border-white/10 font-mono text-[10px] font-bold text-blue-300 backdrop-blur-sm">
+                    <span className="px-1.5 py-0.5 rounded-md bg-black/80 font-mono text-[11px] text-white/80">
                       #{(currentPage - 1) * ITEMS_PER_PAGE + idx + 1}
                     </span>
                     <button
                       data-tv-skip="true"
+                      aria-label="Toggle favorite"
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleFavorite(series.id);
                       }}
-                      className={`p-1.5 rounded-lg border transition shrink-0 backdrop-blur-sm ${
+                      className={`p-1.5 rounded-lg border transition shrink-0 ${
                         isFav
-                          ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
-                          : 'bg-black/60 border-white/10 text-gray-300 hover:text-amber-400'
+                          ? 'bg-white/10 border-white/40 text-white'
+                          : 'bg-black/60 border-white/20 text-white/80 hover:text-white'
                       }`}
                     >
-                      <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-400' : ''}`} />
+                      <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
                     </button>
                   </div>
                   <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black via-black/80 to-transparent">
-                    <h3 className="text-white font-bold text-xs leading-tight line-clamp-2 mb-2" title={series.name}>
+                    <h3 className="text-white font-semibold text-xs leading-tight line-clamp-2 mb-2" title={series.name}>
                       {series.name || 'Untitled'}
                     </h3>
-                    <div className="flex items-center justify-between gap-2 text-[10px]">
-                      <span className="px-2 py-1 rounded-full bg-blue-500/15 text-blue-200 font-bold">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="shrink-0 text-white/80">
                         {series.year || 'Year N/A'}
                       </span>
-                      <span className="px-2 py-1 rounded-full bg-white/10 text-white/90 truncate">
+                      <span className="min-w-0 truncate text-white/60">
                         {series.genre || 'Series'}
                       </span>
-                      <span className="px-2 py-1 rounded-full bg-blue-500/20 text-blue-300 font-bold">
+                      <span className="shrink-0 text-white/80">
                         {series.rating ? `★ ${series.rating}` : '★ N/A'}
                       </span>
                     </div>
@@ -319,22 +317,11 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
       )}
 
       {selectedSeries && (
-        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none" data-tv-overlay="true">
-          <div className="bg-[#0a0b14] border border-white/10 rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-hidden shadow-2xl relative flex flex-col">
+        <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4 sm:p-6 select-none" data-tv-overlay="true">
+          <div className="bg-black border border-white/20 rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-hidden relative flex flex-col">
             <div className="relative h-48 sm:h-56 w-full bg-black/60 shrink-0">
               <img src={selectedSeries.backdrop || selectedSeries.cover} alt="" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0b14] via-[#0a0b14]/70 to-transparent" />
-
-              <button
-                onClick={handleCloseModal}
-                data-tv-primary="true"
-                data-tv-zone="series-modal"
-                className="absolute top-4 left-4 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-black/80 backdrop-blur-md border border-white/20 text-white hover:bg-rose-600 font-bold text-xs transition shadow-2xl focus:ring-4 focus:ring-blue-500"
-                title="Back"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Back</span>
-              </button>
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent" />
 
               <button
                 onClick={handleCloseModal}
@@ -343,47 +330,47 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                 data-tv-initial-focus="true"
                 data-tv-modal-close="true"
                 data-tv-zone="series-modal"
-                className="absolute top-4 right-4 p-2 rounded-full bg-black/80 border border-white/10 text-gray-300 hover:text-white transition focus:ring-4 focus:ring-blue-500"
+                className="absolute top-4 right-4 p-2 rounded-full bg-black/80 border border-white/20 text-white/80 hover:text-white transition"
                 title="Close"
               >
                 <X className="w-5 h-5" />
               </button>
 
               <div className="absolute bottom-4 left-6 right-6 flex items-end gap-4">
-                <img src={selectedSeries.cover} alt="" className="w-20 h-28 object-cover rounded-xl border-2 border-blue-500/50 shadow-2xl shrink-0 hidden sm:block" />
+                <img src={selectedSeries.cover} alt="" className="w-20 h-28 object-cover rounded-xl border border-white/20 shrink-0 hidden sm:block" />
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30 font-bold text-[10px]">
+                    <span className="px-2 py-0.5 rounded bg-white/10 text-white border border-white/40 font-semibold text-[11px]">
                       {selectedSeries.genre || selectedSeries.categoryName || 'TV Series'}
                     </span>
-                    <span className="text-xs text-gray-300 font-medium">{selectedSeries.year}</span>
+                    <span className="text-xs text-white/80 font-medium">{selectedSeries.year}</span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">{selectedSeries.name}</h2>
+                  <h2 className="text-xl sm:text-2xl font-semibold text-white leading-tight">{selectedSeries.name}</h2>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 flex-1 overflow-y-auto space-y-4 scrollbar-thin scrollbar-thumb-white/10">
-              {selectedSeries.plot && <p className="text-gray-300 text-xs leading-relaxed">{selectedSeries.plot}</p>}
+            <div className="p-6 flex-1 overflow-y-auto space-y-4">
+              {selectedSeries.plot && <p className="text-white/80 text-xs leading-relaxed">{selectedSeries.plot}</p>}
 
               {loadingDetails ? (
                 <div className="py-12 flex flex-col items-center justify-center gap-3 text-center">
-                  <Loader2 className="w-8 h-8 text-blue-400 animate-spin" />
-                  <span className="text-gray-300 text-xs font-semibold">Loading seasons and episodes...</span>
+                  <Loader2 className="w-8 h-8 text-white animate-spin" />
+                  <span className="text-white/80 text-xs font-semibold">Loading seasons and episodes...</span>
                 </div>
               ) : selectedSeries.seasons && selectedSeries.seasons.length > 0 ? (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                  <div className="flex items-center gap-2 -m-1.5 overflow-x-auto p-1.5 scrollbar-none">
                     {selectedSeries.seasons.map((season) => (
                       <button
                         key={season.seasonNum}
                         onClick={() => setActiveSeasonNum(season.seasonNum)}
                         data-tv-primary="true"
                         data-tv-zone="season-tabs"
-                        className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition border ${
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${
                           activeSeasonNum === season.seasonNum
-                            ? 'bg-blue-600 border-blue-500 text-white shadow-md'
-                            : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+                            ? 'bg-white/10 border-white text-white'
+                            : 'bg-transparent border-white/20 text-white/60 hover:text-white'
                         }`}
                       >
                         Season {season.seasonNum} ({season.episodes?.length || 0})
@@ -409,39 +396,37 @@ export const SeriesView: React.FC<SeriesViewProps> = ({
                               onPlayEpisode(selectedSeries, episode);
                             }
                           }}
-                          className="group bg-white/5 border border-white/10 hover:border-blue-500/60 focus:border-blue-400 focus:bg-blue-600/20 focus:ring-4 focus:ring-blue-500 p-3 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition focus:outline-none"
+                          className="group bg-transparent border border-white/20 hover:border-white focus:border-white p-3 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-8 h-8 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-white/10 border border-white/40 text-white font-mono text-xs font-semibold flex items-center justify-center shrink-0">
                               E{episode.episodeNum}
                             </div>
                             <div className="min-w-0">
-                              <h4 className="font-bold text-white text-xs truncate group-hover:text-blue-400 transition">
+                              <h4 className="font-semibold text-white text-xs truncate group-hover:text-white transition">
                                 {episode.title}
                               </h4>
-                              {episode.duration && <span className="text-[10px] text-gray-400 font-mono">{episode.duration}</span>}
+                              {episode.duration && <span className="text-[11px] text-white/60 font-mono">{episode.duration}</span>}
                             </div>
                           </div>
 
-                          <button data-tv-skip="true" className="px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs font-medium flex items-center gap-1.5 shadow-md shrink-0">
-                            <Play className="w-3.5 h-3.5 fill-white" /> Play
-                          </button>
+                          <Play className="w-4 h-4 shrink-0 text-white/60 fill-current" />
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-6 text-gray-500 text-xs">No episodes listed for this season.</div>
+                    <div className="text-center py-6 text-white/50 text-xs">No episodes listed for this season.</div>
                   )}
                 </div>
               ) : (
                 <div className="py-12 text-center flex flex-col items-center justify-center gap-2">
-                  <p className="text-gray-400 text-xs font-medium">No seasons or episodes are available for this series yet.</p>
+                  <p className="text-white/60 text-xs font-medium">No seasons or episodes are available for this series yet.</p>
                   {onFetchSeriesDetails && (
                     <button
                       onClick={() => void handleOpenSeries(selectedSeries)}
                       data-tv-primary="true"
                       data-tv-zone="series-modal"
-                      className="mt-2 px-4 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-400 hover:bg-blue-600 hover:text-white transition text-xs font-bold"
+                      className="mt-2 px-4 py-2 rounded-xl bg-white/10 border border-white/40 text-white hover:bg-white hover:text-black transition text-xs font-semibold"
                     >
                       Retry
                     </button>

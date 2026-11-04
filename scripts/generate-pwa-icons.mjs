@@ -33,9 +33,9 @@ function chunk(type, data) {
 function makePng(size) {
   const stride = size * 3 + 1;
   const raw = Buffer.alloc(stride * size);
-  const bg = [8, 12, 28];
-  const accent = [56, 132, 255];
-  const white = [240, 246, 255];
+  const bg = [0, 0, 0];
+  const accent = [255, 255, 255];
+  const mark = [0, 0, 0];
 
   const inCircle = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r ** 2;
   const inTriangle = (x, y, p1, p2, p3) => {
@@ -61,13 +61,13 @@ function makePng(size) {
     for (let x = 0; x < size; x++) {
       let color = bg;
       if (x >= pad && y >= pad && x < size - pad && y < size - pad) {
-        color = [12, 18, 42];
+        color = bg;
       }
       if (inCircle(x + 0.5, y + 0.5, cx, cy, r)) {
         color = accent;
       }
       if (inTriangle(x + 0.5, y + 0.5, p1, p2, p3)) {
-        color = white;
+        color = mark;
       }
       const i = y * stride + 1 + x * 3;
       raw[i] = color[0];

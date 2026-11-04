@@ -1,22 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Tv,
-  Plus,
-  Search,
-  Settings,
-  Clock,
-  LayoutGrid,
-  List,
-  ChevronDown,
-  ShieldCheck,
-  Check,
-  Sparkles,
-  Maximize,
-  Minimize,
-  LogOut,
-  User,
-} from 'lucide-react';
-import { Playlist, AppSettings, UserProfile } from '../types';
+import { Search, LayoutGrid, List, ChevronDown, Check, Maximize, Minimize } from 'lucide-react';
+import { Playlist, AppSettings } from '../types';
 import { getFullscreenElement, toggleDocumentFullscreen } from '../utils/fullscreen';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -25,13 +9,9 @@ interface NavbarProps {
   playlists: Playlist[];
   activePlaylist: Playlist | null;
   onSelectPlaylist: (playlistId: string) => void;
-  onOpenAddPlaylist: () => void;
-  onOpenSettings: () => void;
   onOpenSearch: () => void;
   settings: AppSettings;
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
-  userProfile?: UserProfile | null;
-  onLogout?: () => void;
   hidden?: boolean;
 }
 
@@ -39,13 +19,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   playlists,
   activePlaylist,
   onSelectPlaylist,
-  onOpenAddPlaylist,
-  onOpenSettings,
   onOpenSearch,
   settings,
   onUpdateSettings,
-  userProfile,
-  onLogout,
   hidden = false,
 }) => {
   const [timeStr, setTimeStr] = useState('');
@@ -89,32 +65,25 @@ export const Navbar: React.FC<NavbarProps> = ({
   if (hidden) return null;
 
   return (
-    <header className="h-20 bg-[#0a0b14]/95 border-b border-white/5 px-8 flex items-center justify-between select-none">
+    <header className="h-16 bg-black border-b border-white/15 px-6 flex items-center justify-between gap-4 select-none">
       {/* Active playlist menu */}
-      <div className="flex items-center gap-6">
-        {/* Active Playlist Dropdown */}
+      <div className="flex items-center">
         <div className="relative hidden md:block">
           <button
             onClick={() => setShowPlaylistDropdown(!showPlaylistDropdown)}
             data-tv-primary="true"
             data-tv-zone="header-controls"
-            className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-xs text-gray-300 font-medium transition"
+            className="flex h-9 items-center gap-2 px-3 rounded-xl border border-white/20 hover:bg-white/10 text-xs text-white font-medium transition"
           >
-            <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e]" />
-            <span className="truncate max-w-[140px]">
+            <span className="truncate max-w-[160px]">
               {activePlaylist ? activePlaylist.name : 'No Playlist'}
             </span>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+            <ChevronDown className="w-3.5 h-3.5 text-white/60" />
           </button>
 
           {showPlaylistDropdown && (
-            <div className="absolute top-12 left-0 w-64 bg-[#0a0b14] border border-white/10 rounded-2xl shadow-2xl p-2 z-50 space-y-1 backdrop-blur-2xl">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-3 py-2 border-b border-white/5 flex justify-between">
-                <span>Select Playlist</span>
-                <span className="text-blue-400">{playlists.length} Available</span>
-              </div>
-
-              <div className="max-h-56 overflow-y-auto space-y-1 py-1">
+            <div className="absolute top-11 left-0 w-64 bg-black border border-white/20 rounded-xl p-1.5 z-50">
+              <div className="max-h-56 overflow-y-auto space-y-1">
                 {playlists.map((pl) => {
                   const isActive = pl.id === activePlaylist?.id;
                   return (
@@ -126,15 +95,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                       }}
                       data-tv-primary="true"
                       data-tv-zone="header-controls"
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition ${
-                        isActive
-                          ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 font-bold'
-                          : 'text-gray-300 hover:bg-white/5'
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition ${
+                        isActive ? 'bg-white/10 text-white' : 'text-white/80 hover:bg-white/10'
                       }`}
                     >
                       <div className="truncate">
                         <div className="font-medium truncate">{pl.name}</div>
-                        <div className="text-[10px] text-gray-500 font-normal">
+                        <div className="text-[11px] text-white/50 font-normal">
                           {[
                             pl.liveCount > 0 ? `${pl.liveCount} Live` : null,
                             pl.movieCount > 0 ? `${pl.movieCount} Movies` : null,
@@ -144,60 +111,44 @@ export const Navbar: React.FC<NavbarProps> = ({
                             .join(' • ') || pl.type.toUpperCase()}
                         </div>
                       </div>
-                      {isActive && <Check className="w-4 h-4 text-blue-400 shrink-0" />}
+                      {isActive && <Check className="w-4 h-4 shrink-0" />}
                     </button>
                   );
                 })}
               </div>
-
-              <button
-                onClick={() => {
-                  setShowPlaylistDropdown(false);
-                  onOpenAddPlaylist();
-                }}
-                data-tv-primary="true"
-                data-tv-zone="header-controls"
-                className="w-full mt-1 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition shadow-lg shadow-blue-600/20"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add New Playlist
-              </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* Center Search Pill */}
-      <div className="flex items-center gap-3">
+      {/* Search */}
+      <div className="flex items-center">
         <button
           onClick={onOpenSearch}
           data-tv-primary="true"
           data-tv-zone="header-controls"
-          className="flex items-center bg-white/5 border border-white/10 rounded-full px-4 py-2 w-64 md:w-96 text-xs text-gray-400 hover:bg-white/10 transition group"
+          className="flex h-9 items-center rounded-xl border border-white/20 px-3 w-64 md:w-96 text-xs text-white/60 hover:bg-white/10 hover:text-white transition"
         >
-          <Search className="w-4 h-4 text-gray-400 group-hover:text-blue-400 transition mr-3 shrink-0" />
+          <Search className="w-4 h-4 mr-2.5 shrink-0" />
           <span className="truncate">Search channels, movies, or series...</span>
-          <span className="ml-auto hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-gray-400 border border-white/10">
-            ⌘K
-          </span>
+          <span className="ml-auto hidden sm:inline-block font-mono text-[11px] text-white/50">⌘K</span>
         </button>
       </div>
 
-      {/* Right Controls: Digital Clock, Layout Mode, Settings */}
-      <div className="flex items-center gap-6">
-        {/* Clock */}
-        <div className="hidden lg:block text-right">
-          <div className="text-xs text-gray-400 font-mono font-medium tracking-wide">{timeStr}</div>
-          <div className="text-[10px] text-gray-500 uppercase font-medium">{dateStr}</div>
+      {/* Clock, layout mode, fullscreen */}
+      <div className="flex items-center gap-3">
+        <div className="hidden lg:block text-right pr-1">
+          <div className="text-xs text-white font-mono tabular-nums">{timeStr}</div>
+          <div className="text-[11px] text-white/50">{dateStr}</div>
         </div>
 
-        {/* Layout Toggle Button */}
-        <div className="hidden sm:flex items-center p-1 bg-white/5 border border-white/10 rounded-xl">
+        <div className="hidden sm:flex h-9 items-center gap-0.5 p-0.5 border border-white/20 rounded-xl">
           <button
             onClick={() => onUpdateSettings({ layoutMode: 'grid' })}
             data-tv-primary="true"
             data-tv-zone="header-controls"
-            className={`p-1.5 rounded-lg text-gray-400 transition ${
-              settings.layoutMode === 'grid' ? 'bg-white/10 text-blue-400' : 'hover:text-white'
+            className={`p-1.5 rounded-lg transition ${
+              settings.layoutMode === 'grid' ? 'bg-white/15 text-white' : 'text-white/50 hover:text-white'
             }`}
             title="Grid View"
           >
@@ -207,8 +158,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onUpdateSettings({ layoutMode: 'list' })}
             data-tv-primary="true"
             data-tv-zone="header-controls"
-            className={`p-1.5 rounded-lg text-gray-400 transition ${
-              settings.layoutMode === 'list' ? 'bg-white/10 text-blue-400' : 'hover:text-white'
+            className={`p-1.5 rounded-lg transition ${
+              settings.layoutMode === 'list' ? 'bg-white/15 text-white' : 'text-white/50 hover:text-white'
             }`}
             title="List View"
           >
@@ -216,18 +167,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </div>
 
-        {/* Add Playlist Button */}
-        <button
-          onClick={onOpenAddPlaylist}
-          data-tv-primary="true"
-          data-tv-zone="header-controls"
-          className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-medium transition-all shadow-lg shadow-blue-600/20 flex items-center gap-1.5"
-        >
-          <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline">Add Playlist</span>
-        </button>
-
-        {/* Fullscreen (F11) Toggle Button */}
         <Tooltip>
           <TooltipTrigger
             render={
@@ -235,7 +174,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={toggleFullscreen}
                 data-tv-primary="true"
                 data-tv-zone="header-controls"
-                variant={isFullscreen ? 'secondary' : 'outline'}
+                variant="outline"
                 size="icon"
               />
             }
@@ -244,29 +183,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </TooltipTrigger>
           <TooltipContent>{isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}</TooltipContent>
         </Tooltip>
-
-        {/* Settings Button */}
-        <button
-          onClick={onOpenSettings}
-          data-tv-primary="true"
-          data-tv-zone="header-controls"
-          className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition"
-          title="App Settings"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
-
-        {/* Log Out Button */}
-        {onLogout && (
-          <button
-            onClick={onLogout}
-            className="p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 hover:text-rose-300 transition flex items-center gap-1.5 text-xs font-bold"
-            title="Odjavi se / Log Out (Povratak na početni meni)"
-          >
-            <LogOut className="w-4 h-4" />
-            <span className="hidden md:inline">Odjavi se</span>
-          </button>
-        )}
       </div>
     </header>
   );

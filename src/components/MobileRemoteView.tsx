@@ -346,33 +346,32 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#07080e] text-gray-100 flex flex-col justify-center p-4">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[300px] h-[300px] bg-blue-600/20 blur-[90px] rounded-full pointer-events-none" />
+      <div className="min-h-screen bg-black text-white flex flex-col justify-center p-4">
 
-        <div className="relative w-full max-w-sm mx-auto bg-[#121422] border border-white/10 rounded-3xl p-6 shadow-2xl backdrop-blur-xl">
+        <div className="relative w-full max-w-sm mx-auto bg-black border border-white/20 rounded-2xl p-6">
           <div className="flex flex-col items-center text-center mb-5">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 p-0.5 shadow-xl shadow-blue-500/20 mb-2 flex items-center justify-center">
-              <div className="w-full h-full bg-[#0d0e17] rounded-[14px] flex items-center justify-center">
-                <Smartphone className="w-7 h-7 text-blue-400" />
+            <div className="w-14 h-14 rounded-2xl border border-white/30 mb-2 flex items-center justify-center">
+              <div className="w-full h-full bg-black rounded-[14px] flex items-center justify-center">
+                <Smartphone className="w-7 h-7 text-white" />
               </div>
             </div>
-            <h1 className="text-xl font-black text-white flex items-center gap-2">
-              <span>Dino Remote</span>
-              <span className="text-[10px] font-mono uppercase bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <h1 className="text-xl font-semibold text-white flex items-center gap-2">
+              <span>Xtream Remote</span>
+              <span className="text-[11px] font-mono uppercase bg-white/10 text-white border border-white/40 px-2 py-0.5 rounded-xl flex items-center gap-1">
                 <Wifi className="w-2.5 h-2.5" /> TV Connected
               </span>
             </h1>
-            <p className="text-xs text-gray-400 mt-1">Log in on your phone to unlock the TV app and remote controls.</p>
+            <p className="text-xs text-white/60 mt-1">Log in on your phone to unlock the TV app and remote controls.</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-black/40 rounded-xl border border-white/10 mb-4">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-black/40 rounded-xl border border-white/20 mb-4">
             <button
               onClick={() => {
                 setLoginMode('email');
                 setError(null);
               }}
-              className={`py-1.5 px-2 rounded-lg text-xs font-bold transition ${
-                loginMode === 'email' ? 'bg-blue-600 text-white' : 'text-gray-400'
+              className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition ${
+                loginMode === 'email' ? 'bg-white text-black' : 'text-white/60'
               }`}
             >
               Email
@@ -382,8 +381,8 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 setLoginMode('xtream');
                 setError(null);
               }}
-              className={`py-1.5 px-2 rounded-lg text-xs font-bold transition ${
-                loginMode === 'xtream' ? 'bg-blue-600 text-white' : 'text-gray-400'
+              className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition ${
+                loginMode === 'xtream' ? 'bg-white text-black' : 'text-white/60'
               }`}
             >
               Xtream
@@ -391,7 +390,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           </div>
 
           {error && (
-            <div className="mb-3 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+            <div className="mb-3 p-2.5 rounded-xl bg-white/10 border border-white/40 text-white text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -400,37 +399,37 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           {loginMode === 'email' ? (
             <form onSubmit={handleEmailSubmit} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-gray-300 mb-1">Email</label>
+                <label className="block text-[11px] font-semibold text-white/80 mb-1">Email</label>
                 <div className="relative flex items-center">
-                  <Mail className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-white/60 absolute left-3 pointer-events-none" />
                   <input
                     type="email"
                     required
                     placeholder="user@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-[#1a1c2e] border border-white/10 focus:border-blue-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-gray-500 outline-none"
+                    className="w-full bg-black border border-white/20 focus:border-white rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-white/40 outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-gray-300 mb-1">Password</label>
+                <label className="block text-[11px] font-semibold text-white/80 mb-1">Password</label>
                 <div className="relative flex items-center">
-                  <Lock className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-white/60 absolute left-3 pointer-events-none" />
                   <input
                     type="password"
                     required
                     placeholder="********"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#1a1c2e] border border-white/10 focus:border-blue-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-gray-500 outline-none"
+                    className="w-full bg-black border border-white/20 focus:border-white rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-white/40 outline-none"
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 transition disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-white hover:bg-white/85 text-black font-semibold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
               >
                 {loading ? 'Logging in...' : 'Log In and Unlock TV'}
               </button>
@@ -438,67 +437,67 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 type="button"
                 disabled={loading}
                 onClick={() => void handleEmailRegister()}
-                className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs transition disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-transparent hover:bg-white/10 border border-white/20 text-white font-semibold text-xs transition disabled:opacity-50"
               >
                 Create account
               </button>
-              <p className="text-[10px] text-gray-500 leading-relaxed">
+              <p className="text-[11px] text-white/50 leading-relaxed">
                 Firebase passwords are not transferred. Create a new account here if login fails.
               </p>
             </form>
           ) : (
             <form onSubmit={handleXtreamSubmit} className="space-y-2.5">
               <div>
-                <label className="block text-[10px] font-semibold text-gray-300 mb-0.5">Server URL</label>
+                <label className="block text-[11px] font-semibold text-white/80 mb-0.5">Server URL</label>
                 <input
                   type="url"
                   required
                   value={serverUrl}
                   onChange={(e) => setServerUrl(e.target.value)}
-                  className="w-full bg-[#1a1c2e] border border-white/10 focus:border-blue-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
+                  className="w-full bg-black border border-white/20 focus:border-white rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-semibold text-gray-300 mb-0.5">Username</label>
+                <label className="block text-[11px] font-semibold text-white/80 mb-0.5">Username</label>
                 <input
                   type="text"
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-[#1a1c2e] border border-white/10 focus:border-blue-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
+                  className="w-full bg-black border border-white/20 focus:border-white rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-semibold text-gray-300 mb-0.5">Password</label>
+                <label className="block text-[11px] font-semibold text-white/80 mb-0.5">Password</label>
                 <input
                   type="password"
                   required
                   value={xtreamPassword}
                   onChange={(e) => setXtreamPassword(e.target.value)}
-                  className="w-full bg-[#1a1c2e] border border-white/10 focus:border-blue-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
+                  className="w-full bg-black border border-white/20 focus:border-white rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition"
+                className="w-full py-3 rounded-xl bg-white hover:bg-white/85 text-black font-semibold text-xs flex items-center justify-center gap-2 transition"
               >
                 {loading ? 'Checking...' : 'Connect Xtream to TV'}
               </button>
             </form>
           )}
 
-          <div className="mt-4 pt-3 border-t border-white/10 text-center">
+          <div className="mt-4 pt-3 border-t border-white/20 text-center">
             <button
               onClick={() =>
                 handlePerformLogin({
-                  email: 'dino.user@dinoiptv.ws',
-                  name: 'Dino VIP User',
+                  email: 'demo@xtream.player',
+                  name: 'Xtream User',
                   token: `token_demo_${Date.now()}`,
                   authProvider: 'demo',
                 })
               }
-              className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-amber-400 flex items-center justify-center gap-2"
+              className="w-full py-2 px-3 rounded-xl bg-transparent hover:bg-white/10 border border-white/20 text-xs font-semibold text-white flex items-center justify-center gap-2"
             >
               <Sparkles className="w-3.5 h-3.5" /> Demo VIP Login
             </button>
@@ -509,18 +508,18 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   }
 
   return (
-    <div className="min-h-screen bg-[#07080e] text-white flex flex-col justify-between p-4 max-w-md mx-auto select-none touch-manipulation">
-      <div className="bg-[#121422] border border-white/10 rounded-2xl p-3 shadow-xl mb-3 flex items-center justify-between">
+    <div className="min-h-screen bg-black text-white flex flex-col justify-between p-4 max-w-md mx-auto select-none touch-manipulation">
+      <div className="bg-black border border-white/20 rounded-2xl p-3 mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-blue-600/30 border border-blue-500/40 flex items-center justify-center shrink-0">
-            <Tv className="w-5 h-5 text-blue-400" />
+          <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/40 flex items-center justify-center shrink-0">
+            <Tv className="w-5 h-5 text-white" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse shrink-0" />
-              <h2 className="text-xs font-black truncate">{user.name}</h2>
+              <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
+              <h2 className="text-xs font-semibold truncate">{user.name}</h2>
             </div>
-            <p className="text-[10px] text-gray-400 truncate">
+            <p className="text-[11px] text-white/60 truncate">
               {playingTitle ? `Now playing: ${playingTitle}` : `Tab: ${tvTab.toUpperCase()}`}
             </p>
           </div>
@@ -529,14 +528,14 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => sendPlayerControl('TOGGLE_FULLSCREEN')}
-            className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition"
+            className="p-2 rounded-xl bg-white/10 border border-white/40 text-white hover:bg-white/10 transition"
             title="TV fullscreen"
           >
             <Maximize2 className="w-4 h-4" />
           </button>
           <button
             onClick={handleLogout}
-            className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 transition"
+            className="p-2 rounded-xl bg-white/10 border border-white/40 text-white hover:bg-white/10 transition"
             title="Log out"
           >
             <Power className="w-4 h-4" />
@@ -546,141 +545,141 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
 
       <div className="h-6 flex items-center justify-center">
         {activeFeedback ? (
-          <span className="px-3 py-1 rounded-full bg-blue-600/80 border border-blue-400/50 text-[10px] font-mono font-bold text-white tracking-widest animate-bounce">
+          <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/40 text-[11px] font-mono font-semibold text-white tracking-wider">
             {activeFeedback}
           </span>
         ) : (
-          <span className="text-[10px] text-gray-500 font-mono">Ready</span>
+          <span className="text-[11px] text-white/50 font-mono">Ready</span>
         )}
       </div>
 
       <div className="grid grid-cols-3 gap-3 mb-3">
         <button
           onClick={() => sendDpad('Back')}
-          className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
+          className="py-3 rounded-2xl bg-black border border-white/20 active:bg-white active:text-black active:scale-95 text-white/90 font-semibold text-xs flex items-center justify-center gap-1.5"
         >
-          <RotateCcw className="w-4 h-4 text-amber-400" /> BACK
+          <RotateCcw className="w-4 h-4 text-white" /> BACK
         </button>
         <button
           onClick={() => {
             showHapticFeedback('HOME');
             remoteSync.sendCommand('GO_HOME');
           }}
-          className="py-3 rounded-2xl bg-emerald-600/20 border border-emerald-400/40 active:bg-emerald-600 active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
+          className="py-3 rounded-2xl bg-white/10 border border-white/40 active:bg-white active:text-black active:scale-95 text-white font-semibold text-xs flex items-center justify-center gap-1.5"
         >
-          <Home className="w-4 h-4 text-emerald-300" /> HOME
+          <Home className="w-4 h-4 text-white" /> HOME
         </button>
         <button
           onClick={openPhoneSearch}
-          className="py-3 rounded-2xl bg-[#181a2e] border border-white/10 active:bg-blue-600 active:scale-95 text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
+          className="py-3 rounded-2xl bg-black border border-white/20 active:bg-white active:text-black active:scale-95 text-white/90 font-semibold text-xs flex items-center justify-center gap-1.5"
         >
-          <Search className="w-4 h-4 text-blue-400" /> SEARCH
+          <Search className="w-4 h-4 text-white" /> SEARCH
         </button>
       </div>
 
       <div className="flex-1 flex flex-col justify-center my-2 space-y-4">
 
-        <div className="relative w-60 h-60 mx-auto rounded-full bg-[#121422] border-2 border-white/10 shadow-2xl p-2 flex items-center justify-center my-2">
+        <div className="relative w-60 h-60 mx-auto rounded-full bg-black border-2 border-white/20 p-2 flex items-center justify-center my-2">
           <button
             onClick={() => sendDpad('Up')}
-            className="absolute top-2 left-1/2 -translate-x-1/2 w-16 h-16 rounded-t-full bg-white/5 active:bg-blue-600 active:scale-95 flex items-center justify-center text-blue-400 transition"
+            className="absolute top-2 left-1/2 -translate-x-1/2 w-16 h-16 rounded-t-full bg-transparent active:bg-white active:text-black active:scale-95 flex items-center justify-center text-white transition"
           >
             <ChevronUp className="w-8 h-8" />
           </button>
           <button
             onClick={() => sendDpad('Down')}
-            className="absolute bottom-2 left-1/2 -translate-x-1/2 w-16 h-16 rounded-b-full bg-white/5 active:bg-blue-600 active:scale-95 flex items-center justify-center text-blue-400 transition"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 w-16 h-16 rounded-b-full bg-transparent active:bg-white active:text-black active:scale-95 flex items-center justify-center text-white transition"
           >
             <ChevronDown className="w-8 h-8" />
           </button>
           <button
             onClick={() => sendDpad('Left')}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-16 h-16 rounded-l-full bg-white/5 active:bg-blue-600 active:scale-95 flex items-center justify-center text-blue-400 transition"
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-16 h-16 rounded-l-full bg-transparent active:bg-white active:text-black active:scale-95 flex items-center justify-center text-white transition"
           >
             <ChevronLeft className="w-8 h-8" />
           </button>
           <button
             onClick={() => sendDpad('Right')}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-16 h-16 rounded-r-full bg-white/5 active:bg-blue-600 active:scale-95 flex items-center justify-center text-blue-400 transition"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-16 h-16 rounded-r-full bg-transparent active:bg-white active:text-black active:scale-95 flex items-center justify-center text-white transition"
           >
             <ChevronRight className="w-8 h-8" />
           </button>
           <button
             onClick={() => sendDpad('Enter')}
-            className="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white font-black text-sm flex items-center justify-center shadow-lg shadow-blue-600/30 active:scale-90 transition border border-white/20"
+            className="w-20 h-20 rounded-full bg-white text-black font-semibold text-sm flex items-center justify-center active:scale-90 transition border border-white/30"
           >
             OK
           </button>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="bg-[#121422] border border-white/10 rounded-2xl p-2.5 flex flex-col items-center justify-between space-y-2 shadow-lg">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">CHANNELS</span>
+          <div className="bg-black border border-white/20 rounded-2xl p-2.5 flex flex-col items-center justify-between space-y-2">
+            <span className="text-[11px] font-semibold text-white/60 uppercase tracking-wider">CHANNELS</span>
             <button
               onClick={() => sendChannel('NEXT')}
-              className="w-full py-3 rounded-xl bg-blue-600/20 border border-blue-500/30 active:bg-blue-600 text-blue-300 active:text-white font-bold text-xs flex items-center justify-center gap-1 transition"
+              className="w-full py-3 rounded-xl bg-white/10 border border-white/40 active:bg-white active:text-black text-white font-semibold text-xs flex items-center justify-center gap-1 transition"
             >
               <ChevronUp className="w-5 h-5" /> CH +
             </button>
             <button
               onClick={() => sendChannel('PREV')}
-              className="w-full py-3 rounded-xl bg-blue-600/20 border border-blue-500/30 active:bg-blue-600 text-blue-300 active:text-white font-bold text-xs flex items-center justify-center gap-1 transition"
+              className="w-full py-3 rounded-xl bg-white/10 border border-white/40 active:bg-white active:text-black text-white font-semibold text-xs flex items-center justify-center gap-1 transition"
             >
               <ChevronDown className="w-5 h-5" /> CH -
             </button>
           </div>
 
-          <div className="bg-[#121422] border border-white/10 rounded-2xl p-2.5 flex flex-col items-center justify-between space-y-2 shadow-lg">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">VOLUME</span>
+          <div className="bg-black border border-white/20 rounded-2xl p-2.5 flex flex-col items-center justify-between space-y-2">
+            <span className="text-[11px] font-semibold text-white/60 uppercase tracking-wider">VOLUME</span>
             <button
               onClick={() => sendVolume('UP')}
-              className="w-full py-3 rounded-xl bg-indigo-600/20 border border-indigo-500/30 active:bg-indigo-600 text-indigo-300 active:text-white font-bold text-xs flex items-center justify-center gap-1 transition"
+              className="w-full py-3 rounded-xl bg-white/10 border border-white/40 active:bg-white active:text-black text-white font-semibold text-xs flex items-center justify-center gap-1 transition"
             >
               <Volume2 className="w-4 h-4" /> VOL +
             </button>
             <button
               onClick={() => sendVolume('DOWN')}
-              className="w-full py-3 rounded-xl bg-indigo-600/20 border border-indigo-500/30 active:bg-indigo-600 text-indigo-300 active:text-white font-bold text-xs flex items-center justify-center gap-1 transition"
+              className="w-full py-3 rounded-xl bg-white/10 border border-white/40 active:bg-white active:text-black text-white font-semibold text-xs flex items-center justify-center gap-1 transition"
             >
               <VolumeX className="w-4 h-4" /> VOL -
             </button>
           </div>
         </div>
 
-        <div className={`rounded-2xl p-3 shadow-lg ${isPlaying ? 'bg-rose-950/40 border border-rose-500/40' : 'bg-[#121422] border border-white/10'}`}>
+        <div className={`rounded-2xl p-3 ${isPlaying ? 'bg-white/10 border border-white/40' : 'bg-black border border-white/20'}`}>
           {isPlaying && (
-            <div className="mb-2 text-center text-[10px] font-bold uppercase tracking-widest text-rose-300">
+            <div className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-white">
               Stream active — Close stays focused on TV
             </div>
           )}
           <div className="flex items-center justify-around">
             <button
               onClick={() => sendPlayerControl('SEEK_BACK')}
-              className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-blue-300 transition flex items-center justify-center"
+              className="p-3 rounded-xl bg-transparent active:bg-white active:text-black text-white transition flex items-center justify-center"
               title="Seek back 10s"
             >
               <RotateCcw className="w-5 h-5" />
             </button>
             <button
               onClick={() => sendPlayerControl('TOGGLE_PLAY')}
-              className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-amber-400 transition flex items-center justify-center"
+              className="p-3 rounded-xl bg-transparent active:bg-white active:text-black text-white transition flex items-center justify-center"
               title="Play / Pause"
             >
               {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
             </button>
             <button
               onClick={() => sendPlayerControl('SEEK_FORWARD')}
-              className="p-3 rounded-xl bg-white/5 active:bg-blue-600 text-blue-300 transition flex items-center justify-center"
+              className="p-3 rounded-xl bg-transparent active:bg-white active:text-black text-white transition flex items-center justify-center"
               title="Seek forward 10s"
             >
               <RotateCcw className="w-5 h-5 scale-x-[-1]" />
             </button>
             <button
               onClick={() => sendPlayerControl('CLOSE')}
-              className={`p-3 rounded-xl transition flex items-center justify-center font-bold ${
+              className={`p-3 rounded-xl transition flex items-center justify-center font-semibold ${
                 isPlaying
-                  ? 'bg-rose-600 text-white ring-4 ring-rose-300/50 scale-110'
-                  : 'bg-white/5 active:bg-rose-600 text-rose-400'
+                  ? 'bg-white text-black ring-4 ring-white scale-110'
+                  : 'bg-transparent active:bg-white active:text-black text-white'
               }`}
               title="Close Player"
             >
@@ -689,23 +688,23 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           </div>
         </div>
         {isPlaying && subtitlesEnabled && playbackKind !== 'live' && (subtitleInspecting || subtitleTracks.length > 0) && (
-          <div className="bg-[#121422] border border-white/10 rounded-2xl p-3 shadow-lg">
-            <div className="flex items-center justify-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-widest text-blue-300">
+          <div className="bg-black border border-white/20 rounded-2xl p-3">
+            <div className="flex items-center justify-center gap-1.5 mb-2 text-[11px] font-semibold uppercase tracking-wider text-white">
               <MessageSquareText className="w-3.5 h-3.5" />
               Subtitles
             </div>
             {subtitleInspecting && subtitleTracks.length === 0 ? (
-              <p className="text-center text-[11px] text-gray-400">Looking for subtitles on TV...</p>
+              <p className="text-center text-[11px] text-white/60">Looking for subtitles on TV...</p>
             ) : subtitleTracks.length === 0 ? (
-              <p className="text-center text-[11px] text-gray-500">No subtitles for this title.</p>
+              <p className="text-center text-[11px] text-white/50">No subtitles for this title.</p>
             ) : (
               <div className="flex flex-wrap gap-2 justify-center">
                 <button
                   onClick={() => selectSubtitle('off')}
-                  className={`px-3 py-2 rounded-xl text-[11px] font-bold border transition ${
+                  className={`px-3 py-2 rounded-xl text-[11px] font-semibold border transition ${
                     selectedSubtitleId === 'off'
-                      ? 'bg-blue-600 border-blue-400 text-white'
-                      : 'bg-white/5 border-white/10 text-gray-300'
+                      ? 'bg-white border-white text-black'
+                      : 'bg-transparent border-white/20 text-white/80'
                   }`}
                 >
                   Off
@@ -714,10 +713,10 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                   <button
                     key={track.id}
                     onClick={() => selectSubtitle(track.id)}
-                    className={`px-3 py-2 rounded-xl text-[11px] font-bold border transition max-w-[140px] truncate ${
+                    className={`px-3 py-2 rounded-xl text-[11px] font-semibold border transition max-w-[140px] truncate ${
                       selectedSubtitleId === track.id
-                        ? 'bg-blue-600 border-blue-400 text-white'
-                        : 'bg-white/5 border-white/10 text-gray-300'
+                        ? 'bg-white border-white text-black'
+                        : 'bg-transparent border-white/20 text-white/80'
                     }`}
                   >
                     {track.label}
@@ -729,68 +728,68 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         )}
       </div>
 
-      <div className="bg-[#121422] border border-white/10 rounded-2xl p-2 grid grid-cols-5 gap-1 text-center shadow-xl">
+      <div className="bg-black border border-white/20 rounded-2xl p-2 grid grid-cols-5 gap-1 text-center">
         <button
           onClick={() => sendNav('live')}
           className={`p-2 rounded-xl flex flex-col items-center gap-1 transition ${
-            tvTab === 'live' ? 'bg-blue-600 text-white font-bold' : 'text-gray-400 hover:text-white'
+            tvTab === 'live' ? 'bg-white text-black font-semibold' : 'text-white/60 hover:text-white'
           }`}
         >
           <Tv className="w-4 h-4" />
-          <span className="text-[9px]">LIVE</span>
+          <span className="text-[10px]">LIVE</span>
         </button>
 
         <button
           onClick={() => sendNav('movies')}
           className={`p-2 rounded-xl flex flex-col items-center gap-1 transition ${
-            tvTab === 'movies' ? 'bg-blue-600 text-white font-bold' : 'text-gray-400 hover:text-white'
+            tvTab === 'movies' ? 'bg-white text-black font-semibold' : 'text-white/60 hover:text-white'
           }`}
         >
           <Film className="w-4 h-4" />
-          <span className="text-[9px]">MOVIES</span>
+          <span className="text-[10px]">MOVIES</span>
         </button>
 
         <button
           onClick={() => sendNav('series')}
           className={`p-2 rounded-xl flex flex-col items-center gap-1 transition ${
-            tvTab === 'series' ? 'bg-blue-600 text-white font-bold' : 'text-gray-400 hover:text-white'
+            tvTab === 'series' ? 'bg-white text-black font-semibold' : 'text-white/60 hover:text-white'
           }`}
         >
           <Clapperboard className="w-4 h-4" />
-          <span className="text-[9px]">SERIES</span>
+          <span className="text-[10px]">SERIES</span>
         </button>
 
         <button
           onClick={() => sendNav('epg')}
           className={`p-2 rounded-xl flex flex-col items-center gap-1 transition ${
-            tvTab === 'epg' ? 'bg-blue-600 text-white font-bold' : 'text-gray-400 hover:text-white'
+            tvTab === 'epg' ? 'bg-white text-black font-semibold' : 'text-white/60 hover:text-white'
           }`}
         >
           <Calendar className="w-4 h-4" />
-          <span className="text-[9px]">EPG</span>
+          <span className="text-[10px]">EPG</span>
         </button>
 
         <button
           onClick={() => sendNav('favorites')}
           className={`p-2 rounded-xl flex flex-col items-center gap-1 transition ${
-            tvTab === 'favorites' ? 'bg-blue-600 text-white font-bold' : 'text-gray-400 hover:text-white'
+            tvTab === 'favorites' ? 'bg-white text-black font-semibold' : 'text-white/60 hover:text-white'
           }`}
         >
           <Star className="w-4 h-4" />
-          <span className="text-[9px]">FAV</span>
+          <span className="text-[10px]">FAV</span>
         </button>
       </div>
       {searchOpen && (
-        <div className="fixed inset-0 z-50 bg-[#07080e] flex flex-col p-4 max-w-md mx-auto">
+        <div className="fixed inset-0 z-50 bg-black flex flex-col p-4 max-w-md mx-auto">
           <div className="flex items-center gap-2 mb-3">
             <button
               onClick={() => setSearchOpen(false)}
-              className="p-2 rounded-xl bg-white/5 border border-white/10 text-gray-300"
+              className="p-2 rounded-xl bg-transparent border border-white/20 text-white/80"
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#121422] border border-blue-500/40">
-              <Search className="w-4 h-4 text-blue-400 shrink-0" />
+            <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl bg-black border border-white/40">
+              <Search className="w-4 h-4 text-white shrink-0" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -800,27 +799,27 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 placeholder="Search live, movies, series..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent text-white text-sm outline-none placeholder:text-gray-500"
+                className="w-full bg-transparent text-white text-sm outline-none placeholder:text-white/50"
               />
             </div>
           </div>
           <div className="flex-1 overflow-y-auto space-y-2">
             {searchQuery.trim().length < 2 ? (
-              <p className="text-center text-xs text-gray-500 pt-10">Start typing to search.</p>
+              <p className="text-center text-xs text-white/50 pt-10">Start typing to search.</p>
             ) : searchLoading && searchResults.length === 0 ? (
-              <p className="text-center text-xs text-gray-400 pt-10">Searching TV library...</p>
+              <p className="text-center text-xs text-white/60 pt-10">Searching TV library...</p>
             ) : searchResults.length === 0 ? (
-              <p className="text-center text-xs text-gray-400 pt-10">No matches for “{searchQuery.trim()}”.</p>
+              <p className="text-center text-xs text-white/60 pt-10">No matches for “{searchQuery.trim()}”.</p>
             ) : (
               searchResults.map((hit) => (
                 <button
                   key={`${hit.kind}-${hit.id}`}
                   onClick={() => playSearchHit(hit)}
-                  className="w-full text-left px-3 py-3 rounded-2xl bg-[#121422] border border-white/10 active:border-blue-500/60"
+                  className="w-full text-left px-3 py-3 rounded-xl bg-black border border-white/20 active:border-white"
                 >
-                  <div className="text-[10px] uppercase tracking-widest text-blue-400 font-bold">{hit.kind}</div>
-                  <div className="text-sm font-bold text-white truncate">{hit.name}</div>
-                  {hit.meta ? <div className="text-[10px] text-gray-500 truncate">{hit.meta}</div> : null}
+                  <div className="text-[11px] uppercase tracking-wider text-white font-semibold">{hit.kind}</div>
+                  <div className="text-sm font-semibold text-white truncate">{hit.name}</div>
+                  {hit.meta ? <div className="text-[11px] text-white/50 truncate">{hit.meta}</div> : null}
                 </button>
               ))
             )}

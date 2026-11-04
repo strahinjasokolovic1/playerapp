@@ -167,7 +167,7 @@ async function startServer() {
 
   // API Routes
   app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", app: "IBO Player Pro IPTV" });
+    res.json({ status: "ok", app: "Xtream Player" });
   });
 
   const fetchRemotePlaylist = async (targetUrl: string) => {
@@ -614,7 +614,7 @@ async function startServer() {
   }
 
   const server = app.listen(PORT, HOST, () => {
-    console.log(`IBO Player Pro server running at http://${HOST}:${PORT}`);
+    console.log(`Xtream Player server running at http://${HOST}:${PORT}`);
   });
   server.timeout = 0;
   server.requestTimeout = 0;

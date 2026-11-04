@@ -8,7 +8,7 @@ export const M3U8_XTREAM_MOVIES_PLAYLIST_ID = 'm3u8-xtream-movies';
 
 export const DINO_XTREAM_PLAYLIST: Playlist = {
   id: DINO_XTREAM_PLAYLIST_ID,
-  name: 'Dino IPTV (Line Dino)',
+  name: 'Xtream Player',
   type: 'xtream',
   credentials: {
     serverUrl: 'http://line.dino.ws',
@@ -27,7 +27,7 @@ export const DINO_XTREAM_PLAYLIST: Playlist = {
 
 export const DEMO_PLAYLIST: Playlist = {
   id: DEMO_PLAYLIST_ID,
-  name: 'IBO Demo Premium Playlist',
+  name: 'Demo Premium Playlist',
   type: 'demo',
   createdAt: Date.now(),
   lastUpdated: Date.now(),

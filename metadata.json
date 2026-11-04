@@ -1,5 +1,5 @@
 {
-  "name": "IBO Player Pro IPTV",
+  "name": "Xtream Player",
   "description": "Stream Live TV, Movies, and Series with Xtream Codes API or M3U playlists, EPG program guide, category filters, and advanced player controls.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

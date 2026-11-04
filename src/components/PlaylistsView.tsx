@@ -1,5 +1,5 @@
 import React from 'react';
-import { FolderSync, Plus, Check, Trash2, Server, Link as LinkIcon, Sparkles, RefreshCw } from 'lucide-react';
+import { Plus, Check, Trash2, Server, Link as LinkIcon, Sparkles } from 'lucide-react';
 import { Playlist } from '../types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,58 +23,54 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden p-6 gap-6">
       {/* Header */}
-      <div className="flex items-center justify-between bg-white/5 border border-white/10 p-5 rounded-2xl backdrop-blur-xl">
+      <div className="flex items-center justify-between border-b border-white/15 pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-blue-400">
-            <FolderSync className="w-6 h-6" />
-          </div>
           <div>
-            <h2 className="text-xl font-bold text-white tracking-tight">Playlists</h2>
+            <h2 className="text-lg font-semibold text-white tracking-tight">Playlists</h2>
           </div>
         </div>
 
         <Button
           onClick={onOpenAddModal}
-          className="rounded-full shadow-lg shadow-primary/20"
         >
           <Plus data-icon="inline-start" /> Add New Playlist
         </Button>
       </div>
 
       {/* Playlists Cards Grid */}
-      <div className="flex-1 overflow-y-auto flex flex-col gap-4 pr-1 scrollbar-thin scrollbar-thumb-white/10">
+      <div className="flex-1 overflow-y-auto flex flex-col gap-4 -m-1.5 p-1.5">
         {playlists.map((pl) => {
           const isActive = pl.id === activePlaylistId;
 
           return (
             <Card
               key={pl.id}
-              className={`group w-full bg-[#1a1c2a] border rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 ${
+              className={`group w-full shrink-0 border rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 ${
                 isActive
-                  ? 'border-blue-500/80 shadow-2xl shadow-blue-500/10'
-                  : 'border-white/5 hover:border-white/20'
+                  ? 'border-white'
+                  : 'border-white/15 hover:border-white/30'
               }`}
             >
               <div>
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     {pl.type === 'xtream' ? (
-                      <span className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400">
+                      <span className="p-2 rounded-xl border border-white/20 text-white">
                         <Server className="w-4 h-4" />
                       </span>
                     ) : pl.type === 'demo' ? (
-                      <span className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                      <span className="p-2 rounded-xl border border-white/20 text-white">
                         <Sparkles className="w-4 h-4" />
                       </span>
                     ) : (
-                      <span className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400">
+                      <span className="p-2 rounded-xl border border-white/20 text-white">
                         <LinkIcon className="w-4 h-4" />
                       </span>
                     )}
 
                     <div>
-                      <h3 className="font-bold text-white text-sm truncate">{pl.name}</h3>
-                      <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
+                      <h3 className="font-semibold text-white text-sm truncate">{pl.name}</h3>
+                      <span className="text-[11px] text-white/60 uppercase tracking-wider font-semibold">
                         {pl.type.toUpperCase()} PLAYLIST
                       </span>
                     </div>
@@ -87,33 +83,44 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                     {!isActive && (
                       <Button
                         onClick={() => onSelectPlaylist(pl.id)}
+                        variant="outline"
                         size="sm"
-                        className="h-8 rounded-full px-3 text-[11px] whitespace-nowrap"
+                        className="whitespace-nowrap"
                       >
                         Switch to Active
+                      </Button>
+                    )}
+                    {pl.type !== 'demo' && (
+                      <Button
+                        onClick={() => onDeletePlaylist(pl.id)}
+                        variant="outline"
+                        size="icon"
+                        title="Delete Playlist"
+                      >
+                        <Trash2 />
                       </Button>
                     )}
                   </div>
                 </div>
 
                 {(pl.liveCount > 0 || pl.movieCount > 0 || pl.seriesCount > 0) && (
-                <div className="grid grid-cols-3 gap-2 bg-black/40 border border-white/5 p-3 rounded-xl text-center text-xs mb-4">
+                <div className="grid grid-cols-3 gap-2 border border-white/15 p-3 rounded-xl text-center text-xs mt-4">
                   {pl.liveCount > 0 && (
                   <div>
-                    <span className="text-[10px] text-gray-400 uppercase block font-bold">Live</span>
-                    <span className="text-blue-400 font-extrabold">{pl.liveCount}</span>
+                    <span className="text-[11px] text-white/60 uppercase block font-semibold">Live</span>
+                    <span className="text-white font-semibold">{pl.liveCount}</span>
                   </div>
                   )}
                   {pl.movieCount > 0 && (
                   <div>
-                    <span className="text-[10px] text-gray-400 uppercase block font-bold">Movies</span>
-                    <span className="text-amber-400 font-extrabold">{pl.movieCount}</span>
+                    <span className="text-[11px] text-white/60 uppercase block font-semibold">Movies</span>
+                    <span className="text-white font-semibold">{pl.movieCount}</span>
                   </div>
                   )}
                   {pl.seriesCount > 0 && (
                   <div>
-                    <span className="text-[10px] text-gray-400 uppercase block font-bold">Series</span>
-                    <span className="text-indigo-400 font-extrabold">{pl.seriesCount}</span>
+                    <span className="text-[11px] text-white/60 uppercase block font-semibold">Series</span>
+                    <span className="text-white font-semibold">{pl.seriesCount}</span>
                   </div>
                   )}
                 </div>
@@ -121,33 +128,11 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
 
                 {/* Details info */}
                 {pl.credentials && (
-                  <div className="text-[10px] font-mono text-gray-400 space-y-1 bg-black/30 p-2.5 rounded-xl border border-white/5 mb-4">
+                  <div className="text-[11px] font-mono text-white/60 space-y-1 p-2.5 rounded-xl border border-white/15 mt-3">
                     <div className="truncate">Host: {pl.credentials.serverUrl}</div>
                     <div className="truncate">User: {pl.credentials.username}</div>
                     <div>Expiration: {pl.expirationDate || 'Active'}</div>
                   </div>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2 pt-3 border-t border-white/5">
-                {isActive && (
-                  <button
-                    disabled
-                    className="flex-1 py-2.5 rounded-xl bg-white/5 text-gray-400 font-medium text-xs text-center cursor-default border border-white/5"
-                  >
-                    Currently Loaded
-                  </button>
-                )}
-
-                {pl.type !== 'demo' && (
-                  <button
-                    onClick={() => onDeletePlaylist(pl.id)}
-                    className="p-2.5 rounded-xl bg-white/5 hover:bg-rose-600 text-gray-400 hover:text-white transition border border-white/5"
-                    title="Delete Playlist"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 )}
               </div>
             </Card>

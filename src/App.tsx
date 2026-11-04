@@ -138,6 +138,7 @@ export default function App() {
             if (p.id === DINO_XTREAM_PLAYLIST_ID || p.credentials?.serverUrl?.includes('line.dino.ws')) {
               return {
                 ...p,
+                name: DINO_XTREAM_PLAYLIST.name,
                 credentials: DINO_XTREAM_PLAYLIST.credentials,
               };
             }
@@ -1024,21 +1025,15 @@ export default function App() {
 
   return (
     <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-background font-sans text-foreground select-none">
-      {/* Background Radial Glow */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(59,130,246,0.08),transparent_50%)] pointer-events-none z-0" />
 
       {/* Top Navbar */}
       <Navbar
         playlists={playlists}
         activePlaylist={currentPlaylist}
         onSelectPlaylist={handleSelectPlaylist}
-        onOpenAddPlaylist={() => setShowAddPlaylistModal(true)}
-        onOpenSettings={() => setActiveTab('settings')}
         onOpenSearch={() => setShowSearchModal(true)}
         settings={settings}
         onUpdateSettings={(newVal) => setSettings((prev) => ({ ...prev, ...newVal }))}
-        userProfile={userProfile}
-        onLogout={handleLogout}
         hidden={Boolean(activePlayingItem) || contentOverlayOpen}
       />
 
@@ -1054,11 +1049,10 @@ export default function App() {
           movieCount={movies.length}
           seriesCount={seriesList.length}
           userProfile={userProfile}
-          onLogout={handleLogout}
         />
 
         {/* Center Content View Canvas */}
-        <main className="relative flex-1 overflow-hidden bg-background/60">
+        <main className="relative flex-1 overflow-hidden bg-background">
           {activeTab === 'live' && (
             <LiveTvView
               channels={channels}

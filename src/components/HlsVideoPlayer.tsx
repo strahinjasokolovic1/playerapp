@@ -568,23 +568,23 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
         {/* Loading Spinner */}
         {isLoading && (
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 text-white z-10">
-            <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-4 text-white z-10">
+            <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin" />
             <div className="text-lg font-medium tracking-wide flex items-center gap-2">
-              <Tv className="w-5 h-5 text-blue-400 animate-pulse" /> Loading Stream...
+              <Tv className="w-5 h-5 text-white animate-pulse" /> Loading Stream...
             </div>
             {logoOrPoster && (
-              <img src={logoOrPoster} alt="" className="w-16 h-16 object-contain rounded-lg border border-white/10" />
+              <img src={logoOrPoster} alt="" className="w-16 h-16 object-contain rounded-lg border border-white/20" />
             )}
           </div>
         )}
 
         {/* Stream Error Display */}
         {hasError && (
-          <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center text-white z-20">
-            <ShieldAlert className="w-16 h-16 text-rose-500 mb-3 animate-pulse" />
-            <h3 className="text-2xl font-bold text-rose-400">Greška pri konekciji strima</h3>
-            <p className="text-slate-300 max-w-md mt-2 text-sm">{errorMessage}</p>
+          <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-6 text-center text-white z-20">
+            <ShieldAlert className="w-16 h-16 text-white mb-3 animate-pulse" />
+            <h3 className="text-2xl font-semibold text-white">Greška pri konekciji strima</h3>
+            <p className="text-white/80 max-w-md mt-2 text-sm">{errorMessage}</p>
             <div className="flex flex-wrap justify-center gap-3 mt-6">
               <button
                 onClick={() => {
@@ -592,7 +592,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                   setIsLoading(true);
                   if (videoRef.current) videoRef.current.load();
                 }}
-                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-medium flex items-center gap-2 transition shadow-lg shadow-blue-600/30"
+                className="px-5 py-2.5 bg-white hover:bg-white/85 text-black rounded-xl font-medium flex items-center gap-2 transition"
               >
                 <RotateCcw className="w-4 h-4" /> Osveži Strim (Retry)
               </button>
@@ -602,7 +602,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                   setHasError(false);
                   setIsLoading(true);
                 }}
-                className="px-5 py-2.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 rounded-xl font-medium transition"
+                className="px-5 py-2.5 bg-white/10 hover:bg-white/10 text-white border border-white/40 rounded-xl font-medium transition"
               >
                 {useDirectUrl ? 'Koristi Proxy Server' : 'Direktan Strim Link'}
               </button>
@@ -612,26 +612,26 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                   setHasError(false);
                   setIsLoading(true);
                 }}
-                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-medium transition"
+                className="px-5 py-2.5 bg-white/10 hover:bg-white/10 text-white/90 border border-white/20 rounded-xl font-medium transition"
               >
                 {forceProxy ? 'Automatski Režim' : 'Forsiraj Stream Proxy'}
               </button>
               <button
                 onClick={() => setShowExternalOptions(true)}
-                className="px-5 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-xl font-medium flex items-center gap-2 transition"
+                className="px-5 py-2.5 bg-white/10 hover:bg-white/10 text-white border border-white/40 rounded-xl font-medium flex items-center gap-2 transition"
               >
                 <ExternalLink className="w-4 h-4" /> Open Externally
               </button>
               <button
                 onClick={() => handleCopyStreamUrl()}
-                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-medium flex items-center gap-2 transition"
+                className="px-5 py-2.5 bg-white/10 hover:bg-white/10 text-white/90 border border-white/20 rounded-xl font-medium flex items-center gap-2 transition"
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Copied Stream URL' : 'Copy Stream URL'}
               </button>
               <button
                 onClick={onClose}
-                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium transition"
+                className="px-5 py-2.5 bg-white/10 hover:bg-white/10 text-white/80 rounded-xl font-medium transition"
               >
                 Zatvori Plejer
               </button>
@@ -641,17 +641,17 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
         {/* Stream Stats Overlay */}
         {showStats && (
-          <div className="absolute top-20 left-6 bg-slate-900/90 backdrop-blur-md border border-slate-700/60 p-4 rounded-xl text-xs text-slate-200 space-y-1.5 z-30 shadow-2xl">
-            <div className="font-bold text-blue-400 border-b border-slate-700 pb-1 flex justify-between gap-4">
+          <div className="absolute top-20 left-6 bg-black/70 border border-white/20 p-4 rounded-xl text-xs text-white/90 space-y-1.5 z-30">
+            <div className="font-semibold text-white border-b border-white/20 pb-1 flex justify-between gap-4">
               <span>STREAM DIAGNOSTICS</span>
-              <button onClick={() => setShowStats(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setShowStats(false)} className="text-white/60 hover:text-white">
                 ✕
               </button>
             </div>
             <div>Resolution: {videoRef.current?.videoWidth || '1920'}x{videoRef.current?.videoHeight || '1080'}</div>
             <div>Duration: {isLive ? 'LIVE Broadcast' : formatTime(duration)}</div>
             <div>Aspect Ratio: {aspectRatio.toUpperCase()}</div>
-            <div className="truncate max-w-xs text-slate-400">URL: {item.streamUrl}</div>
+            <div className="truncate max-w-xs text-white/60">URL: {item.streamUrl}</div>
           </div>
         )}
 
@@ -664,7 +664,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
           <div className="flex items-center gap-4">
             <button
               onClick={onClose}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-400/50 text-white font-bold text-xs shadow-xl transition focus:ring-4 focus:ring-rose-400"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white hover:text-black border border-white/40 text-white font-semibold text-xs transition"
               title="Close Player (TV Back / Esc)"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -675,31 +675,31 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               <img
                 src={logoOrPoster}
                 alt=""
-                className="w-12 h-12 object-contain rounded-lg border border-white/10 bg-slate-900 p-1 hidden sm:block"
+                className="w-12 h-12 object-contain rounded-lg border border-white/20 bg-black p-1 hidden sm:block"
               />
             )}
 
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-white tracking-wide">{title}</h2>
+                <h2 className="text-xl font-semibold text-white tracking-wide">{title}</h2>
                 {isLive && (
-                  <span className="px-2 py-0.5 text-xs font-bold bg-rose-600 text-white rounded-md uppercase tracking-wider animate-pulse">
+                  <span className="px-2 py-0.5 text-xs font-semibold bg-white text-black rounded-md uppercase tracking-wider animate-pulse">
                     LIVE
                   </span>
                 )}
               </div>
-              {subtitle && <p className="text-xs text-slate-300 mt-0.5">{subtitle}</p>}
+              {subtitle && <p className="text-xs text-white/80 mt-0.5">{subtitle}</p>}
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             {/* TV Channel Up / Down Quick Buttons for Remote */}
             {isLive && (
-              <div className="flex items-center gap-1.5 bg-slate-900/80 border border-slate-700/80 p-1 rounded-xl">
+              <div className="flex items-center gap-1.5 bg-black/70 border border-white/20 p-1 rounded-xl">
                 {onPrevChannel && (
                   <button
                     onClick={onPrevChannel}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-white font-bold text-xs flex items-center gap-1 transition"
+                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white hover:text-black text-white font-semibold text-xs flex items-center gap-1 transition"
                     title="Channel Down (CH- / ▼)"
                   >
                     <span>CH ▼</span>
@@ -708,7 +708,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 {onNextChannel && (
                   <button
                     onClick={onNextChannel}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-white font-bold text-xs flex items-center gap-1 transition"
+                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white hover:text-black text-white font-semibold text-xs flex items-center gap-1 transition"
                     title="Channel Up (CH+ / ▲)"
                   >
                     <span>CH ▲</span>
@@ -720,13 +720,13 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
             {isLive && channelList.length > 0 && (
               <button
                 onClick={() => setShowChannelDrawer(!showChannelDrawer)}
-                className={`px-3.5 py-2 rounded-lg border flex items-center gap-2 text-xs font-medium transition shadow-md ${
+                className={`px-3.5 py-2 rounded-lg border flex items-center gap-2 text-xs font-medium transition ${
                   showChannelDrawer
-                    ? 'bg-blue-600 border-blue-500 text-white'
-                    : 'bg-slate-900/80 border-slate-700/80 text-slate-200 hover:bg-slate-800'
+                    ? 'bg-white border-white text-black'
+                    : 'bg-black/70 border-white/20 text-white/90 hover:bg-white/10'
                 }`}
               >
-                <ListVideo className="w-4 h-4 text-blue-400" /> Channel List
+                <ListVideo className="w-4 h-4 text-white" /> Channel List
               </button>
             )}
 
@@ -735,18 +735,18 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 onClick={onToggleFavorite}
                 className={`p-2.5 rounded-lg border transition ${
                   isFavorite
-                    ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
-                    : 'bg-slate-900/80 border-slate-700/80 text-slate-300 hover:bg-slate-800'
+                    ? 'bg-white/10 border-white/40 text-white'
+                    : 'bg-black/70 border-white/20 text-white/80 hover:bg-white/10'
                 }`}
                 title="Toggle Favorite"
               >
-                <Star className={`w-5 h-5 ${isFavorite ? 'fill-amber-400' : ''}`} />
+                <Star className={`w-5 h-5 ${isFavorite ? 'fill-current' : ''}`} />
               </button>
             )}
 
             <button
               onClick={() => setShowExternalOptions(true)}
-              className="px-3.5 py-2 rounded-lg bg-emerald-600/15 border border-emerald-500/35 text-emerald-300 hover:bg-emerald-600/25 transition text-xs font-medium flex items-center gap-2"
+              className="px-3.5 py-2 rounded-lg bg-white/10 border border-white/40 text-white hover:bg-white/10 transition text-xs font-medium flex items-center gap-2"
               title="Open in External Player"
             >
               <ExternalLink className="w-4 h-4" /> External Player
@@ -754,15 +754,15 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
             <button
               onClick={() => handleCopyStreamUrl()}
-              className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+              className="p-2.5 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:text-white transition"
               title={copied ? 'Stream URL copied' : 'Copy Stream URL'}
             >
-              {copied ? <Check className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5" />}
+              {copied ? <Check className="w-5 h-5 text-white" /> : <Copy className="w-5 h-5" />}
             </button>
 
             <button
               onClick={() => setShowStats(!showStats)}
-              className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:bg-slate-800 transition"
+              className="p-2.5 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:bg-white/10 transition"
               title="Stream Info"
             >
               <Info className="w-5 h-5" />
@@ -770,7 +770,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
             <button
               onClick={onClose}
-              className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:bg-rose-600/80 hover:text-white transition"
+              className="p-2.5 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:bg-white/10 hover:text-white transition"
               title="Close"
             >
               <X className="w-5 h-5" />
@@ -779,16 +779,16 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
         </div>
 
         {showExternalOptions && (
-          <div className="absolute inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#121422] shadow-2xl p-5">
+          <div className="absolute inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
+            <div className="w-full max-w-md rounded-2xl border border-white/20 bg-black p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-white">External Player Options</h3>
-                  <p className="text-xs text-slate-400 mt-1">Try different launch and link formats.</p>
+                  <h3 className="text-lg font-semibold text-white">External Player Options</h3>
+                  <p className="text-xs text-white/60 mt-1">Try different launch and link formats.</p>
                 </div>
                 <button
                   onClick={() => setShowExternalOptions(false)}
-                  className="p-2 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+                  className="p-2 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:text-white transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -797,7 +797,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               <div className="space-y-3">
                 <button
                   onClick={() => handleOpenExternal(directStreamUrl)}
-                  className="w-full px-4 py-3 rounded-xl bg-emerald-600/15 border border-emerald-500/35 text-emerald-300 hover:bg-emerald-600/25 transition text-sm font-medium flex items-center justify-between"
+                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/40 text-white hover:bg-white/10 transition text-sm font-medium flex items-center justify-between"
                 >
                   <span>Open Direct In VLC</span>
                   <ExternalLink className="w-4 h-4" />
@@ -805,7 +805,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
                 <button
                   onClick={() => handleOpenExternal(proxiedStreamUrl)}
-                  className="w-full px-4 py-3 rounded-xl bg-blue-600/15 border border-blue-500/35 text-blue-300 hover:bg-blue-600/25 transition text-sm font-medium flex items-center justify-between"
+                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/40 text-white hover:bg-white/10 transition text-sm font-medium flex items-center justify-between"
                 >
                   <span>Open Proxied In VLC</span>
                   <ExternalLink className="w-4 h-4" />
@@ -813,7 +813,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
                 <button
                   onClick={() => handleOpenBrowserUrl(directStreamUrl)}
-                  className="w-full px-4 py-3 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 hover:bg-amber-500/25 transition text-sm font-medium flex items-center justify-between"
+                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/40 text-white hover:bg-white/10 transition text-sm font-medium flex items-center justify-between"
                 >
                   <span>Open Direct URL</span>
                   <ExternalLink className="w-4 h-4" />
@@ -821,7 +821,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
                 <button
                   onClick={() => handleOpenBrowserUrl(proxiedStreamUrl)}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-700/60 border border-slate-600 text-slate-200 hover:bg-slate-700 transition text-sm font-medium flex items-center justify-between"
+                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white/90 hover:bg-white/10 transition text-sm font-medium flex items-center justify-between"
                 >
                   <span>Open Proxy URL</span>
                   <ExternalLink className="w-4 h-4" />
@@ -830,13 +830,13 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => handleCopyStreamUrl(directStreamUrl)}
-                    className="px-4 py-3 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 hover:bg-slate-800 transition text-sm font-medium"
+                    className="px-4 py-3 rounded-xl bg-black/70 border border-white/20 text-white/90 hover:bg-white/10 transition text-sm font-medium"
                   >
                     Copy Direct URL
                   </button>
                   <button
                     onClick={() => handleCopyStreamUrl(proxiedStreamUrl)}
-                    className="px-4 py-3 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 hover:bg-slate-800 transition text-sm font-medium"
+                    className="px-4 py-3 rounded-xl bg-black/70 border border-white/20 text-white/90 hover:bg-white/10 transition text-sm font-medium"
                   >
                     Copy Proxy URL
                   </button>
@@ -848,17 +848,17 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
         {/* Channel Drawer Sidebar (for live TV channel switching inside player) */}
         {showChannelDrawer && isLive && (
-          <div className="absolute top-20 right-6 bottom-24 w-80 bg-slate-900/95 border border-slate-800 backdrop-blur-xl rounded-2xl shadow-2xl p-4 flex flex-col z-30 overflow-hidden">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="font-bold text-white text-sm flex items-center gap-2">
-                <Tv className="w-4 h-4 text-blue-400" /> Quick Channel Guide
+          <div className="absolute top-20 right-6 bottom-24 w-80 bg-black/70 border border-white/20 rounded-2xl p-4 flex flex-col z-30 overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-white/20">
+              <h3 className="font-semibold text-white text-sm flex items-center gap-2">
+                <Tv className="w-4 h-4 text-white" /> Quick Channel Guide
               </h3>
-              <button onClick={() => setShowChannelDrawer(false)} className="text-slate-400 hover:text-white text-xs">
+              <button onClick={() => setShowChannelDrawer(false)} className="text-white/60 hover:text-white text-xs">
                 ✕
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-1.5 mt-3 pr-1 scrollbar-thin scrollbar-thumb-slate-700">
+            <div className="flex-1 overflow-y-auto space-y-1.5 mt-3 pr-1">
               {channelList.map((ch) => {
                 const isActive = ch.id === item.id;
                 return (
@@ -870,19 +870,19 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                     }}
                     className={`w-full p-2.5 rounded-xl border text-left flex items-center gap-3 transition ${
                       isActive
-                        ? 'bg-blue-600/30 border-blue-500 text-white'
-                        : 'bg-slate-800/40 border-slate-800 text-slate-300 hover:bg-slate-800'
+                        ? 'bg-white/10 border-white text-white'
+                        : 'bg-white/10 border-white/20 text-white/80 hover:bg-white/10'
                     }`}
                   >
                     {ch.num && (
-                      <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-blue-400">
+                      <span className="text-xs font-mono font-semibold px-1.5 py-0.5 rounded bg-white/10 text-white">
                         {ch.num}
                       </span>
                     )}
                     <img src={ch.logo} alt="" className="w-8 h-8 object-contain rounded bg-black/40 p-0.5" />
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold truncate">{ch.name}</div>
-                      <div className="text-[10px] text-slate-400 truncate">
+                      <div className="text-xs font-semibold truncate">{ch.name}</div>
+                      <div className="text-[11px] text-white/60 truncate">
                         {ch.currentProgram?.title || ch.categoryName}
                       </div>
                     </div>
@@ -902,16 +902,16 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
           {/* Progress Seekbar for VOD & Series */}
           {!isLive && (
             <div className="mb-4 flex items-center gap-3">
-              <span className="text-xs font-mono text-slate-300">{formatTime(currentTime)}</span>
+              <span className="text-xs font-mono text-white/80">{formatTime(currentTime)}</span>
               <input
                 type="range"
                 min="0"
                 max={duration || 100}
                 value={currentTime}
                 onChange={handleSeek}
-                className="flex-1 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500 hover:h-2 transition-all"
+                className="flex-1 h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-white hover:h-2 transition-all"
               />
-              <span className="text-xs font-mono text-slate-300">{formatTime(duration)}</span>
+              <span className="text-xs font-mono text-white/80">{formatTime(duration)}</span>
             </div>
           )}
 
@@ -921,7 +921,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               {isLive && onPrevChannel && (
                 <button
                   onClick={onPrevChannel}
-                  className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80 hover:bg-blue-600 text-white transition"
+                  className="p-2.5 rounded-xl bg-black/70 border border-white/20 hover:bg-white hover:text-black text-white transition"
                   title="Previous Channel (Down Arrow)"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -930,16 +930,16 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
 
               <button
                 onClick={handleTogglePlay}
-                className="p-3.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30 transition transform active:scale-95"
+                className="p-3.5 rounded-full bg-white hover:bg-white/85 text-black transition transform active:scale-95"
                 title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
               >
-                {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 fill-white ml-0.5" />}
+                {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 fill-current ml-0.5" />}
               </button>
 
               {isLive && onNextChannel && (
                 <button
                   onClick={onNextChannel}
-                  className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80 hover:bg-blue-600 text-white transition"
+                  className="p-2.5 rounded-xl bg-black/70 border border-white/20 hover:bg-white hover:text-black text-white transition"
                   title="Next Channel (Up Arrow)"
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -950,14 +950,14 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleSkip(-10)}
-                    className="p-2 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+                    className="p-2 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:text-white transition"
                     title="Rewind 10s"
                   >
                     <SkipBack className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleSkip(10)}
-                    className="p-2 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+                    className="p-2 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:text-white transition"
                     title="Forward 10s"
                   >
                     <SkipForward className="w-4 h-4" />
@@ -969,7 +969,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               <div className="flex items-center gap-2 group">
                 <button
                   onClick={handleToggleMute}
-                  className="p-2 text-slate-300 hover:text-white transition"
+                  className="p-2 text-white/80 hover:text-white transition"
                   title={isMuted ? 'Unmute (M)' : 'Mute (M)'}
                 >
                   {isMuted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -981,7 +981,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                   step="0.05"
                   value={isMuted ? 0 : volume}
                   onChange={handleVolumeChange}
-                  className="w-20 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                  className="w-20 h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-white"
                 />
               </div>
             </div>
@@ -991,7 +991,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               {/* Aspect Ratio Selector */}
               <button
                 onClick={cycleAspectRatio}
-                className="px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-xs font-mono font-medium text-slate-200 hover:border-blue-500 transition"
+                className="px-3 py-1.5 rounded-lg bg-black/70 border border-white/20 text-xs font-mono font-medium text-white/90 hover:border-white transition"
                 title="Aspect Ratio"
               >
                 {aspectRatio.toUpperCase()}
@@ -1002,15 +1002,15 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 <div className="relative">
                   <button
                     onClick={() => setShowSettingsMenu(!showSettingsMenu)}
-                    className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+                    className="p-2.5 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:text-white transition"
                     title="Quality / Stream Settings"
                   >
                     <Settings className="w-5 h-5" />
                   </button>
 
                   {showSettingsMenu && (
-                    <div className="absolute bottom-12 right-0 w-48 bg-slate-900 border border-slate-800 rounded-xl p-2 shadow-2xl space-y-1 z-40">
-                      <div className="text-[10px] font-bold text-slate-400 px-2 py-1 uppercase border-b border-slate-800">
+                    <div className="absolute bottom-12 right-0 w-48 bg-black border border-white/20 rounded-xl p-2 space-y-1 z-40">
+                      <div className="text-[11px] font-semibold text-white/60 px-2 py-1 uppercase border-b border-white/20">
                         Stream Quality
                       </div>
                       <button
@@ -1020,7 +1020,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                           setShowSettingsMenu(false);
                         }}
                         className={`w-full text-left px-2.5 py-1.5 rounded text-xs font-medium ${
-                          currentQuality === -1 ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                          currentQuality === -1 ? 'bg-white text-black' : 'text-white/80 hover:bg-white/10'
                         }`}
                       >
                         Auto (Recommended)
@@ -1034,7 +1034,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                             setShowSettingsMenu(false);
                           }}
                           className={`w-full text-left px-2.5 py-1.5 rounded text-xs font-medium ${
-                            currentQuality === lvl.id ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                            currentQuality === lvl.id ? 'bg-white text-black' : 'text-white/80 hover:bg-white/10'
                           }`}
                         >
                           {lvl.name}
@@ -1048,7 +1048,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               {/* Picture-in-Picture */}
               <button
                 onClick={handleTogglePip}
-                className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+                className="p-2.5 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:text-white transition"
                 title="Picture-in-Picture"
               >
                 <PictureInPicture2 className="w-5 h-5" />
@@ -1057,7 +1057,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               {/* Fullscreen */}
               <button
                 onClick={handleToggleFullscreen}
-                className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white transition"
+                className="p-2.5 rounded-lg bg-black/70 border border-white/20 text-white/80 hover:text-white transition"
                 title="Fullscreen (F)"
               >
                 {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}

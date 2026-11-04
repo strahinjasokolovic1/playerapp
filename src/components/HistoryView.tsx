@@ -1,5 +1,5 @@
 import React from 'react';
-import { History, Play, Trash2, Clock, Tv, Film } from 'lucide-react';
+import { History, Play, Trash2, Clock } from 'lucide-react';
 import { RecentlyWatched } from '../types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,13 +23,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden p-6 gap-6">
       {/* Header */}
-      <div className="flex items-center justify-between bg-white/5 border border-white/10 p-5 rounded-2xl backdrop-blur-xl">
+      <div className="flex items-center justify-between border-b border-white/15 pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-blue-400">
-            <History className="w-6 h-6" />
-          </div>
           <div>
-            <h2 className="text-xl font-bold text-white tracking-tight">Recently Watched & Resume</h2>
+            <h2 className="text-lg font-semibold text-white tracking-tight">History</h2>
           </div>
         </div>
 
@@ -45,50 +42,42 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ history, onPlayItem, o
       </div>
 
       {history.length === 0 ? (
-        <div className="flex-1 bg-white/5 border border-white/10 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
-          <Clock className="w-12 h-12 text-gray-600 mb-3" />
-          <h3 className="text-lg font-bold text-gray-300">No playback history yet</h3>
+        <div className="flex-1 bg-transparent border border-white/20 rounded-2xl flex flex-col items-center justify-center p-8 text-center">
+          <Clock className="w-12 h-12 text-white/30 mb-3" />
+          <h3 className="text-lg font-semibold text-white/80">No playback history yet</h3>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto space-y-3 pr-1 scrollbar-thin scrollbar-thumb-white/10">
+        <div className="flex-1 overflow-y-auto space-y-3 -m-1.5 p-1.5">
           {history.map((item) => (
             <Card
               key={item.id}
               onClick={() => onPlayItem(item)}
-              className="group bg-[#1a1c2a] border border-white/5 hover:border-blue-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-4 cursor-pointer transition shadow-xl"
+              className="group bg-black border border-white/15 hover:border-white rounded-2xl p-3.5 flex items-center justify-between gap-4 cursor-pointer transition"
             >
               <div className="flex items-center gap-3.5 flex-1 min-w-0">
                 <img
                   src={item.posterOrLogo}
                   alt=""
-                  className="w-12 h-12 object-contain rounded-xl bg-black/60 p-1 border border-white/10 shrink-0 group-hover:scale-105 transition-transform"
+                  className="w-12 h-12 object-contain rounded-xl bg-black/60 p-1 border border-white/20 shrink-0 group-hover:scale-105 transition-transform"
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <Badge
                       variant="outline"
-                      className={`text-[10px] font-bold uppercase tracking-wider ${
-                        item.type === 'live'
-                          ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                          : item.type === 'movie'
-                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                          : 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
-                      }`}
+                      className="text-[11px] font-medium uppercase tracking-wider"
                     >
                       {item.type}
                     </Badge>
-                    <span className="text-[10px] text-gray-500">{formatTimeAgo(item.timestamp)}</span>
+                    <span className="text-[11px] text-white/50">{formatTimeAgo(item.timestamp)}</span>
                   </div>
-                  <h4 className="font-bold text-white text-xs truncate group-hover:text-blue-400 transition mt-0.5">
+                  <h4 className="font-semibold text-white text-xs truncate group-hover:text-white transition mt-0.5">
                     {item.title}
                   </h4>
-                  {item.subtitle && <p className="text-[10px] text-gray-400 truncate">{item.subtitle}</p>}
+                  {item.subtitle && <p className="text-[11px] text-white/60 truncate">{item.subtitle}</p>}
                 </div>
               </div>
 
-              <Button size="sm" className="shrink-0">
-                <Play data-icon="inline-start" className="fill-current" /> Resume Stream
-              </Button>
+              <Play className="w-4 h-4 shrink-0 text-white/60 fill-current" />
             </Card>
           ))}
         </div>

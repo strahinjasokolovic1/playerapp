@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
+/* The app is dark-only: dark: variants always apply, whatever the OS setting. */
+@custom-variant dark (&:is(*));
+
 @theme inline {
   --font-sans: "Geist Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -28,25 +31,26 @@
 }
 
 :root {
-  --radius: 0.85rem;
-  --background: oklch(0.12 0.025 265);
-  --foreground: oklch(0.96 0.012 250);
-  --card: oklch(0.17 0.035 265);
-  --card-foreground: oklch(0.96 0.012 250);
-  --popover: oklch(0.15 0.03 265);
-  --popover-foreground: oklch(0.96 0.012 250);
-  --primary: oklch(0.62 0.2 255);
-  --primary-foreground: oklch(0.98 0.01 250);
-  --secondary: oklch(0.23 0.035 265);
-  --secondary-foreground: oklch(0.9 0.02 250);
-  --muted: oklch(0.2 0.03 265);
-  --muted-foreground: oklch(0.68 0.025 260);
-  --accent: oklch(0.25 0.055 255);
-  --accent-foreground: oklch(0.96 0.012 250);
-  --destructive: oklch(0.63 0.22 25);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.7 0.18 255);
+  --radius: 0.75rem;
+  --background: #000;
+  --foreground: #fff;
+  --card: #000;
+  --card-foreground: #fff;
+  --popover: #000;
+  --popover-foreground: #fff;
+  --primary: #fff;
+  --primary-foreground: #000;
+  --secondary: rgb(255 255 255 / 10%);
+  --secondary-foreground: #fff;
+  --muted: rgb(255 255 255 / 8%);
+  --muted-foreground: rgb(255 255 255 / 60%);
+  --accent: rgb(255 255 255 / 10%);
+  --accent-foreground: #fff;
+  --destructive: #fff;
+  --border: rgb(255 255 255 / 18%);
+  --input: rgb(255 255 255 / 22%);
+  --ring: #fff;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -60,72 +64,92 @@
   }
 
   body {
-    background-image:
-      radial-gradient(circle at 85% -10%, oklch(0.45 0.16 255 / 18%), transparent 34rem),
-      radial-gradient(circle at -10% 70%, oklch(0.3 0.1 285 / 12%), transparent 32rem);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: oklch(0.62 0.2 255 / 35%);
+    background: #fff;
+    color: #000;
   }
 
   * {
     border-color: var(--border);
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 25%) transparent;
   }
 
-  /* High-Contrast TV Focus Ring Styling for Smart TV Remote (Tizen / webOS) Navigation */
-  *:focus-visible {
-    outline: none !important;
-    box-shadow: 0 0 0 4px #22c55e, 0 0 28px rgba(34, 197, 94, 0.85), 0 0 48px rgba(74, 222, 128, 0.45) !important;
-    border-color: #4ade80 !important;
+  button:not(:disabled),
+  a[href],
+  [role="button"],
+  label[for] {
+    cursor: pointer;
+  }
+
+  /*
+   * TV remote / keyboard focus. Monochrome by design:
+   * buttons and text rows invert to white with black text,
+   * poster cards (which can't invert) get a white outline and glow.
+   */
+  :focus-visible,
+  [data-tv-focused="true"]:focus {
+    outline: 2px solid #fff !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 24px rgb(255 255 255 / 45%) !important;
     transform: scale(1.02);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease, color 0.12s ease;
     z-index: 20 !important;
   }
 
-  /* Focus styling for buttons, cards and links when using TV remote */
-  button:focus-visible,
-  a:focus-visible,
   input:focus-visible,
-  [tabindex="0"]:focus-visible {
-    outline: none !important;
-    box-shadow: 0 0 0 4px #22c55e, 0 0 28px rgba(34, 197, 94, 0.9), 0 0 48px rgba(74, 222, 128, 0.5) !important;
+  textarea:focus-visible,
+  select:focus-visible,
+  input[data-tv-focused="true"]:focus {
+    outline-width: 1px !important;
+    outline-offset: 0;
+    box-shadow: 0 0 16px rgb(255 255 255 / 25%) !important;
+    transform: none;
   }
 
-  button[data-tv-focused="true"],
-  a[data-tv-focused="true"],
-  input[data-tv-focused="true"],
-  [tabindex="0"][data-tv-focused="true"] {
-    outline: none !important;
-    box-shadow: 0 0 0 4px #22c55e, 0 0 28px rgba(34, 197, 94, 0.9), 0 0 48px rgba(74, 222, 128, 0.5) !important;
-    border-color: #4ade80 !important;
-    transform: scale(1.02);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    z-index: 20 !important;
+  :is(button, a, [data-tv-zone="live-grid"], [data-tv-zone="live-list"], [data-tv-zone="episode-list"]):is(:focus-visible, [data-tv-focused="true"]:focus) {
+    background: #fff !important;
+    border-color: #fff !important;
+    color: #000 !important;
+  }
+
+  :is(button, a, [data-tv-zone="live-grid"], [data-tv-zone="live-list"], [data-tv-zone="episode-list"]):is(:focus-visible, [data-tv-focused="true"]:focus) * {
+    border-color: rgb(0 0 0 / 25%) !important;
+    color: #000 !important;
+  }
+
+  :is([data-tv-zone="live-grid"], [data-tv-zone="live-list"]):is(:focus-visible, [data-tv-focused="true"]:focus) .bg-white {
+    background: #000 !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    :focus-visible,
+    [data-tv-focused="true"]:focus {
+      transform: none;
+    }
   }
 }
 
-/* Custom TV scrollbar and utility classes */
-.tv-focus-item {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+.scrollbar-none {
+  scrollbar-width: none;
 }
 
-.tv-focus-item:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 4px #22c55e, 0 0 34px rgba(34, 197, 94, 0.95), 0 0 56px rgba(74, 222, 128, 0.55);
-  border-color: #4ade80;
-  background-color: rgba(34, 197, 94, 0.18);
-  transform: scale(1.04);
-  z-index: 30;
-}
-
-.tv-focus-item[data-tv-focused="true"] {
-  outline: none;
-  box-shadow: 0 0 0 4px #22c55e, 0 0 34px rgba(34, 197, 94, 0.95), 0 0 56px rgba(74, 222, 128, 0.55);
-  border-color: #4ade80;
-  background-color: rgba(34, 197, 94, 0.18);
-  transform: scale(1.04);
-  z-index: 30;
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 @media (max-width: 767px) {
@@ -144,10 +168,6 @@
   header > :first-child {
     min-width: 0;
     flex: 1 1 auto;
-  }
-
-  header > :first-child > div:first-child > div:first-child {
-    font-size: 1.15rem;
   }
 
   header > :nth-child(2) {
@@ -191,10 +211,6 @@
   main > div {
     padding: 1rem !important;
     gap: 1rem !important;
-  }
-
-  main > div > :first-child {
-    padding: 1rem !important;
   }
 
   main [class*="grid-cols-7"],
@@ -245,11 +261,6 @@
     display: block !important;
   }
 
-  header > :first-child > div:first-child > div:first-child {
-    font-size: clamp(1.1rem, 3vw, 1.5rem);
-    line-height: 1.1;
-  }
-
   header > :nth-child(2) {
     display: block !important;
     min-width: 0;
@@ -272,10 +283,6 @@
 
   header > :last-child > button {
     display: inline-flex !important;
-  }
-
-  header > :last-child > button:first-of-type {
-    display: none !important;
   }
 
   main [class*="overflow-x-auto"] {
@@ -315,10 +322,6 @@
   main [class*="grid-cols-2"] {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  header > :last-child > button:last-child {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {
@@ -357,8 +360,7 @@
     justify-content: center;
     border-right: 0 !important;
     border-top: 1px solid var(--border);
-    background: oklch(0.11 0.025 265 / 96%);
-    backdrop-filter: blur(18px);
+    background: #000;
   }
 
   aside > div:first-child {
@@ -387,10 +389,6 @@
 
   main > div {
     padding: 0.75rem !important;
-  }
-
-  main > div > :first-child {
-    padding: 0.85rem !important;
   }
 
   [data-tv-overlay="true"] {

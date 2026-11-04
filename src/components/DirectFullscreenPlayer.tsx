@@ -775,7 +775,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         data-tv-always-focus="true"
         data-tv-autofocus="true"
         onClick={onClose}
-        className={`absolute right-6 top-6 z-[90] rounded-2xl border border-white/30 bg-black/70 p-3 text-white shadow-2xl transition-opacity duration-300 hover:bg-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400 ${chromeClass}`}
+        className={`absolute right-6 top-6 z-[90] rounded-2xl border border-white/40 bg-black/70 p-3 text-white transition-opacity duration-300 hover:bg-white hover:text-black ${chromeClass}`}
         title="Close stream"
       >
         <X className="h-6 w-6" />
@@ -785,8 +785,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-gradient-to-b from-black/80 via-black/30 to-transparent p-6 pr-24 transition-opacity duration-300 ${chromeClass}`}
       >
         <div className="min-w-0 pr-4">
-          <div className="truncate text-3xl font-black text-white">{title}</div>
-          {subtitle && <div className="mt-1 truncate text-sm text-gray-300">{subtitle}</div>}
+          <div className="truncate text-3xl font-semibold text-white">{title}</div>
+          {subtitle && <div className="mt-1 truncate text-sm text-white/80">{subtitle}</div>}
         </div>
       </div>
 
@@ -799,7 +799,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           <button
             onClick={() => setShowSubtitleMenu((open) => !open)}
             data-tv-zone="player-controls"
-            className="rounded-2xl border border-white/20 bg-black/50 px-4 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
+            className="rounded-xl border border-white/30 bg-black/50 px-4 py-3 text-white transition hover:bg-black/70"
             title="Subtitle options"
           >
             <div className="flex items-center gap-2">
@@ -815,7 +815,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           </button>
 
           {showSubtitleMenu && (
-            <div className="mt-2 w-64 rounded-2xl border border-white/15 bg-black/85 p-2 shadow-2xl backdrop-blur">
+            <div className="mt-2 w-64 rounded-2xl border border-white/20 bg-black/85 p-2">
               <button
                 onClick={() => {
                   setSelectedSubtitleId('off');
@@ -823,14 +823,14 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
                 }}
                 className={`w-full rounded-xl px-3 py-2 text-left text-sm transition ${
                   selectedSubtitleId === 'off'
-                    ? 'bg-blue-600/30 text-white'
-                    : 'text-gray-200 hover:bg-white/10'
+                    ? 'bg-white/10 text-white'
+                    : 'text-white/90 hover:bg-white/10'
                 }`}
               >
                 Off
               </button>
               {subtitleOptions.length === 0 ? (
-                <div className="mt-1 rounded-xl px-3 py-2 text-left text-sm text-gray-400">
+                <div className="mt-1 rounded-xl px-3 py-2 text-left text-sm text-white/60">
                   {isInspectingSubtitles
                     ? 'Checking embedded subtitles...'
                     : 'No subtitles available for this video.'}
@@ -845,8 +845,8 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
                     }}
                     className={`mt-1 w-full rounded-xl px-3 py-2 text-left text-sm transition ${
                       selectedSubtitleId === track.id
-                        ? 'bg-blue-600/30 text-white'
-                        : 'text-gray-200 hover:bg-white/10'
+                        ? 'bg-white/10 text-white'
+                        : 'text-white/90 hover:bg-white/10'
                     }`}
                   >
                     {track.label}
@@ -860,7 +860,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
       {isLoading && !errorMessage && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="rounded-3xl border border-white/10 bg-black/70 px-6 py-4 text-lg font-bold text-white">
+          <div className="rounded-xl border border-white/20 bg-black/70 px-6 py-4 text-lg font-semibold text-white">
             Loading stream...
           </div>
         </div>
@@ -868,12 +868,12 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
       {errorMessage && (
         <div className="absolute inset-0 flex items-center justify-center p-6">
-          <div className="max-w-lg rounded-3xl border border-rose-500/30 bg-black/80 px-6 py-5 text-center text-white">
-            <div className="text-lg font-bold">Playback failed</div>
-            <div className="mt-2 text-sm text-gray-300">{errorMessage}</div>
+          <div className="max-w-lg rounded-xl border border-white/40 bg-black/80 px-6 py-5 text-center text-white">
+            <div className="text-lg font-semibold">Playback failed</div>
+            <div className="mt-2 text-sm text-white/80">{errorMessage}</div>
             <button
               type="button"
-              className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-500"
+              className="mt-4 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-white/85"
               onClick={() => {
                 setErrorMessage('');
                 setIsLoading(true);
@@ -891,7 +891,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       >
         {showSeekBar && (
           <div className="mb-4 flex items-center gap-3">
-            <span className="w-16 text-right font-mono text-xs text-slate-200">{formatClock(currentTime)}</span>
+            <span className="w-16 text-right font-mono text-xs text-white/90">{formatClock(currentTime)}</span>
             <input
               type="range"
               min={0}
@@ -900,10 +900,10 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
               value={Math.min(currentTime, duration)}
               onChange={(event) => seekTo(Number(event.target.value))}
               data-tv-zone="player-controls"
-              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-white/25 accent-blue-500"
+              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-white/25 accent-white"
               aria-label="Seek"
             />
-            <span className="w-16 font-mono text-xs text-slate-200">{formatClock(duration)}</span>
+            <span className="w-16 font-mono text-xs text-white/90">{formatClock(duration)}</span>
           </div>
         )}
 
@@ -912,7 +912,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
             <button
               onClick={onPrevChannel}
               data-tv-zone="player-controls"
-              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
+              className="rounded-xl border border-white/30 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
               title={playbackKind === 'episode' ? 'Previous episode' : 'Previous channel'}
             >
               <ChevronLeft className="h-5 w-5" />
@@ -922,28 +922,17 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           <button
             onClick={togglePlay}
             data-tv-zone="player-controls"
-            className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
+            className="rounded-xl border border-white/30 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
             title={isPlaying ? 'Pause' : 'Play'}
           >
             {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
           </button>
 
-          {(playbackKind === 'movie' || showChannelSwitch) && (
-            <button
-              onClick={onClose}
-              data-tv-zone="player-controls"
-              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-rose-400"
-              title="Close stream"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          )}
-
           {showChannelSwitch && (
             <button
               onClick={onNextChannel}
               data-tv-zone="player-controls"
-              className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
+              className="rounded-xl border border-white/30 bg-black/50 px-5 py-3 text-white transition hover:bg-black/70"
               title={playbackKind === 'episode' ? 'Next episode' : 'Next channel'}
             >
               <ChevronRight className="h-5 w-5" />
@@ -954,7 +943,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
             <button
               onClick={toggleMute}
               data-tv-zone="player-controls"
-              className="rounded-2xl border border-white/20 bg-black/50 p-3 text-white transition hover:bg-black/70 focus:outline-none focus:ring-4 focus:ring-blue-400"
+              className="rounded-2xl border border-white/30 bg-black/50 p-3 text-white transition hover:bg-black/70"
               title={isMuted ? 'Unmute' : 'Mute'}
             >
               {isMuted || volume === 0 ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
@@ -966,7 +955,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
               step={0.05}
               value={isMuted ? 0 : volume}
               onChange={onVolumeInput}
-              className="h-1.5 w-24 cursor-pointer appearance-none rounded-lg bg-white/25 accent-blue-500"
+              className="h-1.5 w-24 cursor-pointer appearance-none rounded-lg bg-white/25 accent-white"
               aria-label="Volume"
             />
           </div>
