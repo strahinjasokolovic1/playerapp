@@ -111,6 +111,22 @@ export const M3U8_XTREAM_PLAYLISTS: Playlist[] = [
   createPublicM3uPlaylist('public-m3u-roku', 'Roku Channel', 'https://www.apsattv.com/rok.m3u'),
   createPublicM3uPlaylist('public-m3u-redbox', 'Redbox', 'https://www.apsattv.com/redbox.m3u'),
   createPublicM3uPlaylist('public-m3u-distrotv', 'DistroTV', 'https://www.apsattv.com/distro.m3u'),
+  // Collections listed on https://iptvplayer.stream/public-iptv-playlist (iptv-org + Free-TV)
+  createPublicM3uPlaylist('public-m3u-free-tv-all', 'Free-TV (Curated)', 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8'),
+  createPublicM3uPlaylist('public-m3u-iptv-org-balkan', 'Balkan Channels', 'https://iptv-org.github.io/iptv/regions/balkan.m3u'),
+  createPublicM3uCollectionPlaylist('public-m3u-ex-yu', 'Ex-YU (SR/HR/BS/MK/SI/ME)', [
+    'https://iptv-org.github.io/iptv/countries/rs.m3u',
+    'https://iptv-org.github.io/iptv/countries/hr.m3u',
+    'https://iptv-org.github.io/iptv/countries/ba.m3u',
+    'https://iptv-org.github.io/iptv/countries/me.m3u',
+    'https://iptv-org.github.io/iptv/countries/mk.m3u',
+    'https://iptv-org.github.io/iptv/countries/si.m3u',
+  ]),
+  createPublicM3uPlaylist('public-m3u-iptv-org-europe', 'European Channels', 'https://iptv-org.github.io/iptv/regions/eur.m3u'),
+  createPublicM3uPlaylist('public-m3u-iptv-org-americas', 'Americas Channels', 'https://iptv-org.github.io/iptv/regions/amer.m3u'),
+  createPublicM3uPlaylist('public-m3u-iptv-org-asia', 'Asian Channels', 'https://iptv-org.github.io/iptv/regions/asia.m3u'),
+  createPublicM3uPlaylist('public-m3u-iptv-org-africa', 'African Channels', 'https://iptv-org.github.io/iptv/regions/afr.m3u'),
+  createPublicM3uPlaylist('public-m3u-iptv-org-oceania', 'Oceania Channels', 'https://iptv-org.github.io/iptv/regions/oce.m3u'),
 ];
 
 export const DEMO_LIVE_CATEGORIES: Category[] = [
