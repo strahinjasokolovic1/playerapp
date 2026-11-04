@@ -4,7 +4,7 @@ import { Channel, Movie, Playlist, Series } from '../types';
 import { PosterImage } from './PosterImage';
 import { isBackKey } from '../utils/tizen';
 import { loadPlaylistLibrary, PlaylistLibrary } from '../utils/playlistLibrary';
-import { isChannelDead, requestHealthCheck, useHealthVersion } from '../utils/channelHealth';
+import { isChannelDead, isHealthCheckPending, requestHealthCheck, useHealthVersion } from '../utils/channelHealth';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 
@@ -130,6 +130,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       matchingChannels.filter((r) => m3uPlaylistIds.has(r.playlistId)).map((r) => r.item.streamUrl)
     );
   }, [matchingChannels, m3uPlaylistIds, hideOfflineChannels]);
+
+  // M3U channels stay out of the list until checked, so a dead one can't be picked in the meantime.
+  const isUnchecked = (r: Tagged<Channel>) =>
+    hideOfflineChannels && m3uPlaylistIds.has(r.playlistId) && isHealthCheckPending(r.item.streamUrl);
+  const shownChannels = matchingChannels.filter((r) => !isUnchecked(r));
+  const checkingCount = matchingChannels.length - shownChannels.length;
+
   const matchingMovies = useMemo(
     () => collect((lib) => lib.movies, (m) => m.streamUrl || m.id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,7 +148,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     [q, sources]
   );
 
-  const totalResults = matchingChannels.length + matchingMovies.length + matchingSeries.length;
+  const totalResults = shownChannels.length + matchingMovies.length + matchingSeries.length;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -170,12 +177,21 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           </div>
         )}
 
+        {checkingCount > 0 && (
+          <div className="px-4 py-2 border-b border-white/10 text-[11px] text-white/50 flex items-center gap-1.5" role="status">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/60" />
+            Checking {checkingCount} {checkingCount === 1 ? 'channel' : 'channels'}…
+          </div>
+        )}
+
         {/* Results Body */}
         <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
           {!query || query.trim().length < 2 ? (
             <div className="text-center py-12 text-white/50 text-xs">
               Start typing to search across all {playlists.length} playlists.
             </div>
+          ) : totalResults === 0 && checkingCount > 0 ? (
+            <div className="text-center py-12 text-white/50 text-xs">Checking which channels are online…</div>
           ) : totalResults === 0 ? (
             <div className="text-center py-12 text-white/60 text-xs">
               No content matching "<span className="text-white font-semibold">{query}</span>"
@@ -183,13 +199,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           ) : (
             <>
               {/* Channels */}
-              {matchingChannels.length > 0 && (
+              {shownChannels.length > 0 && (
                 <div>
                   <h4 className="text-xs font-medium uppercase text-white/60 tracking-wider mb-2 flex items-center gap-1.5">
-                    <Tv className="w-4 h-4" /> Live Channels ({matchingChannels.length})
+                    <Tv className="w-4 h-4" /> Live Channels ({shownChannels.length})
                   </h4>
                   <div className="space-y-1.5">
-                    {matchingChannels.map(({ item: ch, playlistId, playlistName }) => (
+                    {shownChannels.map(({ item: ch, playlistId, playlistName }) => (
                       <div
                         key={`${playlistId}:${ch.id}`}
                         onClick={() => {

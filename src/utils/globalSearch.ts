@@ -1,5 +1,5 @@
 import { Channel, Movie, Playlist, Series } from '../types';
-import { isChannelDead, requestHealthCheck } from './channelHealth';
+import { isChannelDead, isHealthCheckPending, requestHealthCheck } from './channelHealth';
 import { loadPlaylistLibrary, PlaylistLibrary } from './playlistLibrary';
 
 // Search across every playlist. Used by the phone remote: it runs on the *main* device,
@@ -27,8 +27,8 @@ interface SearchOptions {
   isCancelled?: () => boolean;
 }
 
-const HEALTH_WAIT_MS = 12000;
 const LIBRARY_WAIT_MS = 20000;
+const HEALTH_CHECK_ROUNDS = 3;
 
 const withTimeout = <T,>(promise: Promise<T>, ms: number, fallback: T) =>
   Promise.race([promise, new Promise<T>((resolve) => window.setTimeout(() => resolve(fallback), ms))]);
@@ -44,7 +44,8 @@ export async function searchAllPlaylists(opts: SearchOptions): Promise<GlobalSea
   ];
   const libraries = new Map<string, PlaylistLibrary>([[opts.activePlaylistId, opts.activeLibrary]]);
 
-  const compute = (): GlobalSearchHit[] => {
+  // M3U channels only reach the results once they are checked, so a dead one can't be picked meanwhile.
+  const compute = (includeUnchecked = false): GlobalSearchHit[] => {
     const hits: GlobalSearchHit[] = [];
     const seen = new Set<string>();
     const counts: Record<SearchKind, number> = { live: 0, movie: 0, series: 0 };
@@ -61,6 +62,7 @@ export async function searchAllPlaylists(opts: SearchOptions): Promise<GlobalSea
         if (counts.live >= limit) break;
         if (!ch.name.toLowerCase().includes(q)) continue;
         if (opts.hideOffline && isChannelDead(ch.streamUrl)) continue;
+        if (opts.hideOffline && !includeUnchecked && m3uIds.has(pl.id) && isHealthCheckPending(ch.streamUrl)) continue;
         add('live', pl, ch, ch.streamUrl || ch.id, ch.categoryName);
       }
       for (const m of lib.movies) {
@@ -91,10 +93,10 @@ export async function searchAllPlaylists(opts: SearchOptions): Promise<GlobalSea
   if (!opts.hideOffline) return compute();
   opts.onPartial?.(compute());
 
-  // Check the live hits from M3U playlists (never probe paid Xtream lines). Two rounds: hiding
+  // Check the live hits from M3U playlists (never probe paid Xtream lines). Several rounds: hiding
   // dead channels can pull new, unchecked ones into the result list.
-  for (let round = 0; round < 2; round += 1) {
-    const hits = compute();
+  for (let round = 0; round < HEALTH_CHECK_ROUNDS; round += 1) {
+    const hits = compute(true);
     const urls: string[] = [];
     for (const hit of hits) {
       if (hit.kind !== 'live' || !m3uIds.has(hit.playlistId)) continue;
@@ -102,8 +104,9 @@ export async function searchAllPlaylists(opts: SearchOptions): Promise<GlobalSea
       if (ch) urls.push(ch.streamUrl);
     }
     if (urls.length === 0) break;
-    await withTimeout(requestHealthCheck(urls), HEALTH_WAIT_MS, undefined);
+    await requestHealthCheck(urls);
     if (opts.isCancelled?.()) return [];
+    opts.onPartial?.(compute());
   }
   return compute();
 }

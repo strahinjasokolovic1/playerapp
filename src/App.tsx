@@ -1289,7 +1289,11 @@ export default function App() {
           onSubtitleState={handleSubtitleState}
           useServerProxy={settings.useServerProxy}
           onStreamFailed={
-            activePlayingItem.playbackKind === 'live' && offlineFilterEnabled
+            // Search can play channels from any playlist, so this depends on the channel, not on the
+            // active playlist. A failure on a paid Xtream line may just mean its connection limit is hit.
+            activePlayingItem.playbackKind === 'live' &&
+            settings.hideOfflineChannels !== false &&
+            !activePlayingItem.item.id.startsWith('xtream-live-')
               ? (url) => markStreamHealth(url, false)
               : undefined
           }
