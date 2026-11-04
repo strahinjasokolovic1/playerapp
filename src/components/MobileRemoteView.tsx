@@ -28,10 +28,11 @@ import {
   Maximize2,
   MessageSquareText,
   Home,
+  Settings,
 } from 'lucide-react';
 import { UserProfile, XtreamCredentials, ContentTab } from '../types';
 import { XtreamClient } from '../utils/xtreamClient';
-import { RemoteSync, type RemoteSubtitleOption } from '../utils/remoteSync';
+import { RemoteSync, type RemotePlaylistOption, type RemoteSubtitleOption } from '../utils/remoteSync';
 import {
   isSupabaseConfigured,
   mapSupabaseAuthError,
@@ -90,6 +91,10 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   const [searchLoading, setSearchLoading] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const currentQueryRef = useRef('');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [playlists, setPlaylists] = useState<RemotePlaylistOption[]>([]);
+  const [activePlaylistId, setActivePlaylistId] = useState('');
+  const [hideOffline, setHideOffline] = useState(true);
 
   useEffect(() => {
     remoteSync.onCommand((cmd) => {
@@ -102,6 +107,9 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         setSubtitleTracks(Array.isArray(cmd.payload.subtitleTracks) ? cmd.payload.subtitleTracks : []);
         setSelectedSubtitleId(cmd.payload.selectedSubtitleId || 'off');
         setSubtitleInspecting(!!cmd.payload.subtitleInspecting);
+        if (Array.isArray(cmd.payload.playlists)) setPlaylists(cmd.payload.playlists);
+        if (cmd.payload.activePlaylistId) setActivePlaylistId(cmd.payload.activePlaylistId);
+        if (typeof cmd.payload.hideOfflineChannels === 'boolean') setHideOffline(cmd.payload.hideOfflineChannels);
       }
       if (cmd.type === 'SEARCH_RESULTS' && Array.isArray(cmd.payload?.results)) {
         // Ignore late answers for an older query; the main device sends partial results first.
@@ -735,7 +743,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         )}
       </div>
 
-      <div className="bg-black border border-white/20 rounded-2xl p-2 grid grid-cols-5 gap-1 text-center">
+      <div className="bg-black border border-white/20 rounded-2xl p-2 grid grid-cols-6 gap-1 text-center">
         <button
           onClick={() => sendNav('live')}
           className={`p-2 rounded-xl flex flex-col items-center gap-1 transition ${
@@ -785,7 +793,80 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
           <Star className="w-4 h-4" />
           <span className="text-[10px]">FAV</span>
         </button>
+
+        <button
+          onClick={() => setSettingsOpen(true)}
+          aria-label="Settings"
+          className="p-2 rounded-xl flex flex-col items-center gap-1 transition text-white/60 hover:text-white"
+        >
+          <Settings className="w-4 h-4" />
+          <span className="text-[10px]">SET</span>
+        </button>
       </div>
+      {settingsOpen && (
+        <div className="fixed inset-0 z-50 bg-black flex flex-col p-4 max-w-md mx-auto">
+          <div className="flex items-center gap-3 mb-4">
+            <button
+              onClick={() => setSettingsOpen(false)}
+              aria-label="Close settings"
+              className="p-2 rounded-xl bg-transparent border border-white/20 text-white/80"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-sm font-semibold text-white">Settings</h2>
+          </div>
+
+          <button
+            role="switch"
+            aria-checked={hideOffline}
+            onClick={() => {
+              const enabled = !hideOffline;
+              triggerVibrate();
+              setHideOffline(enabled);
+              remoteSync.sendCommand('SET_HIDE_OFFLINE', { enabled });
+            }}
+            className="w-full flex items-center justify-between gap-3 p-3 rounded-2xl border border-white/20 text-left mb-4"
+          >
+            <span>
+              <span className="block text-sm font-semibold text-white">Hide offline channels</span>
+              <span className="block text-[11px] text-white/60 mt-0.5">Hides channels that don't play on the TV.</span>
+            </span>
+            <span
+              className={`w-12 h-6 shrink-0 rounded-full p-1 flex items-center transition ${
+                hideOffline ? 'bg-white justify-end' : 'bg-white/10 justify-start'
+              }`}
+            >
+              <span className={`w-4 h-4 rounded-full ${hideOffline ? 'bg-black' : 'bg-white'}`} />
+            </span>
+          </button>
+
+          <h3 className="text-xs font-medium uppercase tracking-wider text-white/60 mb-2">Playlist</h3>
+          <div className="flex-1 overflow-y-auto space-y-2">
+            {playlists.length === 0 ? (
+              <p className="text-center text-xs text-white/60 pt-10">Waiting for the TV…</p>
+            ) : (
+              playlists.map((pl) => (
+                <button
+                  key={pl.id}
+                  aria-pressed={pl.id === activePlaylistId}
+                  onClick={() => {
+                    showHapticFeedback(pl.name.toUpperCase());
+                    setActivePlaylistId(pl.id);
+                    remoteSync.sendCommand('SELECT_PLAYLIST', { id: pl.id });
+                  }}
+                  className={`w-full p-3 rounded-2xl border text-left text-sm font-semibold truncate transition ${
+                    pl.id === activePlaylistId
+                      ? 'bg-white border-white text-black'
+                      : 'bg-transparent border-white/20 text-white/90'
+                  }`}
+                >
+                  {pl.name}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
       {searchOpen && (
         <div className="fixed inset-0 z-50 bg-black flex flex-col p-4 max-w-md mx-auto">
           <div className="flex items-center gap-2 mb-3">

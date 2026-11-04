@@ -865,7 +865,11 @@ export default function App() {
     const broadcastState = () => {
       const nav = navigationRef.current;
       const subtitles = subtitleRemoteRef.current;
+      const remoteCtx = remoteSearchCtxRef.current;
       sync.sendCommand('TV_STATE_UPDATE', {
+        playlists: remoteCtx?.playlists.map((pl) => ({ id: pl.id, name: pl.name })),
+        activePlaylistId: remoteCtx?.activePlaylistId,
+        hideOfflineChannels: remoteCtx?.hideOffline,
         userProfile,
         activeTab: nav.activeTab,
         playingItemTitle: nav.activePlayingItem?.item.name,
@@ -1012,6 +1016,20 @@ export default function App() {
           else if (hit.kind === 'movie') fresh.playMovie(item as Movie, hit.playlistId);
           else fresh.openSeries(item as Series, hit.playlistId);
         });
+      } else if (cmd.type === 'SELECT_PLAYLIST' && cmd.payload?.id) {
+        const ctx = remoteSearchCtxRef.current;
+        const id = String(cmd.payload.id);
+        if (!ctx || id === ctx.activePlaylistId || !ctx.playlists.some((pl) => pl.id === id)) return;
+        // Clear whatever covers the screen, so the new playlist is what shows up on the main device.
+        setActivePlayingItem(null);
+        setActiveEpisodeSeries(null);
+        setShowSearchModal(false);
+        setSelectedSeriesForView(null);
+        handleSelectPlaylist(id);
+        window.setTimeout(broadcastState, 200);
+      } else if (cmd.type === 'SET_HIDE_OFFLINE') {
+        setSettings((prev) => ({ ...prev, hideOfflineChannels: !!cmd.payload?.enabled }));
+        window.setTimeout(broadcastState, 200);
       } else if (cmd.type === 'GO_HOME') {
         goHomeInAppRef.current();
       } else if (cmd.type === 'LOGOUT') {

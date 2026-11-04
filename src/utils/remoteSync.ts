@@ -17,7 +17,9 @@ export interface RemoteCommand {
     | 'SEARCH_QUERY'
     | 'SEARCH_RESULTS'
     | 'PLAY_SEARCH_ITEM'
-    | 'GO_HOME';
+    | 'GO_HOME'
+    | 'SELECT_PLAYLIST'
+    | 'SET_HIDE_OFFLINE';
   sessionId: string;
   payload?: any;
   timestamp: number;
@@ -26,6 +28,12 @@ export interface RemoteCommand {
 export interface RemoteSubtitleOption {
   id: string;
   label: string;
+}
+
+/** Only what the phone needs to show: never send a playlist's credentials through the session row. */
+export interface RemotePlaylistOption {
+  id: string;
+  name: string;
 }
 
 export interface TvStatePayload {
@@ -38,6 +46,9 @@ export interface TvStatePayload {
   subtitleTracks?: RemoteSubtitleOption[];
   selectedSubtitleId?: string;
   subtitleInspecting?: boolean;
+  playlists?: RemotePlaylistOption[];
+  activePlaylistId?: string;
+  hideOfflineChannels?: boolean;
 }
 
 const BROADCAST_CHANNEL_NAME = 'dino_iptv_remote_sync';
