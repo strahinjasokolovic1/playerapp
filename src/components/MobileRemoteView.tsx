@@ -47,6 +47,8 @@ interface MobileRemoteViewProps {
 interface SearchHit {
   kind: 'live' | 'movie' | 'series';
   id: string;
+  /** Playlist the hit comes from on the main device (search covers all playlists). */
+  playlistId?: string;
   name: string;
   meta?: string;
 }
@@ -87,6 +89,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const currentQueryRef = useRef('');
 
   useEffect(() => {
     remoteSync.onCommand((cmd) => {
@@ -101,8 +104,11 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
         setSubtitleInspecting(!!cmd.payload.subtitleInspecting);
       }
       if (cmd.type === 'SEARCH_RESULTS' && Array.isArray(cmd.payload?.results)) {
+        // Ignore late answers for an older query; the main device sends partial results first.
+        const forQuery = String(cmd.payload.query ?? '').toLowerCase();
+        if (forQuery && forQuery !== currentQueryRef.current) return;
         setSearchResults(cmd.payload.results as SearchHit[]);
-        setSearchLoading(false);
+        setSearchLoading(cmd.payload.done === false);
       }
     });
 
@@ -319,6 +325,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
   useEffect(() => {
     if (!searchOpen) return;
     const query = searchQuery.trim();
+    currentQueryRef.current = query.toLowerCase();
     if (query.length < 2) {
       setSearchResults([]);
       setSearchLoading(false);
@@ -796,7 +803,7 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                 inputMode="search"
                 autoFocus
                 autoComplete="off"
-                placeholder="Search live, movies, series..."
+                placeholder="Search all playlists..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-transparent text-white text-sm outline-none placeholder:text-white/50"
@@ -807,13 +814,20 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
             {searchQuery.trim().length < 2 ? (
               <p className="text-center text-xs text-white/50 pt-10">Start typing to search.</p>
             ) : searchLoading && searchResults.length === 0 ? (
-              <p className="text-center text-xs text-white/60 pt-10">Searching TV library...</p>
+              <p className="text-center text-xs text-white/60 pt-10">Searching all playlists on the TV...</p>
             ) : searchResults.length === 0 ? (
               <p className="text-center text-xs text-white/60 pt-10">No matches for “{searchQuery.trim()}”.</p>
             ) : (
-              searchResults.map((hit) => (
+              <>
+              {searchLoading && (
+                <p className="flex items-center gap-1.5 text-[11px] text-white/50 px-1" role="status">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/60" />
+                  Checking more playlists and hiding channels that don't play on the TV…
+                </p>
+              )}
+              {searchResults.map((hit) => (
                 <button
-                  key={`${hit.kind}-${hit.id}`}
+                  key={`${hit.kind}-${hit.playlistId || ''}-${hit.id}`}
                   onClick={() => playSearchHit(hit)}
                   className="w-full text-left px-3 py-3 rounded-xl bg-black border border-white/20 active:border-white"
                 >
@@ -821,7 +835,8 @@ export const MobileRemoteView: React.FC<MobileRemoteViewProps> = ({ sessionId })
                   <div className="text-sm font-semibold text-white truncate">{hit.name}</div>
                   {hit.meta ? <div className="text-[11px] text-white/50 truncate">{hit.meta}</div> : null}
                 </button>
-              ))
+              ))}
+              </>
             )}
           </div>
         </div>

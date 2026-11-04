@@ -185,11 +185,13 @@ export function useChannelHealth(channels: Channel[], enabled: boolean, priority
 }
 
 /** Checks the given stream URLs right away (skipping ones already known or in flight). */
-export function requestHealthCheck(urls: string[]) {
+export function requestHealthCheck(urls: string[]): Promise<void> {
   const pending = [...new Set(urls)].filter((u) => u && !isFresh(cache[u]) && !inFlight.has(u));
+  const jobs: Promise<void>[] = [];
   for (let i = 0; i < pending.length; i += BATCH_SIZE) {
-    void checkBatch(pending.slice(i, i + BATCH_SIZE)).catch(() => {});
+    jobs.push(checkBatch(pending.slice(i, i + BATCH_SIZE)).catch(() => {}));
   }
+  return Promise.all(jobs).then(() => undefined);
 }
 
 /** Re-renders the caller whenever new health results arrive. */

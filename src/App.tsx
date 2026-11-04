@@ -47,6 +47,8 @@ import {
 
 import { XtreamClient } from './utils/xtreamClient';
 import { isChannelDead, markStreamHealth, useChannelHealth } from './utils/channelHealth';
+import { resolveSearchHit, searchAllPlaylists, type GlobalSearchHit } from './utils/globalSearch';
+import type { PlaylistLibrary } from './utils/playlistLibrary';
 import { registerTizenKeys, isBackKey } from './utils/tizen';
 import { buildApiUrl } from './lib/api';
 import { ensureFocusableInContext, moveFocusInDirection } from './utils/focusNavigation';
@@ -250,6 +252,17 @@ export default function App() {
   const activePlaylistIdRef = useRef(activePlaylistId);
   const catalogRef = useRef({ channels, movies, seriesList });
   catalogRef.current = { channels, movies, seriesList };
+  // Fresh values/handlers for the phone-remote search (the remote listener effect is long-lived).
+  const remoteSearchCtxRef = useRef<{
+    playlists: Playlist[];
+    activePlaylistId: string;
+    activeLibrary: PlaylistLibrary;
+    hideOffline: boolean;
+    playChannel: (ch: Channel) => void;
+    playMovie: (movie: Movie, playlistId: string) => void;
+    openSeries: (series: Series, playlistId: string) => void;
+  } | null>(null);
+  const remoteSearchGenRef = useRef(0);
   const subtitleRemoteRef = useRef<PlayerSubtitleState>({
     enabled: false,
     inspecting: false,
@@ -961,51 +974,43 @@ export default function App() {
           );
         }
       } else if (cmd.type === 'SEARCH_QUERY') {
-        const query = String(cmd.payload?.query || '')
-          .trim()
-          .toLowerCase();
-        const catalog = catalogRef.current;
-        const results: Array<{ kind: 'live' | 'movie' | 'series'; id: string; name: string; meta?: string }> = [];
-
-        if (query.length >= 2) {
-          for (const channel of catalog.channels) {
-            if (channel.name.toLowerCase().includes(query)) {
-              results.push({ kind: 'live', id: channel.id, name: channel.name, meta: channel.categoryName });
-              if (results.filter((hit) => hit.kind === 'live').length >= 8) break;
-            }
-          }
-          for (const movie of catalog.movies) {
-            if (movie.name.toLowerCase().includes(query)) {
-              results.push({ kind: 'movie', id: movie.id, name: movie.name, meta: String(movie.year || '') });
-              if (results.filter((hit) => hit.kind === 'movie').length >= 8) break;
-            }
-          }
-          for (const series of catalog.seriesList) {
-            if (series.name.toLowerCase().includes(query)) {
-              results.push({ kind: 'series', id: series.id, name: series.name, meta: String(series.year || '') });
-              if (results.filter((hit) => hit.kind === 'series').length >= 8) break;
-            }
-          }
-        }
-
-        sync.sendCommand('SEARCH_RESULTS', { query, results });
+        // Searches every playlist on THIS (main) device, hiding channels that are offline or
+        // can't play here – the phone only shows the results.
+        const query = String(cmd.payload?.query || '').trim();
+        const ctx = remoteSearchCtxRef.current;
+        if (!ctx) return;
+        const gen = ++remoteSearchGenRef.current;
+        const isCancelled = () => remoteSearchGenRef.current !== gen;
+        const send = (results: GlobalSearchHit[], done: boolean) => {
+          if (!isCancelled()) sync.sendCommand('SEARCH_RESULTS', { query: query.toLowerCase(), results, done });
+        };
+        void searchAllPlaylists({
+          playlists: ctx.playlists,
+          activePlaylistId: ctx.activePlaylistId,
+          activeLibrary: ctx.activeLibrary,
+          query,
+          hideOffline: ctx.hideOffline,
+          onPartial: (hits) => send(hits, false),
+          isCancelled,
+        })
+          .then((hits) => send(hits, true))
+          .catch(() => send([], true));
       } else if (cmd.type === 'PLAY_SEARCH_ITEM' && cmd.payload?.id) {
-        const catalog = catalogRef.current;
-        const kind = cmd.payload.kind;
-        if (kind === 'live') {
-          const channel = catalog.channels.find((item) => item.id === cmd.payload.id);
-          if (channel) handlePlayChannel(channel);
-        } else if (kind === 'movie') {
-          const movie = catalog.movies.find((item) => item.id === cmd.payload.id);
-          if (movie) void handlePlayMovie(movie);
-        } else if (kind === 'series') {
-          const series = catalog.seriesList.find((item) => item.id === cmd.payload.id);
-          if (series) {
-            setShowSearchModal(false);
-            setActiveTab('series');
-            setSelectedSeriesForView(series);
-          }
-        }
+        const ctx = remoteSearchCtxRef.current;
+        if (!ctx) return;
+        const hit = {
+          kind: cmd.payload.kind as GlobalSearchHit['kind'],
+          id: String(cmd.payload.id),
+          playlistId: String(cmd.payload.playlistId || ctx.activePlaylistId),
+        };
+        void resolveSearchHit(hit, ctx.playlists, ctx.activePlaylistId, ctx.activeLibrary).then((item) => {
+          const fresh = remoteSearchCtxRef.current || ctx;
+          if (!item) return;
+          setShowSearchModal(false);
+          if (hit.kind === 'live') fresh.playChannel(item as Channel);
+          else if (hit.kind === 'movie') fresh.playMovie(item as Movie, hit.playlistId);
+          else fresh.openSeries(item as Series, hit.playlistId);
+        });
       } else if (cmd.type === 'GO_HOME') {
         goHomeInAppRef.current();
       } else if (cmd.type === 'LOGOUT') {
@@ -1063,6 +1068,27 @@ export default function App() {
     () => ({ channels: visibleChannels, movies, series: seriesList }),
     [visibleChannels, movies, seriesList]
   );
+
+  remoteSearchCtxRef.current = {
+    playlists,
+    activePlaylistId,
+    activeLibrary,
+    hideOffline: settings.hideOfflineChannels !== false,
+    playChannel: (ch) => handlePlayChannel(ch),
+    playMovie: (movie, playlistId) => {
+      if (playlistId !== activePlaylistId) {
+        handleSelectPlaylist(playlistId);
+        void handlePlayMovie({ ...movie, subtitles: movie.subtitles ?? [] });
+        return;
+      }
+      void handlePlayMovie(movie);
+    },
+    openSeries: (series, playlistId) => {
+      if (playlistId !== activePlaylistId) handleSelectPlaylist(playlistId);
+      setSelectedSeriesForView(series);
+      setActiveTab('series');
+    },
+  };
 
   if (!userProfile) {
     return <LoginScreen onLogin={handleLogin} sessionId={tvSessionId} />;
