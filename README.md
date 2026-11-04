@@ -58,6 +58,12 @@ Supabase build-args on Oracle are optional if the UI stays on Vercel.
 
 HLS segments through Oracle count against Always Free egress (~10 TB/month).
 
+**Automatic deploy:** every push to `main` runs `.github/workflows/deploy-oracle.yml`, which rebuilds the container on the VM with `scripts/deploy-oracle.sh` and rolls back if the new one isn't healthy. It needs the repo secrets `ORACLE_SSH_KEY`, `ORACLE_KNOWN_HOSTS` and `ORACLE_HOST`. The key's line in the VM's `authorized_keys` forces the command, so the key can only deploy:
+
+```
+command="cd ~/ibo && git pull --ff-only && bash scripts/deploy-oracle.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... github-actions-deploy
+```
+
 ## Important
 
 Do not proxy live video through Vercel. That burns bandwidth and hits function timeouts.
