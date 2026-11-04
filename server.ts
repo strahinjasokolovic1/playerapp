@@ -418,16 +418,17 @@ async function startServer() {
         Accept: "*/*",
       };
 
-      const referer = req.headers.referer as string | undefined;
-      const origin = req.headers.origin as string | undefined;
-      if (referer) requestHeaders["Referer"] = referer;
-      if (origin) requestHeaders["Origin"] = origin;
-
       if (req.headers.range) {
         requestHeaders["Range"] = req.headers.range as string;
       }
 
-      // Helper function to handle redirects server-side up to 5 hops
+      let activeUpstream: http.ClientRequest | null = null;
+      const abortUpstream = () => {
+        activeUpstream?.destroy();
+        activeUpstream = null;
+      };
+      req.on("close", abortUpstream);
+
       const fetchWithRedirects = (
         targetUrl: string,
         headers: Record<string, string>,
@@ -444,7 +445,6 @@ async function startServer() {
               currUrl,
               { headers, timeout: 15000 },
               (pRes) => {
-                // Clear socket timeout so long video streams do not disconnect
                 pReq.setTimeout(0);
 
                 if (
@@ -455,7 +455,7 @@ async function startServer() {
                 ) {
                   try {
                     const nextUrl = new URL(pRes.headers.location, currUrl).href;
-                    pRes.resume(); // consume response stream to free memory
+                    pRes.resume();
                     makeReq(nextUrl, hops - 1);
                   } catch (e) {
                     reject(e);
@@ -465,6 +465,8 @@ async function startServer() {
                 }
               }
             );
+
+            activeUpstream = pReq;
 
             pReq.on("error", (err) => {
               reject(err);
@@ -484,7 +486,7 @@ async function startServer() {
 
       if (proxyRes.statusCode && proxyRes.statusCode >= 400) {
         return res
-          .status(proxyRes.statusCode)
+          .status(502)
           .send(`IPTV Stream Server returned error ${proxyRes.statusCode}`);
       }
 

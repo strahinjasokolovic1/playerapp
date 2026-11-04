@@ -9,17 +9,35 @@ export const isHttpsPage = () =>
 export const isBlockedMixedContentUrl = (url: string) =>
   isHttpsPage() && /^http:\/\//i.test(url);
 
+const uniqueUrls = (candidates: string[]) =>
+  candidates.filter((url, index) => url && candidates.indexOf(url) === index);
+
+export const expandLiveStreamUrls = (directUrl: string) => {
+  if (!directUrl) return [];
+  const urls = [directUrl];
+  if (/\/live\/.+\.m3u8(\?|$)/i.test(directUrl)) {
+    urls.push(directUrl.replace(/\.m3u8(\?|$)/i, '.ts$1'));
+  }
+  return uniqueUrls(urls);
+};
+
 export const buildPlaybackCandidates = (
   directUrl: string,
   proxiedUrl = '',
-  hlsProxyUrl = ''
+  hlsProxyUrl = '',
+  pageIsHttps = false
 ) => {
-  const candidates: string[] = [];
-  if (hlsProxyUrl) candidates.push(hlsProxyUrl);
-  if (/^http:\/\//i.test(directUrl)) {
-    candidates.push(withHttpsUrl(directUrl));
+  const httpDirect = /^http:\/\//i.test(directUrl);
+  const mixedContent = pageIsHttps && httpDirect;
+  const httpsUpgrade = httpDirect ? withHttpsUrl(directUrl) : '';
+
+  if (mixedContent) {
+    return uniqueUrls([hlsProxyUrl, proxiedUrl, httpsUpgrade]);
   }
-  if (directUrl) candidates.push(directUrl);
-  if (proxiedUrl && proxiedUrl !== hlsProxyUrl) candidates.push(proxiedUrl);
-  return candidates.filter((url, index) => url && candidates.indexOf(url) === index);
+
+  if (proxiedUrl) {
+    return uniqueUrls([proxiedUrl, directUrl, httpsUpgrade, hlsProxyUrl]);
+  }
+
+  return uniqueUrls([directUrl, httpsUpgrade, hlsProxyUrl]);
 };

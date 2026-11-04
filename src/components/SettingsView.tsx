@@ -46,7 +46,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
               <Cpu className="w-5 h-5 text-blue-400" />
               <div>
                 <h3 className="font-bold text-white text-sm">Server Stream Proxying</h3>
-                <p className="text-xs text-gray-400 mt-1">Local Express only. Playback still tries the direct URL first.</p>
+                <p className="text-xs text-gray-400 mt-1">Local Express only. Live TV already uses the local stream proxy; this also proxies VOD files.</p>
               </div>
             </div>
             <Switch

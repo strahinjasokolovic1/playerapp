@@ -18,24 +18,11 @@ const asString = (value) => {
 
 const proxyPath = (targetUrl) => `/api/proxy/hls?url=${encodeURIComponent(targetUrl)}`;
 
-const panelHeaders = (targetUrl, userAgent) => {
-  let origin = '';
-  try {
-    origin = new URL(targetUrl).origin;
-  } catch {
-    origin = '';
-  }
-  const headers = {
-    'User-Agent': userAgent,
-    Accept: '*/*',
-    'Accept-Language': 'en-US,en;q=0.9',
-  };
-  if (origin) {
-    headers.Referer = `${origin}/`;
-    headers.Origin = origin;
-  }
-  return headers;
-};
+const panelHeaders = (userAgent) => ({
+  'User-Agent': userAgent,
+  Accept: '*/*',
+  'Accept-Language': 'en-US,en;q=0.9',
+});
 
 const rewritePlaylist = (body, baseUrl) =>
   body
@@ -63,11 +50,20 @@ const rewritePlaylist = (body, baseUrl) =>
 async function fetchUpstream(targetUrl) {
   let last = null;
   for (const userAgent of IPTV_USER_AGENTS) {
-    last = await fetch(targetUrl, {
-      headers: panelHeaders(targetUrl, userAgent),
-      redirect: 'follow',
-    });
-    if (last.ok) return last;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      last = await fetch(targetUrl, {
+        headers: panelHeaders(userAgent),
+        redirect: 'follow',
+        signal: controller.signal,
+      });
+    } catch {
+      continue;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (last?.ok) return last;
     if (![401, 403, 407, 511].includes(last.status)) return last;
   }
   return last;
@@ -128,12 +124,18 @@ export default async function handler(req, res) {
       return;
     }
 
-    const buffer = Buffer.from(await upstream.arrayBuffer());
     if (contentType) res.setHeader('Content-Type', contentType);
     else if (finalUrl.includes('.ts')) res.setHeader('Content-Type', 'video/mp2t');
     else if (finalUrl.includes('.mp4')) res.setHeader('Content-Type', 'video/mp4');
     res.setHeader('Cache-Control', 'public, max-age=30');
-    res.status(200).send(buffer);
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    if (req.method === 'HEAD' || !upstream.body) {
+      res.status(200).end();
+      return;
+    }
+    res.status(200);
+    const { Readable } = await import('node:stream');
+    Readable.fromWeb(upstream.body).pipe(res);
   } catch (err) {
     if (!res.headersSent) {
       res.status(500).json({ error: `HLS proxy failed: ${err?.message || 'unknown error'}` });

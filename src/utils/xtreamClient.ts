@@ -275,12 +275,9 @@ export class XtreamClient {
       const extra = categoryId && categoryId !== 'all' ? { category_id: categoryId } : {};
       const res = await this.requestXtream('get_live_streams', extra);
       const data = this.asXtreamArray(await this.readXtreamJson(res));
-      const cleanServer = this.getCleanServerUrl();
       return data.map((stream: any, index: number) => {
         const streamId = stream.stream_id;
-        const streamUrl = `${cleanServer}/live/${encodeURIComponent(
-          this.credentials.username
-        )}/${encodeURIComponent(this.credentials.password)}/${streamId}.m3u8`;
+        const streamUrl = this.getDirectOrFallbackStreamUrl(stream.direct_source, 'live', streamId, 'm3u8');
 
         return {
           id: `xtream-live-${streamId}`,

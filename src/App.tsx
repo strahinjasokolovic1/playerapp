@@ -396,7 +396,8 @@ export default function App() {
       const client = new XtreamClient(playlist.credentials);
 
       try {
-        const [liveCats, liveStreams] = await Promise.all([
+        const [auth, liveCats, liveStreams] = await Promise.all([
+          client.authenticate(),
           client.getLiveCategories(),
           client.getLiveStreams(),
         ]);
@@ -416,6 +417,8 @@ export default function App() {
                   ...p,
                   liveCount: liveStreams.length,
                   lastUpdated: Date.now(),
+                  maxConnections: Number(auth.userInfo?.max_connections) || p.maxConnections,
+                  activeConnections: Number(auth.userInfo?.active_cons) || 0,
                 }
               : p
           )

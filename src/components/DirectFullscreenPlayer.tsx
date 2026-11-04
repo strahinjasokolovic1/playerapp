@@ -11,9 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { Channel, Episode, Movie, SubtitleTrack } from '../types';
-import { buildApiUrl, hasExpressApi, isLocalDevApi } from '../lib/api';
+import { buildApiUrl, hasExpressApi } from '../lib/api';
 import { applyTvFocus } from '../utils/focusNavigation';
-import { buildPlaybackCandidates, isBlockedMixedContentUrl } from '../lib/streamUrl';
 
 export const PLAYER_REMOTE_EVENT = 'ibo-player-remote';
 
@@ -102,6 +101,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   const inspectedUrlRef = useRef('');
   const mediaErrorRecoveriesRef = useRef(0);
 
+  const [playbackNonce, setPlaybackNonce] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedSubtitleId, setSelectedSubtitleId] = useState('off');
@@ -168,27 +168,16 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
   const getSubtitleTrackSrc = (track: ExternalSubtitleOption) =>
     track.source === 'extracted' ? buildApiUrl(track.url) : getSubtitleProxyUrl(track);
 
-  const allowLocalStreamProxy = isLocalDevApi() && useServerProxy;
-
-  const hlsProxyPlaybackUrl = useMemo(() => {
-    const url = item.streamUrl;
-    if (!url || !/^https?:\/\//i.test(url)) return '';
-    const looksHls = /\.m3u8(\?|$)/i.test(url) || isLive;
-    if (!looksHls) return '';
-    return buildApiUrl(`/api/proxy/hls?url=${encodeURIComponent(url)}`);
-  }, [item.streamUrl, isLive]);
-
   const proxiedPlaybackUrl = useMemo(() => {
-    if (!allowLocalStreamProxy) return '';
     const url = item.streamUrl;
     if (!url || !/^https?:\/\//i.test(url)) return '';
     return buildApiUrl(`/api/proxy/stream?url=${encodeURIComponent(url)}`);
-  }, [allowLocalStreamProxy, item.streamUrl]);
+  }, [item.streamUrl]);
 
-  const playbackCandidates = useMemo(
-    () => buildPlaybackCandidates(item.streamUrl, proxiedPlaybackUrl, hlsProxyPlaybackUrl),
-    [proxiedPlaybackUrl, hlsProxyPlaybackUrl, item.streamUrl]
-  );
+  const playbackCandidates = useMemo(() => {
+    const candidates = [proxiedPlaybackUrl, item.streamUrl].filter(Boolean);
+    return candidates.filter((candidate, index) => candidates.indexOf(candidate) === index);
+  }, [proxiedPlaybackUrl, item.streamUrl]);
 
   const safePlay = (video: HTMLVideoElement) => {
     const playPromise = video.play();
@@ -327,11 +316,11 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
     const video = videoRef.current;
     if (!video || playbackCandidates.length === 0) return;
 
-    const lowerUrl = `${item.streamUrl} ${proxiedPlaybackUrl} ${hlsProxyPlaybackUrl}`.toLowerCase();
+    const lowerUrl = `${item.streamUrl} ${proxiedPlaybackUrl}`.toLowerCase();
     const isHlsStream =
       lowerUrl.includes('.m3u8') ||
       (item as Channel).streamType === 'hls' ||
-      Boolean(hlsProxyPlaybackUrl);
+      isLive;
 
     let disposed = false;
     let playbackStarted = false;
@@ -413,17 +402,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
 
     const loadFailed = () => {
       if (disposed) return;
-      const usedHlsProxy = playbackCandidates.some((url) => url.includes('/api/proxy/hls'));
-      const blockedHttp = playbackCandidates.some(isBlockedMixedContentUrl);
-      let message = 'This stream could not be loaded.';
-      if (usedHlsProxy) {
-        message =
-          'The IPTV server blocked the stream (HTTP 511) from Vercel. Catalog works; live video IPs are often denied. Use localhost or a VPS for playback.';
-      } else if (blockedHttp && !allowLocalStreamProxy) {
-        message =
-          'This HTTP stream cannot play on an HTTPS site (mixed content / CORS). It works on localhost because the local server can proxy it.';
-      }
-      reportFatalIfIdle(message);
+      reportFatalIfIdle('This stream could not be loaded. Close other players on this line if needed, then tap Retry.');
     };
 
     const initialLoadTimer = window.setTimeout(() => {
@@ -457,6 +436,10 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         if (disposed) return;
         if (playbackStarted && isVideoHealthy(video)) return;
         video.removeEventListener('error', nativeErrorHandler);
+        if (hlsRef.current) {
+          hlsRef.current.destroy();
+          hlsRef.current = null;
+        }
         if (candidateIndex + 1 < playbackCandidates.length) {
           startPlaybackAttempt(candidateIndex + 1);
           return;
@@ -478,12 +461,12 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           backBufferLength: 90,
           maxBufferLength: isLive ? 30 : 60,
           maxMaxBufferLength: isLive ? 120 : 180,
-          manifestLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 45000,
-          levelLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 45000,
-          fragLoadingTimeOut: isBlockedMixedContentUrl(sourceUrl) ? 8000 : 60000,
-          manifestLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 6,
-          levelLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 6,
-          fragLoadingMaxRetry: isBlockedMixedContentUrl(sourceUrl) ? 1 : 8,
+          manifestLoadingTimeOut: 45000,
+          levelLoadingTimeOut: 45000,
+          fragLoadingTimeOut: 60000,
+          manifestLoadingMaxRetry: 6,
+          levelLoadingMaxRetry: 6,
+          fragLoadingMaxRetry: 8,
         });
 
         hlsRef.current = hls;
@@ -500,10 +483,6 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
           if (!data.fatal) return;
 
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR && hlsRetryCount < 8) {
-            if (isBlockedMixedContentUrl(sourceUrl)) {
-              tryNextSource();
-              return;
-            }
             hlsRetryCount += 1;
             hls.startLoad();
             return;
@@ -563,7 +542,7 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
         hlsRef.current = null;
       }
     };
-  }, [item.streamUrl, proxiedPlaybackUrl, hlsProxyPlaybackUrl, playbackCandidates, isLive, reportFatalIfIdle, allowLocalStreamProxy]);
+  }, [item.streamUrl, proxiedPlaybackUrl, playbackCandidates, isLive, reportFatalIfIdle, playbackNonce]);
 
   useEffect(() => {
     if (isLive || playbackKind === 'live') {
@@ -888,11 +867,21 @@ export const DirectFullscreenPlayer: React.FC<DirectFullscreenPlayerProps> = ({
       )}
 
       {errorMessage && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+        <div className="absolute inset-0 flex items-center justify-center p-6">
           <div className="max-w-lg rounded-3xl border border-rose-500/30 bg-black/80 px-6 py-5 text-center text-white">
             <div className="text-lg font-bold">Playback failed</div>
             <div className="mt-2 text-sm text-gray-300">{errorMessage}</div>
-            <div className="mt-2 text-xs text-gray-400">Close the player to return to the app.</div>
+            <button
+              type="button"
+              className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-500"
+              onClick={() => {
+                setErrorMessage('');
+                setIsLoading(true);
+                setPlaybackNonce((value) => value + 1);
+              }}
+            >
+              Retry
+            </button>
           </div>
         </div>
       )}
