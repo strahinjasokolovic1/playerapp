@@ -45,3 +45,8 @@ export const toggleDocumentFullscreen = () => {
     console.warn('Fullscreen request was rejected by the browser:', err);
   });
 };
+
+export const enterDocumentFullscreen = () => {
+  if (getFullscreenElement()) return;
+  void requestDocumentFullscreen().catch(() => undefined);
+};

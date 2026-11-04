@@ -17,7 +17,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { MobileRemoteView } from './components/MobileRemoteView';
 import { RemoteSync } from './utils/remoteSync';
 import { loadAndParseM3u } from './utils/m3uLoader';
-import { toggleDocumentFullscreen } from './utils/fullscreen';
+import { enterDocumentFullscreen, toggleDocumentFullscreen } from './utils/fullscreen';
 
 import {
   Playlist,
@@ -64,6 +64,23 @@ export default function App() {
     }
     return saved;
   });
+
+  // Browsers only allow fullscreen from a user gesture, so the first click, tap or key press
+  // on the TV app enters it. Not used on the phone remote.
+  useEffect(() => {
+    if (remoteParam) return;
+    const enter = () => {
+      enterDocumentFullscreen();
+      window.removeEventListener('pointerdown', enter, true);
+      window.removeEventListener('keydown', enter, true);
+    };
+    window.addEventListener('pointerdown', enter, true);
+    window.addEventListener('keydown', enter, true);
+    return () => {
+      window.removeEventListener('pointerdown', enter, true);
+      window.removeEventListener('keydown', enter, true);
+    };
+  }, [remoteParam]);
 
   // LocalStorage keys
   const STORAGE_PLAYLISTS = 'ibo_pro_playlists_v1';
