@@ -19,7 +19,7 @@ export default async function handler(req: any, res: any) {
     }
   }
 
-  const results = await checkStreamUrls(body?.urls);
+  const { results, hevc } = await checkStreamUrls(body?.urls);
   res.setHeader('Cache-Control', 'no-store');
-  res.status(200).json({ results });
+  res.status(200).json({ results, hevc });
 }

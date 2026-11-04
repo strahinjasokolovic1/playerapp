@@ -5,7 +5,7 @@ import { buildApiUrl } from '../lib/api';
 // Remembers which stream URLs are dead/alive so offline channels can be hidden.
 // Results are cached in localStorage so the check does not rerun on every app start.
 
-const STORAGE_KEY = 'iptv_channel_health_v3';
+const STORAGE_KEY = 'iptv_channel_health_v4';
 const DEAD_TTL_MS = 6 * 60 * 60 * 1000; // re-test dead channels after 6h
 const ALIVE_TTL_MS = 12 * 60 * 60 * 1000;
 const BATCH_SIZE = 40;
@@ -71,6 +71,21 @@ export const clearChannelHealthCache = () => {
   notify();
 };
 
+let hevcSupport: boolean | null = null;
+const canPlayHevc = () => {
+  if (hevcSupport !== null) return hevcSupport;
+  try {
+    const MS = (window as any).ManagedMediaSource || window.MediaSource;
+    hevcSupport = Boolean(
+      MS?.isTypeSupported?.('video/mp4; codecs="hvc1.1.6.L93.B0"') ||
+        MS?.isTypeSupported?.('video/mp4; codecs="hev1.1.6.L93.B0"')
+    );
+  } catch {
+    hevcSupport = false;
+  }
+  return hevcSupport;
+};
+
 async function checkBatch(allUrls: string[], signal?: AbortSignal) {
   const urls = allUrls.filter((u) => !inFlight.has(u));
   if (urls.length === 0) return;
@@ -90,10 +105,12 @@ async function runCheck(urls: string[], signal?: AbortSignal) {
     signal,
   });
   if (!res.ok) throw new Error(`Health check HTTP ${res.status}`);
-  const payload = (await res.json()) as { results?: Record<string, boolean> };
+  const payload = (await res.json()) as { results?: Record<string, boolean>; hevc?: string[] };
+  const hevc = new Set(payload.hevc || []);
   const now = Date.now();
   for (const url of urls) {
-    const ok = payload.results?.[url];
+    // HEVC/H.265 streams only play where this device can decode HEVC.
+    const ok = hevc.has(url) && !canPlayHevc() ? false : payload.results?.[url];
     if (typeof ok === 'boolean') cache[url] = { ok, at: now };
   }
   persist();
