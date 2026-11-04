@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { Search, X, Tv, Film, Clapperboard, Play } from 'lucide-react';
 import { Channel, Movie, Playlist, Series } from '../types';
 import { PosterImage } from './PosterImage';
@@ -15,6 +15,8 @@ interface SearchModalProps {
   activeLibrary: PlaylistLibrary;
   /** Hide (and check) offline channels from M3U playlists. */
   hideOfflineChannels?: boolean;
+  /** Hidden behind the player: keeps the query and results for when the player closes. */
+  suspended?: boolean;
   onClose: () => void;
   onPlayChannel: (channel: Channel, playlistId: string) => void;
   onPlayMovie: (movie: Movie, playlistId: string) => void;
@@ -30,6 +32,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   activePlaylistId,
   activeLibrary,
   hideOfflineChannels = true,
+  suspended = false,
   onClose,
   onPlayChannel,
   onPlayMovie,
@@ -39,7 +42,19 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const [libraries, setLibraries] = useState<Record<string, PlaylistLibrary>>({});
   const [failed, setFailed] = useState<Record<string, true>>({});
 
+  // The results are re-created when the dialog comes back, so put the scroll position back too.
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const savedScrollTop = useRef(0);
+  const attachResults = useCallback((el: HTMLDivElement | null) => {
+    resultsRef.current = el;
+    if (el && savedScrollTop.current) {
+      el.scrollTop = savedScrollTop.current;
+      savedScrollTop.current = 0;
+    }
+  }, []);
+
   useEffect(() => {
+    if (suspended) return;
     const handleTvBack = (e: KeyboardEvent) => {
       if (isBackKey(e)) {
         e.preventDefault();
@@ -48,7 +63,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     };
     window.addEventListener('keydown', handleTvBack);
     return () => window.removeEventListener('keydown', handleTvBack);
-  }, [onClose]);
+  }, [onClose, suspended]);
 
   // Load every other playlist in the background (cached for 30 min).
   useEffect(() => {
@@ -151,7 +166,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const totalResults = shownChannels.length + matchingMovies.length + matchingSeries.length;
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={!suspended} onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false} className="max-w-2xl overflow-hidden rounded-2xl bg-card p-0">
         <DialogTitle className="sr-only">Search your library</DialogTitle>
         {/* Search Bar Input Header */}
@@ -185,7 +200,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         )}
 
         {/* Results Body */}
-        <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
+        <div ref={attachResults} className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
           {!query || query.trim().length < 2 ? (
             <div className="text-center py-12 text-white/50 text-xs">
               Start typing to search across all {playlists.length} playlists.
@@ -209,7 +224,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                       <div
                         key={`${playlistId}:${ch.id}`}
                         onClick={() => {
-                          onClose();
+                          savedScrollTop.current = resultsRef.current?.scrollTop ?? 0;
                           onPlayChannel(ch, playlistId);
                         }}
                         className="p-2.5 rounded-2xl bg-transparent border border-white/20 hover:border-white text-white flex items-center justify-between cursor-pointer transition"

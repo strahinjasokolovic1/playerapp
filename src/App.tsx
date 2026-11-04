@@ -851,6 +851,7 @@ export default function App() {
       void supabase.auth.signOut();
     }
     setUserProfile(null);
+    setShowSearchModal(false);
     localStorage.removeItem(STORAGE_USER);
   };
 
@@ -1239,8 +1240,9 @@ export default function App() {
           activePlaylistId={activePlaylistId}
           activeLibrary={activeLibrary}
           hideOfflineChannels={settings.hideOfflineChannels !== false}
+          suspended={!!activePlayingItem}
           onClose={() => setShowSearchModal(false)}
-          // Live channels play directly; the active playlist stays as it is.
+          // Live channels play directly; the active playlist stays as it is, and search comes back when the player closes.
           onPlayChannel={(ch) => handlePlayChannel(ch)}
           onPlayMovie={(movie, playlistId) => {
             if (playlistId !== activePlaylistId) {
